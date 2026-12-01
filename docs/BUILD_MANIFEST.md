@@ -5,11 +5,11 @@
 | Product | AEC Workflow Intelligence Engine |
 | Last merged build | AEC-WE-M1-0.4.0 |
 | Candidate build | AEC-WE-M1-0.5.0 (PR #3; not merged) |
-| Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession and decision-basis snapshot candidate |
+| Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession and decision-basis snapshots and independent reconstruction candidate |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
 | Deployment shape | Modular Django application; PostgreSQL service; local media storage adapter |
-| Source status | EvidenceAsset, EvidenceLink and EvidenceSupersession merged to main; ReviewDecision and DecisionBasisSnapshot candidate in PR #3, source commit 91c471e9a0034f7ca58948fa1245399b1f4065d4 |
+| Source status | EvidenceAsset, EvidenceLink, EvidenceSupersession, ReviewDecision and DecisionBasisSnapshot merged to main; merge commit 97f57ffa2c523377c9ae7555fee334923ce8657a. Independent reconstruction candidate is on feature/independent-decision-reconstruction. |
 | Last merged verification | GitHub Actions run 46640950371; 27/27 tests |
 | Candidate verification | GitHub Actions run 46645812899; 37/37 tests; PR #3 not merged |
 
