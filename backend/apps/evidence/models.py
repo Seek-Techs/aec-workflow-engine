@@ -194,30 +194,47 @@ class EvidenceSupersession(models.Model):
         raise ValidationError("EvidenceSupersession history cannot be deleted through the application.")
 
 
-class EvidenceLinkWithdrawal(models.Model):
-    """Immutable domain event for withdrawing one evidence relationship."""
+from apps.history.models import HistoricalEventMixin
+
+
+class EvidenceLinkWithdrawal(HistoricalEventMixin):
+    """Immutable, project-scoped withdrawal event using the shared history contract.
+
+    The actor field is authoritative. Legacy withdrawn_by accessors preserve
+    compatibility while the historical actor snapshot remains independently
+    retained.
+    """
+
     withdrawal_event_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     evidence_link = models.OneToOneField(
         EvidenceLink, on_delete=models.PROTECT, related_name="withdrawal_event"
     )
-    withdrawn_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evidence_link_withdrawal_events"
-    )
-    reason = models.TextField()
-    occurred_at = models.DateTimeField()
-    recorded_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
-        ordering = ["occurred_at", "recorded_at", "withdrawal_event_id"]
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = False
+        ordering = ["occurred_at", "recorded_at", "event_id"]
+
+    @property
+    def withdrawn_by(self):
+        return self.actor
+
+    @property
+    def withdrawn_by_id(self):
+        return self.actor_id
 
     def clean(self):
         super().clean()
-        if not (self.reason or "").strip():
-            raise ValidationError({"reason": "A withdrawal reason is required."})
+        if self.evidence_link_id:
+            asset_project_id = self.evidence_link.evidence_asset.project_id
+            if self.project_id != asset_project_id:
+                raise ValidationError({
+                    "project_id": "EvidenceLinkWithdrawal must use the linked evidence asset's project."
+                })
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("EvidenceLinkWithdrawal events are immutable.")
+        self.validate_attribution()
         self.full_clean()
         return super().save(*args, **kwargs)
 
