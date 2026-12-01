@@ -73,7 +73,7 @@ The API explicitly reports authority verification as not implemented. A recorded
 
 ## Milestone 1 — Independent Decision Reconstruction candidate
 
-Candidate build AEC-WE-M1-0.6.0 adds `GET /api/decisions/{decision_id}/reconstruction/`, a portable JSON package assembled from frozen DecisionBasisSnapshot and DecisionBasisItem data, and `scripts/verify_decision_reconstruction.py`, a standard-library-only offline verifier. The export service reads no current EvidenceAsset, EvidenceLink or EvidenceSupersession state. Automated verification is pending in the candidate branch. See `docs/implementation/M1-INDEPENDENT-DECISION-RECONSTRUCTION.md`.
+Candidate build AEC-WE-M1-0.6.0 adds `GET /api/decisions/{decision_id}/reconstruction/`, a portable JSON package assembled from frozen DecisionBasisSnapshot and DecisionBasisItem data, and `scripts/verify_decision_reconstruction.py`, a standard-library-only offline verifier. The export service reads no current EvidenceAsset, EvidenceLink or EvidenceSupersession state. GitHub Actions run [46649633976](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46649633976) passed on source commit `f1cc09c36677a80b56fd0bb5d9293e6a367aa281`, with PostgreSQL migrations, Django checks, HTTP/database health and 40/40 tests. PR #4 is open and not merged. See `docs/implementation/M1-INDEPENDENT-DECISION-RECONSTRUCTION.md` and `docs/validation/M1-INDEPENDENT-DECISION-RECONSTRUCTION-CI-VERIFICATION.md`.
 
 This capability reconstructs one decision and its captured evidence basis; it is not project-wide as-at reconstruction, does not include source file bytes, and does not create a DeliverableVersion manifest. EVD-04, DLV-01 and HIS-01 remain subject to their full acceptance conditions and are not marked passed.
 
