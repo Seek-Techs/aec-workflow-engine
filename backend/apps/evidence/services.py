@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 from django.conf import settings
 from django.core.files.storage import default_storage
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from django.utils import timezone
 from .models import EvidenceAsset
 
@@ -120,12 +120,22 @@ def withdraw_evidence_link(*, evidence_link_id, withdrawn_by, reason):
         raise EvidenceLinkError("EvidenceLink was not found.") from exc
     if link.withdrawn_at is not None:
         raise EvidenceLinkError("EvidenceLink has already been withdrawn.")
-    link.withdrawn_at = timezone.now()
-    link.withdrawn_by = withdrawn_by
-    link.withdrawal_reason = reason
+    occurred_at = timezone.now()
+    from .models import EvidenceLinkWithdrawal
     try:
+        # The domain event is authoritative for historical reconstruction.
+        # Convenience fields remain a current-state projection for API compatibility.
+        EvidenceLinkWithdrawal.objects.create(
+            evidence_link=link,
+            withdrawn_by=withdrawn_by,
+            reason=reason,
+            occurred_at=occurred_at,
+        )
+        link.withdrawn_at = occurred_at
+        link.withdrawn_by = withdrawn_by
+        link.withdrawal_reason = reason
         link.save(update_fields=["withdrawn_at", "withdrawn_by", "withdrawal_reason"])
-    except ValidationError as exc:
+    except (ValidationError, IntegrityError) as exc:
         raise EvidenceLinkError(str(exc)) from exc
     return link
 
