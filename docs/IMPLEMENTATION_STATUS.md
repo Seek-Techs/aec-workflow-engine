@@ -5,7 +5,7 @@
 **Conceptual baseline:** WP-02 frozen for the current validation scope  
 **Last merged build:** AEC-WE-M1-0.6.0  
 **Main branch merge commit:** `0d4b77c0e47c8d79ea6331aa675c3594b1876666`  
-**Next work package:** HIS-01 — Project-wide Historical Reconstruction (planning branch; not yet implemented)  
+**Next work package:** HIS-01 — Project-wide Historical Reconstruction (HIS-01.C.1 corrective implementation under review; project-wide reconstruction not implemented)  
 **Governance:** Acceptance criteria unchanged; P5-T01 BLOCKED; MVP readiness not established.
 
 ## Milestone 0 verification
@@ -105,8 +105,12 @@ The planning fixture and oracle are explicitly illustrative and are not implemen
 
 HIS-01.B was accepted and merged in PR [#6](https://github.com/Seek-Techs/aec-workflow-engine/pull/6), merge commit `35e10cd0100b5c634edf8b1c68b52750b58113e2`.
 
-The first implementation increment, HIS-01.C.1, is under review on branch `implementation/his-01-c-history-primitives`. It introduces shared abstract historical attribution/revision/event mixins; stable SourceDocument and Requirement identities; immutable DocumentVersion and RequirementRevision records; typed document lifecycle events; separate requirement confirmation/applicability determinations; and immutable EvidenceLinkWithdrawal events with occurred-at and recorded-at timestamps.
+HIS-01.C.1 is under review on branch `implementation/his-01-c-history-primitives`. The initial CI run passed, but technical review identified gaps in withdrawal attribution/project scope, revision predecessor validation and duplicate document issue-time representation. A corrective increment has been pushed to the same PR branch:
 
-The EvidenceLink migration is additive. Existing withdrawn links are not backfilled with invented record times; they remain legacy history with unknown withdrawal-record-time coverage.
+- EvidenceLinkWithdrawal now uses the shared HistoricalEventMixin, carries explicit project scope, actor snapshot, provenance and the shared event identity.
+- Withdrawal event project scope is checked against the linked evidence asset; the legacy `withdrawn_by` accessors remain compatible.
+- Dangling, self-referential and cross-project revision predecessor references are rejected.
+- Document issue time is represented only by the `DocumentVersionEvent` issue event's `occurred_at`; the parallel `DocumentVersion.issued_at` field has been removed.
+- Regression tests cover actor snapshots, project scope, predecessor integrity and issue-time semantics.
 
-The increment does not yet implement observation/action history, contractor submissions/responses, verification attempts, ProjectMembership, ApprovalAuthority, the project-wide history endpoint or independent project-history export. CI verification is pending. HIS-01 and HIS-02 remain NOT PASSED.
+The EvidenceLink migration remains additive. Existing withdrawn links are not backfilled with invented record times; they remain legacy history with unknown withdrawal-record-time coverage. The corrected increment requires a fresh CI run and technical review before merge. Observation/action history, contractor submissions/responses, verification attempts, ProjectMembership, ApprovalAuthority, the project-wide history endpoint and independent project-history export remain outstanding. HIS-01 and HIS-02 remain NOT PASSED.
