@@ -9,7 +9,10 @@ from django.utils.timezone import is_naive, make_aware
 from django.views.decorators.http import require_GET, require_POST
 
 from .models import DecisionBasisItem, ReviewDecision
-from .services import (\n    DecisionRecordingError, record_decision_with_basis, verify_snapshot_hash,\n    build_decision_reconstruction_package,\n)
+from .services import (
+    DecisionRecordingError, record_decision_with_basis, verify_snapshot_hash,
+    build_decision_reconstruction_package,
+)
 
 
 def _authenticated(view):
