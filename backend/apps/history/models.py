@@ -59,7 +59,6 @@ class HistoricalRevisionMixin(HistoricalAttributionMixin):
     revision_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     project_id = models.UUIDField(db_index=True)
     revision_label = models.CharField(max_length=80)
-    content = models.JSONField()
     correction_reason = models.TextField(blank=True)
     supersedes_revision_id = models.UUIDField(null=True, blank=True)
 
@@ -123,6 +122,7 @@ class SourceDocument(models.Model):
 
 
 class DocumentVersion(HistoricalRevisionMixin):
+    content = models.JSONField()
     source_document = models.ForeignKey(SourceDocument, on_delete=models.PROTECT, related_name="versions")
     issued_at = models.DateTimeField(null=True, blank=True)
     file_asset_id = models.UUIDField(null=True, blank=True)
