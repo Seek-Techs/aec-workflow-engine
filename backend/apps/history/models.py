@@ -47,8 +47,8 @@ class HistoricalAttributionMixin(models.Model):
     def validate_attribution(self):
         if self.actor_kind == self.ACTOR_INDIVIDUAL and self.actor_id is None:
             raise ValidationError({"actor": "Individual attribution requires an actor account."})
-        if self.actor_kind != self.ACTOR_INDIVIDUAL and not self.actor_display_name.strip():
-            raise ValidationError({"actor_display_name": "System/imported attribution requires a source label."})
+        if not self.actor_display_name.strip():
+            raise ValidationError({"actor_display_name": "A display/source attribution snapshot is required for every material fact."})
         if self.time_quality == self.TIME_UNKNOWN and self.occurred_at is not None:
             raise ValidationError({"occurred_at": "Unknown time quality cannot carry a precise occurrence timestamp."})
         if self.time_quality != self.TIME_UNKNOWN and self.occurred_at is None:
@@ -65,6 +65,15 @@ class HistoricalRevisionMixin(HistoricalAttributionMixin):
     class Meta:
         abstract = True
         ordering = ["recorded_at", "revision_id"]
+
+    def clean(self):
+        super().clean()
+        if self.supersedes_revision_id:
+            prior = type(self).objects.filter(pk=self.supersedes_revision_id).first()
+            if prior and prior.project_id != self.project_id:
+                raise ValidationError({"supersedes_revision_id": "A revision cannot supersede a revision from another project."})
+            if not self.correction_reason.strip():
+                raise ValidationError({"correction_reason": "A supersession/correction reason is required."})
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
@@ -144,7 +153,7 @@ class DocumentVersion(HistoricalRevisionMixin):
 class DocumentVersionEvent(HistoricalEventMixin):
     EVENT_ISSUED = "issued"
     EVENT_RECEIVED = "received"
-    EVENT_AUTHORised = "authorised_for_construction"
+    EVENT_AUTHORISED = "authorised_for_construction"
     EVENT_AUTHORITY_REVOKED = "construction_authority_revoked"
     EVENT_WITHDRAWN = "withdrawn"
     EVENT_CHOICES = [
