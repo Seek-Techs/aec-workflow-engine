@@ -43,7 +43,7 @@ Health endpoint: http://127.0.0.1:8000/health/
 - GET /api/decisions/{decision_id}/ — retrieve the decision and verify its frozen basis digest.
 - GET /api/decisions/{decision_id}/reconstruction/ — export a portable reconstruction package from the frozen snapshot (candidate build 0.6.0).
 
-See docs/implementation/M1-EVIDENCE-LINK.md, docs/implementation/M1-EVIDENCE-SUPERSESSION.md, docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md and docs/implementation/M1-INDEPENDENT-DECISION-RECONSTRUCTION.md for request fields, lifecycle semantics and limitations.
+Verify an exported package offline with `python scripts/verify_decision_reconstruction.py path/to/decision-reconstruction.json`. See docs/implementation/M1-EVIDENCE-LINK.md, docs/implementation/M1-EVIDENCE-SUPERSESSION.md, docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md and docs/implementation/M1-INDEPENDENT-DECISION-RECONSTRUCTION.md for request fields, lifecycle semantics and limitations.
 
 ## Scope boundary
 
