@@ -61,9 +61,52 @@ class HistoricalPrimitiveModelTests(TestCase):
         with self.assertRaises(ValidationError):
             version.save()
 
+    def test_revision_rejects_dangling_predecessor_reference(self):
+        version = DocumentVersion(
+            source_document=self.document,
+            **{
+                **self.revision_fields(),
+                "supersedes_revision_id": uuid.uuid4(),
+                "correction_reason": "Correcting a prior revision.",
+            },
+        )
+        with self.assertRaises(ValidationError):
+            version.save()
+
+    def test_revision_rejects_predecessor_from_another_project(self):
+        other_project_id = uuid.uuid4()
+        other_document = SourceDocument.objects.create(
+            project_id=other_project_id,
+            document_number="DRG-OTHER",
+            title="Other project drainage layout",
+            created_by=self.user,
+        )
+        predecessor = DocumentVersion(
+            source_document=other_document,
+            **{
+                **self.revision_fields(),
+                "project_id": other_project_id,
+                "revision_label": "Rev 01",
+            },
+        )
+        predecessor.save()
+
+        candidate = DocumentVersion(
+            source_document=self.document,
+            **{
+                **self.revision_fields(),
+                "supersedes_revision_id": predecessor.revision_id,
+                "correction_reason": "Attempted cross-project predecessor.",
+            },
+        )
+        with self.assertRaises(ValidationError):
+            candidate.save()
+
     def test_document_issue_and_project_receipt_are_distinct_immutable_events(self):
         version = DocumentVersion(source_document=self.document, **self.revision_fields())
         version.save()
+        # Issue time has one authoritative representation: the issued lifecycle event.
+        self.assertFalse(hasattr(version, "issued_at"))
         issued = DocumentVersionEvent(
             document_version=version,
             project_id=self.project_id,
