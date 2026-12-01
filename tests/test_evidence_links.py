@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
-from apps.evidence.models import EvidenceAsset, EvidenceLink
+from apps.evidence.models import EvidenceAsset, EvidenceLink, EvidenceLinkWithdrawal
 from apps.evidence.services import create_evidence_link, withdraw_evidence_link
 
 
@@ -82,6 +82,11 @@ class EvidenceLinkApiTests(TestCase):
         self.assertEqual(withdrawn["withdrawn_by_id"], self.user.pk)
         self.assertEqual(withdrawn["withdrawal_reason"], "Incorrect target revision selected.")
         self.assertTrue(withdrawn["withdrawn_at"])
+        withdrawal_event = EvidenceLinkWithdrawal.objects.get(evidence_link_id=first["evidence_link_id"])
+        self.assertEqual(withdrawal_event.withdrawn_by_id, self.user.pk)
+        self.assertEqual(withdrawal_event.reason, "Incorrect target revision selected.")
+        self.assertIsNotNone(withdrawal_event.occurred_at)
+        self.assertIsNotNone(withdrawal_event.recorded_at)
 
         self.assertTrue(EvidenceAsset.objects.filter(pk=self.asset_id).exists())
         self.assertEqual(EvidenceLink.objects.count(), 2)
