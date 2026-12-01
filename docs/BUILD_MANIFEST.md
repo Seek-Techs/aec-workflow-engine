@@ -27,5 +27,6 @@ HIS-01 and HIS-02 remain NOT PASSED. The current planning branch contains a prop
 - Candidate implementation branch: `implementation/his-01-c-history-primitives`.
 - Increment: HIS-01.C.1 — shared historical mixins, document/requirement revision and determination records, and EvidenceLink withdrawal events.
 - Corrective increment: shared event mixin and explicit project/actor snapshot for EvidenceLinkWithdrawal; predecessor-reference validation; issue-time single-source semantics; regression tests and documentation.
-- Verification: fresh GitHub Actions run required for the corrected head; earlier CI run applies only to the previous source commit.
-- Not a merged build; no HIS-01/HIS-02 acceptance or readiness change.
+- Corrective CI verification: tested source commit `b84f06d8458db3a8d8514db926765a29a12fc2d8`; GitHub Actions run [46719280671](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719280671); Django checks, migration consistency, PostgreSQL migrations, HTTP/database health and 60/60 tests passed.
+- Verification record: `docs/validation/HIS-01-C1-CORRECTIVE-CI-VERIFICATION.md`.
+- PR #7 remains open for technical review; no merge commit or accepted build has been created. No HIS-01/HIS-02 acceptance or readiness change.
