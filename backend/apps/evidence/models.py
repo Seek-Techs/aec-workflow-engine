@@ -5,6 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from apps.history.models import HistoricalEventMixin
 
 def evidence_upload_path(instance, filename):
     """Use an opaque project-scoped key, never a client-supplied path."""
@@ -194,9 +195,6 @@ class EvidenceSupersession(models.Model):
         raise ValidationError("EvidenceSupersession history cannot be deleted through the application.")
 
 
-from apps.history.models import HistoricalEventMixin
-
-
 class EvidenceLinkWithdrawal(HistoricalEventMixin):
     """Immutable, project-scoped withdrawal event using the shared history contract.
 
@@ -223,6 +221,8 @@ class EvidenceLinkWithdrawal(HistoricalEventMixin):
 
     def clean(self):
         super().clean()
+        if not (self.reason or "").strip():
+            raise ValidationError({"reason": "A withdrawal reason is required."})
         if self.evidence_link_id:
             asset_project_id = self.evidence_link.evidence_asset.project_id
             if self.project_id != asset_project_id:
