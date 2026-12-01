@@ -113,8 +113,6 @@ def evidence_download(request, evidence_id):
 
 
 from uuid import UUID
-from .models import EvidenceLink
-from .services import EvidenceLinkError, create_evidence_link, withdraw_evidence_link
 
 
 def _serialise_link(link):
