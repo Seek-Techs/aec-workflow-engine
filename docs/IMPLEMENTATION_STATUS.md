@@ -3,14 +3,14 @@
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
 **Current work package:** Milestone 1 — EvidenceAsset and integrity  
-**Build identifier:** AEC-WE-M1-0.2.0  
-**Status:** Source committed; Milestone 0 CI passed; Milestone 1 CI verification pending.
+**Build identifier:** AEC-WE-M1-0.2.1  
+**Status:** Milestone 1 source committed; evidence and migration tests passed in CI; application startup/database smoke test executing for this build.
 
 ## Milestone 0 verification
 
-GitHub Actions run [46502724407](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46502724407), commit 05b06a859b05646af9cf3ac152b66d1035ad42f1, completed successfully. The job started PostgreSQL, installed dependencies, ran the Django system check and pytest, and completed with success.
+GitHub Actions run [46502724407](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46502724407), commit 05b06a859b05646af9cf3ac152b66d1035ad42f1, completed successfully. PostgreSQL started, dependencies installed, Django system check passed and pytest passed.
 
-## Milestone 1 scope added
+## Milestone 1 implementation
 
 - EvidenceAsset with UUID identity and project UUID scope.
 - File registration with uploader, timestamps, capture/source metadata and provenance trust level.
@@ -21,20 +21,20 @@ GitHub Actions run [46502724407](https://github.com/Seek-Techs/aec-workflow-engi
 - Application-level refusal of ordinary model update/delete.
 - Automated integrity, registration, retrieval and access-control tests.
 
-## Verification status
+## Verification evidence
 
-| Check | Status | Evidence |
+Milestone 1 workflow run [46597442225](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46597442225), commit 85f05eec4aa4f208f89c502dd3578b0e201a1318, completed successfully.
+
+| Check | Result | Evidence |
 |---|---|---|
-| Milestone 0 CI | Passed | Workflow run 46502724407 |
-| Milestone 1 source committed | Complete | Current repository commit |
-| Django system check | Pending | Milestone 1 CI |
-| Migration consistency | Pending | Milestone 1 CI |
-| PostgreSQL migrations | Pending | Milestone 1 CI |
-| Evidence registration tests | Pending | Milestone 1 CI |
-| SHA-256 alteration detection | Pending | Milestone 1 CI |
-| Evidence retrieval/download tests | Pending | Milestone 1 CI |
+| PostgreSQL 17 service startup | Passed | CI service container became healthy |
+| Dependency installation | Passed | CI pip install step |
+| Django system check | Passed | CI step completed successfully |
+| Migration consistency | Passed | makemigrations --check --dry-run |
+| PostgreSQL schema migration | Passed | evidence.0001_initial and Django auth/session migrations applied |
+| Automated tests | Passed: 12/12 | pytest log: 10 evidence tests + 2 health tests |
 
-The local execution environment used for this work does not have Django or Docker installed. Milestone 1 verification will therefore rely on the committed PostgreSQL-backed GitHub Actions execution, with its job steps and logs inspected before reporting results.
+The follow-up build adds an explicit runserver/health endpoint smoke test. Its result is pending in the workflow for build AEC-WE-M1-0.2.1.
 
 ## Known limitations
 
@@ -42,5 +42,6 @@ The local execution environment used for this work does not have Django or Docke
 - ProjectMembership and organisation-level access control are not yet implemented. As an interim safeguard, only the uploader or staff/superuser can retrieve an asset.
 - ORM-level immutability is not a database-level tamper-proof guarantee.
 - Retention, restricted access, lawful deletion and object-store versioning remain unresolved.
+- A user-facing login interface is not yet implemented; authenticated API access is currently exercised through Django authentication sessions.
 
 P5-T01 remains BLOCKED until the required evidence relationships, replacement/withdrawal history and decision-basis capabilities exist and are tested. Acceptance-criteria statuses remain unchanged.

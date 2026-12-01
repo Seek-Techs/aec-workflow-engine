@@ -42,4 +42,23 @@ jobs:
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
+      - name: Django startup and database health smoke test
+        run: |
+          python manage.py runserver 127.0.0.1:8000 > /tmp/aec-django.log 2>&1 &
+          echo $! > /tmp/aec-django.pid
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8000/health/ > /tmp/aec-health.json; then
+              cat /tmp/aec-health.json
+              grep -q '"status": "ok"' /tmp/aec-health.json
+              grep -q '"database": "connected"' /tmp/aec-health.json
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/aec-django.log
+          exit 1
+      - name: Stop Django smoke-test server
+        if: always()
+        run: |
+          if [ -f /tmp/aec-django.pid ]; then kill "$(cat /tmp/aec-django.pid)" || true; fi
       - run: pytest

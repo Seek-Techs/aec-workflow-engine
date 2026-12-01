@@ -1,6 +1,6 @@
 # AEC Workflow Intelligence Engine
 
-**Build:** AEC-WE-M1-0.2.0  
+**Build:** AEC-WE-M1-0.2.1  
 **Milestone:** 1 — EvidenceAsset and SHA-256 integrity  
 **Implementation baseline:** AEC-MVIS-001 v0.1
 
@@ -8,7 +8,7 @@ The product is an AEC workflow system for preserving traceable relationships amo
 
 ## Current status
 
-Milestone 0 has passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 adds authenticated evidence registration, SHA-256 integrity checking, metadata retrieval and integrity-checked file download. See docs/IMPLEMENTATION_STATUS.md for the recorded verification state.
+Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 adds authenticated evidence registration, SHA-256 integrity checking, metadata retrieval and integrity-checked file download. The Milestone 1 evidence tests and PostgreSQL migrations passed in CI. The current build adds an explicit HTTP startup/database health smoke test; see docs/IMPLEMENTATION_STATUS.md.
 
 P5-T01 remains BLOCKED. Evidence links, replacement/withdrawal history and decision-basis snapshots are not yet implemented. No MVP acceptance criterion is claimed as passed.
 
