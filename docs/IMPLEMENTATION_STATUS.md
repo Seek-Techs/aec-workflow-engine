@@ -2,9 +2,9 @@
 
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
-**Current work package:** Milestone 1 — EvidenceAsset, EvidenceLink and supersession  
-**Build identifier:** AEC-WE-M1-0.4.0  
-**Status:** EvidenceAsset, EvidenceLink and EvidenceSupersession implementation passed PostgreSQL-backed CI verification.
+**Current work package:** Milestone 1 — EvidenceAsset, EvidenceLink, supersession and decision-basis snapshots  
+**Last merged build:** AEC-WE-M1-0.4.0  \n**Candidate build:** AEC-WE-M1-0.5.0 (PR #3; not merged)  
+**Status:** EvidenceAsset, EvidenceLink and EvidenceSupersession are merged; the decision-basis snapshot candidate passed PostgreSQL-backed CI verification and awaits review/merge.
 
 ## Milestone 0 verification
 
