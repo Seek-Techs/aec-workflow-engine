@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from apps.decisions.models import DecisionBasisItem, DecisionBasisSnapshot, ReviewDecision
 from apps.evidence.models import EvidenceAsset, EvidenceLink, EvidenceSupersession
