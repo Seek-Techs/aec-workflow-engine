@@ -158,14 +158,17 @@ def replace_evidence_asset(*, original_asset_id, uploaded_file, superseded_by,
     if occurred_at < original.uploaded_at:
         raise EvidenceSupersessionError("Supersession cannot occur before the original asset was registered.")
 
-    replacement = register_evidence(
-        project_id=original.project_id,
-        uploaded_file=uploaded_file,
-        uploaded_by=superseded_by,
-        captured_at=captured_at,
-        source_device_or_import_method=source_device_or_import_method,
-        provenance_trust_level=provenance_trust_level,
-    )
+    try:
+        replacement = register_evidence(
+            project_id=original.project_id,
+            uploaded_file=uploaded_file,
+            uploaded_by=superseded_by,
+            captured_at=captured_at,
+            source_device_or_import_method=source_device_or_import_method,
+            provenance_trust_level=provenance_trust_level,
+        )
+    except EvidenceRegistrationError as exc:
+        raise EvidenceSupersessionError(str(exc)) from exc
     try:
         event = EvidenceSupersession(
             original_asset=original,
