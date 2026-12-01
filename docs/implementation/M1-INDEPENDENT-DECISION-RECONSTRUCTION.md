@@ -2,7 +2,8 @@
 
 **Candidate build:** AEC-WE-M1-0.6.0  
 **Baseline:** AEC-MVIS-001 v0.1; WP-02 remains frozen  
-**Scope:** Reconstruct one recorded decision and its evidence basis from an exported frozen snapshot package, without reading current EvidenceAsset or EvidenceLink state.
+**Scope:** Reconstruct one recorded decision and its evidence basis from an exported frozen snapshot package, without reading current EvidenceAsset or EvidenceLink state.  
+**Verification:** PostgreSQL-backed CI passed; PR #4 open and not merged.
 
 ## Purpose
 
@@ -19,6 +20,10 @@ The decision-basis snapshot already preserves a decision context and copied evid
 ## Hash interpretation
 
 The snapshot digest verifies the decision and ordered evidence-basis content against the digest captured when the decision was recorded. The package digest covers the exported JSON package, including its metadata. These are integrity checks, not digital signatures or proof of who created the export. A person able to rewrite the package and recompute its hashes can create a self-consistent replacement; signing and trusted key management are not included.
+
+## CI verification
+
+Candidate source commit `f1cc09c36677a80b56fd0bb5d9293e6a367aa281` passed GitHub Actions run [46649633976](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46649633976): Django system check, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 40/40 tests. See `docs/validation/M1-INDEPENDENT-DECISION-RECONSTRUCTION-CI-VERIFICATION.md`. This verifies implementation behaviour only, not acceptance criteria.
 
 ## What this proves
 
