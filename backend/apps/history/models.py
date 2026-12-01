@@ -159,7 +159,7 @@ class DocumentVersionEvent(HistoricalEventMixin):
     EVENT_CHOICES = [
         (EVENT_ISSUED, "Issued"),
         (EVENT_RECEIVED, "Received by project"),
-        (EVENT_AUTHORised, "Authorised for construction"),
+        (EVENT_AUTHORISED, "Authorised for construction"),
         (EVENT_AUTHORITY_REVOKED, "Construction authority revoked"),
         (EVENT_WITHDRAWN, "Withdrawn"),
     ]
