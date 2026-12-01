@@ -9,7 +9,7 @@ DEBUG = os.getenv("DJANGO_DEBUG", "0").lower() in {"1", "true", "yes"}
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 INSTALLED_APPS = [
     "django.contrib.auth", "django.contrib.contenttypes", "django.contrib.sessions",
-    "django.contrib.staticfiles", "apps.health", "apps.evidence", "apps.decisions",
+    "django.contrib.staticfiles", "apps.health", "apps.evidence", "apps.decisions", "apps.history",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
