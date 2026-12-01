@@ -2,13 +2,13 @@
 from functools import wraps
 from django.core.files.storage import default_storage
 from django.http import FileResponse, JsonResponse, Http404
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from django.utils.timezone import is_naive, make_aware
 from django.views.decorators.http import require_GET, require_POST
 from .models import EvidenceAsset, EvidenceLink, EvidenceSupersession
-from .services import (EvidenceRegistrationError, register_evidence, verify_evidence_integrity,\n                       EvidenceLinkError, create_evidence_link, withdraw_evidence_link,\n                       EvidenceSupersessionError, replace_evidence_asset)
+from .services import (EvidenceRegistrationError, register_evidence, verify_evidence_integrity,
+                       EvidenceLinkError, create_evidence_link, withdraw_evidence_link,\n                       EvidenceSupersessionError, replace_evidence_asset)
 
 def _authenticated(view):
     @wraps(view)
