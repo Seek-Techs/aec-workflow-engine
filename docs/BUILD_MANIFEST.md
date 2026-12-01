@@ -26,5 +26,6 @@ HIS-01 and HIS-02 remain NOT PASSED. The current planning branch contains a prop
 - Accepted technical design: HIS-01.B, PR [#6](https://github.com/Seek-Techs/aec-workflow-engine/pull/6), merge commit `35e10cd0100b5c634edf8b1c68b52750b58113e2`.
 - Candidate implementation branch: `implementation/his-01-c-history-primitives`.
 - Increment: HIS-01.C.1 — shared historical mixins, document/requirement revision and determination records, and EvidenceLink withdrawal events.
-- Verification: pending GitHub Actions.
+- Corrective increment: shared event mixin and explicit project/actor snapshot for EvidenceLinkWithdrawal; predecessor-reference validation; issue-time single-source semantics; regression tests and documentation.
+- Verification: fresh GitHub Actions run required for the corrected head; earlier CI run applies only to the previous source commit.
 - Not a merged build; no HIS-01/HIS-02 acceptance or readiness change.
