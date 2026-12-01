@@ -113,7 +113,7 @@ class Migration(migrations.Migration):
                 ("reason", models.TextField(blank=True)),
                 ("determination_type", models.CharField(choices=[("confirmation", "Confirmation"), ("applicability", "Applicability")], max_length=16)),
                 ("outcome", models.CharField(choices=[("confirmed", "Confirmed"), ("rejected", "Rejected"), ("applicable", "Applicable"), ("not_applicable", "Not applicable"), ("conditional", "Conditional"), ("unresolved", "Unresolved")], max_length=24)),
-                ("scope", models.JSONField(default=dict)),
+                ("scope", models.JSONField(blank=True, default=dict)),
                 ("actor", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to=settings.AUTH_USER_MODEL)),
                 ("requirement_revision", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="determinations", to="history.requirementrevision")),
             ],
