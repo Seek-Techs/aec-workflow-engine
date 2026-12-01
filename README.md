@@ -8,9 +8,9 @@ The product is an AEC workflow system for preserving traceable relationships amo
 
 ## Current status
 
-Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, metadata retrieval, integrity-checked download and EvidenceLink creation/listing/withdrawal. The EvidenceLink source increment is awaiting its PostgreSQL-backed CI result. See docs/IMPLEMENTATION_STATUS.md and docs/implementation/M1-EVIDENCE-LINK.md.
+Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, metadata retrieval, integrity-checked download and EvidenceLink creation/listing/withdrawal. The EvidenceLink source increment passed PostgreSQL-backed GitHub Actions run [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185), with 19/19 tests passing. See docs/IMPLEMENTATION_STATUS.md and docs/implementation/M1-EVIDENCE-LINK.md.
 
-P5-T01 remains BLOCKED. Asset replacement/supersession, decision-basis snapshots, historical reconstruction and export are not yet implemented. No MVP acceptance criterion is claimed as passed.
+P5-T01 remains BLOCKED. Asset replacement/supersession, decision-basis snapshots, historical reconstruction and export are not yet implemented. No MVP acceptance criterion is claimed as passed. No MVP acceptance criterion is claimed as passed.
 
 ## Run locally
 
