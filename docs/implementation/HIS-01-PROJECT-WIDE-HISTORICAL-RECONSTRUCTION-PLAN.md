@@ -75,7 +75,7 @@ A question may return a grounded `unknown` or `not_implemented` during developme
 
 ## 5. Timeline fixture
 
-Use the exact illustrative timeline in VALIDATION_REPORT.md §5:
+Use the illustrative timeline in VALIDATION_REPORT.md §5:
 
 - 02 Mar — DRG-004 Rev 02 received; requirement confirmed.
 - 10 Mar — Method statement Rev 01 submitted; later returned.
@@ -90,15 +90,15 @@ Use the exact illustrative timeline in VALIDATION_REPORT.md §5:
 
 Primary query point: **20 March**. Add at least one query before and after each back-entered event to prove the boundary and view behaviour. Seed data must be labelled ILLUSTRATIVE, with stable identifiers and deterministic timestamps/time zone.
 
-Expected distinctions include:
-- The 14 March inspection is part of *as now understood* on 20 March, but not *as known then* if it was first recorded on 16 March.
+Important interpretation: the inspection occurred on 14 March and was entered on 16 March. Since the primary query is 20 March, it is included in **both** views. A separate query at 15 March demonstrates the back-entry distinction: the inspection is excluded from *as known then* but included in *as now understood*. DRG-004 Rev 03 was issued on 15 March but was not received/recorded by the project until 2 April. At 20 March, *as now understood* may report the issue event as having occurred on 15 March, but neither view may claim the project had received or knew Rev 03 by 20 March.
+
+Other expected distinctions:
 - Response 2 and successful verification on 24 March are not part of either 20 March view.
-- Rev 03's printed issue date of 15 March does not make it knowable to the project on 20 March if it was only received on 02 April.
 - A 05 April requirement amendment must not rewrite the 20 March requirement content or confirmation state.
 - The 26 March closure decision must not appear in the 20 March state.
 - EvidenceLink withdrawal/replacement must be evaluated against the appropriate event/record timestamp, not current link state.
 
-The exact expected values for all ten rows must be captured in a machine-readable fixture and a human-readable oracle before implementation tests are written.
+The exact expected values for all ten rows are captured in `docs/validation/HIS-01-TEN-QUESTION-ORACLE.md` and the machine-readable fixture `test_data/his01/drainage_timeline_illustrative.json`. Both are test specifications, not implementation evidence.
 
 ## 6. Proposed implementation sequence
 
@@ -185,4 +185,4 @@ No role category alone grants approval authority. Historical attribution must su
 
 ## 9. Current disposition
 
-HIS-01 is **not implemented and not passed**. This document defines the implementation plan and test obligations. The next engineering action is HIS-01.A: create and review the deterministic ten-question oracle and timeline fixture. Implementation of persistent historical models should follow that oracle, not precede it.
+HIS-01 is **not implemented and not passed**. The test oracle and illustrative timeline fixture are now drafted. They should be reviewed before persistent historical models are implemented. This plan defines the implementation and test obligations; it does not upgrade HIS-01 or HIS-02.
