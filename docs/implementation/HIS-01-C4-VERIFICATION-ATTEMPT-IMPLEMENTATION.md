@@ -1,30 +1,34 @@
 # HIS-01.C.4 — VerificationAttempt History Implementation
 
-**Status:** Candidate implementation; CI and owner acceptance pending
+**Status:** Corrective implementation candidate; pending CI and owner acceptance
 
 ## Implemented candidate scope
 
 - Immutable `VerificationAttempt` historical event model.
-- Stable attempt event identity, project scope and corrective-action relationship.
+- Stable attempt identity, project scope and corrective-action relationship.
 - Optional exact CorrectiveActionRevision relationship with same-action and same-project validation.
-- Unique sequential attempt number per corrective action.
+- Unique attempt number per corrective action.
 - Distinct outcomes: verified, not verified, partially verified, inconclusive and cancelled.
-- Verifier attribution snapshot and occurred-at/recorded-at/time-quality fields inherited from HistoricalEventMixin.
-- Findings, reason and frozen evidence-basis references/dispositions.
-- Application-level refusal of update and delete through the model save/delete methods.
-- Regression tests for failed-then-successful attempts, immutability, relationship validation, duplicate attempt number, mandatory reasons/findings, unknown event time and evidence-basis structure.
+- Verifier attribution snapshot and occurred-at/recorded-at/time-quality fields.
+- Findings and reason.
+- Relational `VerificationAttemptEvidence` rows with PROTECT foreign keys to registered EvidenceLink and EvidenceAsset.
+- Validation of reference existence, project consistency and exact EvidenceLink-to-EvidenceAsset pairing.
+- Frozen link withdrawal and asset metadata/hash snapshots.
+- Frozen supersession event/replacement snapshot where supersession already exists at capture time.
+- Regression coverage for nonexistent references, cross-project references, link/asset mismatch, later link withdrawal and later asset supersession.
+- Model-level immutability for attempt and evidence snapshot records.
 
 ## Important behaviour
 
-The model does not update corrective-action status or create a closure decision. A later successful attempt is an additional record; earlier unsuccessful attempts remain queryable.
+The model does not update corrective-action status or create a closure decision. A later successful attempt is an additional record; earlier unsuccessful attempts remain queryable. Later evidence lifecycle events do not mutate the evidence state captured by an earlier attempt.
 
 ## Limitations
 
-- Evidence-basis identifiers are frozen JSON references and are not yet enforced as foreign keys to EvidenceLink/EvidenceAsset.
-- No verification-attempt API or project-wide historical query is included.
+- No verification-attempt API or project-wide HIS-01.D query.
 - No ProjectMembership/ApprovalAuthority checks.
-- ORM/model guards are not database-level tamper-proofing.
+- ORM/model guards and foreign keys are not database-level tamper-proofing against privileged direct database modification.
 - No HIS-01 oracle execution or independent project-wide export.
+- Evidence file bytes are not embedded in the verification snapshot; the captured asset hash identifies the registered file version, while file integrity remains subject to the existing EvidenceAsset verification mechanism.
 
 ## Governance
 

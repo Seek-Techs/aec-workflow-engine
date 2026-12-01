@@ -400,6 +400,24 @@ class CorrectiveActionRevision(HistoricalRevisionMixin):
             models.UniqueConstraint(fields=["action", "revision_label"], name="hist_action_revision_label_uniq")
         ]
 
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+        from apps.evidence.models import EvidenceLink, EvidenceAsset
+        is_new = self._state.adding
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if is_new:
+                from .verification import VerificationAttemptEvidence
+                for item in self.evidence_basis:
+                    link = EvidenceLink.objects.get(pk=item["evidence_link_id"])
+                    asset = EvidenceAsset.objects.get(pk=item["asset_id"])
+                    VerificationAttemptEvidence.objects.create(
+                        attempt=self,
+                        evidence_link=link,
+                        evidence_asset=asset,
+                        disposition=item["disposition"],
+                    )
+
     def clean(self):
         super().clean()
         if self.action_id and self.project_id != self.action.project_id:
@@ -745,8 +763,22 @@ class VerificationAttempt(HistoricalEventMixin):
             raise ValidationError({"reason": "A reason is required for an unsuccessful, partial, inconclusive or cancelled attempt."})
         if not isinstance(self.evidence_basis, list):
             raise ValidationError({"evidence_basis": "Evidence basis must be a list of frozen evidence references."})
+        from apps.evidence.models import EvidenceLink, EvidenceAsset
         for item in self.evidence_basis:
-            if not isinstance(item, dict) or not item.get("evidence_link_id") or not item.get("disposition"):
+            if not isinstance(item, dict) or not item.get("evidence_link_id") or not item.get("asset_id") or not item.get("disposition"):
                 raise ValidationError({
-                    "evidence_basis": "Each evidence basis item requires evidence_link_id and disposition."
+                    "evidence_basis": "Each evidence basis item requires registered evidence_link_id, asset_id and disposition."
                 })
+            try:
+                link = EvidenceLink.objects.select_related("evidence_asset").get(pk=item["evidence_link_id"])
+                asset = EvidenceAsset.objects.get(pk=item["asset_id"])
+            except (EvidenceLink.DoesNotExist, EvidenceAsset.DoesNotExist, ValueError, TypeError):
+                raise ValidationError({"evidence_basis": "Every evidence reference must resolve to a registered EvidenceLink and EvidenceAsset."})
+            if link.evidence_asset_id != asset.pk:
+                raise ValidationError({"evidence_basis": "The referenced EvidenceAsset must be the asset registered on the EvidenceLink."})
+            if asset.project_id != self.project_id:
+                raise ValidationError({"evidence_basis": "VerificationAttempt and referenced evidence must share one project."})
+
+
+# Import the related model after VerificationAttempt is defined to avoid a circular import.
+from .verification import VerificationAttemptEvidence  # noqa: E402
