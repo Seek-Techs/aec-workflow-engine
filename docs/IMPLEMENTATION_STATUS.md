@@ -2,88 +2,100 @@
 
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
-**Current work package:** Milestone 1 — EvidenceAsset, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction  
-**Last merged build:** AEC-WE-M1-0.5.0  
-**Candidate build:** AEC-WE-M1-0.6.0 (independent reconstruction; branch under verification)  
-**Status:** EvidenceAsset, EvidenceLink, EvidenceSupersession and DecisionBasisSnapshot are merged to main. Snapshot-only independent reconstruction is the next implementation increment.
+**Conceptual baseline:** WP-02 frozen for the current validation scope  
+**Last merged build:** AEC-WE-M1-0.6.0  
+**Main branch merge commit:** `0d4b77c0e47c8d79ea6331aa675c3594b1876666`  
+**Next work package:** HIS-01 — Project-wide Historical Reconstruction (planning branch; not yet implemented)  
+**Governance:** Acceptance criteria unchanged; P5-T01 BLOCKED; MVP readiness not established.
 
 ## Milestone 0 verification
 
-GitHub Actions run [46502724407](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46502724407), commit 05b06a859b05646af9cf3ac152b66d1035ad42f1, completed successfully. PostgreSQL started, dependencies installed, Django system check passed and pytest passed.
+GitHub Actions run [46502724407](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46502724407), commit `05b06a859b05646af9cf3ac152b66d1035ad42f1`, completed successfully. PostgreSQL started, dependencies installed, Django system check passed and pytest passed.
 
-## Milestone 1 — EvidenceAsset
+## Milestone 1 — merged implementation foundations
 
-- EvidenceAsset with UUID identity and project UUID scope.
+### EvidenceAsset — AEC-WE-M1-0.2.1
+
+- UUID identity and project UUID scope.
 - File registration with uploader, timestamps, capture/source metadata and provenance trust level.
-- SHA-256 digest captured from uploaded bytes.
-- Integrity re-check against stored bytes.
+- SHA-256 digest captured from uploaded bytes and rechecked against stored bytes.
 - Authenticated metadata retrieval and verified file download.
-- Refusal of download when the file is missing or its hash mismatches.
+- Download refused when the file is missing or its hash mismatches.
 - Application-level refusal of ordinary model update/delete.
-- Automated integrity, registration, retrieval and access-control tests.
 
-Build AEC-WE-M1-0.2.0, commit 85f05eec4aa4f208f89c502dd3578b0e201a1318, passed GitHub Actions run [46597442225](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46597442225).
+GitHub Actions run [46597679584](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46597679584) passed the Django checks, migration checks, PostgreSQL migrations, HTTP/database health smoke test and 12/12 tests.
 
-Build AEC-WE-M1-0.2.1, source/workflow commit 6ac47510572365e965709be0048f0526d2444b88, passed GitHub Actions run [46597679584](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46597679584). The documentation-only follow-up commit 1b934d9383c71ba7a7726cd1fe25d6d261b976e4 also passed run [46597863954](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46597863954).
+### EvidenceLink — AEC-WE-M1-0.3.0
 
-The 0.2.1 verification covered PostgreSQL 17 startup, Python dependency installation, Django system check, migration consistency, PostgreSQL migrations, HTTP server startup, database connectivity through /health/ and 12/12 tests. See docs/validation/M1-CI-VERIFICATION-0.2.1.md.
+- One EvidenceAsset can link to multiple target record revisions without duplicating the file.
+- Each link has stable identity, target type/record/revision, purpose, creator and creation timestamp.
+- Withdrawal requires actor, timestamp and reason; withdrawn links remain retrievable.
+- Withdrawing one link does not delete or modify the asset or its other links.
 
-## Milestone 1 — EvidenceLink increment
+GitHub Actions run [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185) passed PostgreSQL migrations, Django checks, application/database health and 19/19 tests.
 
-Implemented in build AEC-WE-M1-0.3.0:
-- One EvidenceAsset can be linked to multiple target record revisions without duplicating the file.
-- Each link has a stable UUID, target type, target record UUID, target revision UUID, purpose, creator and creation timestamp.
-- Purpose is constrained to supports, contradicts or context.
-- Withdrawal requires an actor, timestamp and reason.
-- Withdrawn links remain retrievable; repeated withdrawal is refused.
-- Application-level update/delete protection preserves link identity and target details.
-- Withdrawing one link does not delete or modify the EvidenceAsset or its other links.
-- Authenticated API endpoints list, create and withdraw links.
-- Automated tests cover reuse, exact target references, purpose, attribution, withdrawal history, retained asset bytes, repeated withdrawal and invalid requests.
+### EvidenceAsset replacement and supersession — AEC-WE-M1-0.4.0
 
-Detailed behaviour and limitations: docs/implementation/M1-EVIDENCE-LINK.md.
+- Replacement creates a distinct EvidenceAsset and an immutable EvidenceSupersession event.
+- Original file and hash remain retrievable.
+- Actor, reason, occurred-at and recorded-at are preserved.
+- Linear A → B → C supersession is supported; cross-project supersession and duplicate replacement branches are refused.
+- Historical query is scoped to the supersession state of one evidence asset.
 
-## Current verification status
+GitHub Actions run [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371) passed Django checks, migration consistency, PostgreSQL migrations, HTTP/database health and 27/27 tests. The implementation was merged through PR #2, merge commit `c3d1bfb00084b4989998b9bf80e2f8d6ac39da4c`.
 
-Source commit 0c5aa59eb4ea555c4852ddfa5794b0e930ff20d7 was tested through verification PR #1. GitHub Actions run [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185) completed successfully: PostgreSQL migrations, Django checks, application/database health smoke test and 19/19 automated tests passed. The verification record is docs/validation/M1-EVIDENCE-LINK-CI-VERIFICATION.md.
+### Decision-Basis Snapshot — AEC-WE-M1-0.5.0
 
-## Milestone 1 — EvidenceAsset replacement and supersession
+- Immutable ReviewDecision records with exact target record/revision, decision kind/outcome, conditions/comments, actor and occurred-at/recorded-at.
+- Frozen DecisionBasisSnapshot and ordered DecisionBasisItem records.
+- Captured asset/link metadata and states, including relied-upon versus considered-but-not-relied-upon disposition.
+- Snapshot digest verification and protection against ordinary application-level mutation/deletion.
 
-Build AEC-WE-M1-0.4.0 implements a separate immutable EvidenceSupersession event linking an original asset to a distinct replacement asset. It records the actor, reason, occurred-at and recorded-at. The original file and hash remain retrievable. A linear replacement chain (A → B → C) is supported; cross-project supersession and a second replacement branch from the same original are refused. Asset lifecycle status is derived from the event rather than written back to the immutable EvidenceAsset.
+GitHub Actions run [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461) passed on source commit `1f6499ec5cef3d2b83ce96a2bb601047d16dc44a`: Django checks, migration consistency, PostgreSQL migrations, HTTP/database health and 37/37 tests. Merged through PR #3, merge commit `97f57ffa2c523377c9ae7555fee334923ce8657a`.
 
-The authenticated replacement endpoint is POST /api/evidence/{evidence_asset_id}/replace/. Historical state is queried through GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view=as_known_then|as_now_understood. The query distinguishes event time from record time for supersession history.
+Formal ApprovalAuthority and ProjectMembership checks remain unimplemented. A decision identifies its acting user but does not establish that the user held authority.
 
-GitHub Actions run [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371) passed: Django checks, migration consistency, PostgreSQL migrations, HTTP/database health check and 27/27 tests. Detailed evidence: docs/validation/M1-EVIDENCE-SUPERSESSION-CI-VERIFICATION.md. Implementation details: docs/implementation/M1-EVIDENCE-SUPERSESSION.md. The implementation was merged through PR #2, merge commit c3d1bfb00084b4989998b9bf80e2f8d6ac39da4c.
+### Independent Decision Reconstruction — AEC-WE-M1-0.6.0
 
-## Milestone 1 — Decision and Decision-Basis Snapshot (merged)
+- Authenticated endpoint: `GET /api/decisions/{decision_id}/reconstruction/`.
+- Portable JSON package generated from frozen DecisionBasisSnapshot and DecisionBasisItem records, not current EvidenceAsset, EvidenceLink or EvidenceSupersession state.
+- Standard-library offline verifier checks package and snapshot hashes, item identity consistency and renders a readable decision/evidence summary.
+- Tests mutate current EvidenceAsset and EvidenceLink rows after decision capture and confirm that the original exported basis remains unchanged.
+- Tampering and access-control tests are included.
 
-Build AEC-WE-M1-0.5.0 was merged through PR #3, merge commit `97f57ffa2c523377c9ae7555fee334923ce8657a`. It adds:
-- Immutable ReviewDecision records with project scope, exact target record/revision, decision kind/outcome, conditions/comments, acting user and occurred-at/recorded-at.
-- One DecisionBasisSnapshot per decision, with a frozen decision-context copy, capture actor/time and a canonical SHA-256 digest.
-- Ordered DecisionBasisItem records for selected EvidenceAssets and optional exact EvidenceLinks.
-- Snapshot copies of asset identity, metadata, SHA-256 integrity state, provenance and supersession state.
-- Snapshot copies of link identity, purpose, exact target revision, creator/time and active/withdrawn state including withdrawal actor/time/reason.
-- Explicit distinction between evidence relied upon and evidence considered but not relied upon.
-- Retrieval from snapshot copies rather than current EvidenceAsset/EvidenceLink state; digest is recomputed on retrieval.
-- Authenticated endpoints POST /api/decisions/ and GET /api/decisions/{decision_id}/.
+Candidate source commit `1d09671b575cf15ac556c5c18ce9a3c2af2b2934` passed GitHub Actions run [46650006175](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46650006175): Django system check, migration consistency, PostgreSQL 17 migrations, HTTP/database health smoke test and 40/40 tests.
 
-GitHub Actions run [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461) passed on source commit `1f6499ec5cef3d2b83ce96a2bb601047d16dc44a`: Django system check, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 37/37 tests. This is implementation verification, not acceptance validation. See docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md and docs/validation/M1-DECISION-BASIS-SNAPSHOT-CI-VERIFICATION.md.
+PR [#4](https://github.com/Seek-Techs/aec-workflow-engine/pull/4) was merged on 1 December 2026. Squash merge commit: `0d4b77c0e47c8d79ea6331aa675c3594b1876666`. The tested PR source commit and merge commit are distinct. The merge commit has not been represented here as a separate CI-tested source build.
 
-The API explicitly reports authority verification as not implemented. A recorded decision identifies its actor but does not prove that the actor held formal authority.
+## HIS-01 — Project-wide Historical Reconstruction
 
-## Milestone 1 — Independent Decision Reconstruction candidate
+Planning has begun on branch `planning/his-01-project-history`.
 
-Candidate build AEC-WE-M1-0.6.0 adds `GET /api/decisions/{decision_id}/reconstruction/`, a portable JSON package assembled from frozen DecisionBasisSnapshot and DecisionBasisItem data, and `scripts/verify_decision_reconstruction.py`, a standard-library-only offline verifier. The export service reads no current EvidenceAsset, EvidenceLink or EvidenceSupersession state. GitHub Actions run [46649633976](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46649633976) passed on source commit `f1cc09c36677a80b56fd0bb5d9293e6a367aa281`, with PostgreSQL migrations, Django checks, HTTP/database health and 40/40 tests. PR #4 is open and not merged. See `docs/implementation/M1-INDEPENDENT-DECISION-RECONSTRUCTION.md` and `docs/validation/M1-INDEPENDENT-DECISION-RECONSTRUCTION-CI-VERIFICATION.md`.
+Planning artefacts:
+- `docs/implementation/HIS-01-PROJECT-WIDE-HISTORICAL-RECONSTRUCTION-PLAN.md`
+- `docs/validation/HIS-01-TEN-QUESTION-ORACLE.md`
+- `test_data/his01/drainage_timeline_illustrative.json`
 
-This capability reconstructs one decision and its captured evidence basis; it is not project-wide as-at reconstruction, does not include source file bytes, and does not create a DeliverableVersion manifest. EVD-04, DLV-01 and HIS-01 remain subject to their full acceptance conditions and are not marked passed.
+The plan follows LOGICAL_ARCHITECTURE.md §10–11, VALIDATION_REPORT.md §5 and MVP_V3_ACCEPTANCE_CRITERIA.md §N. It distinguishes *as known then* (record time) from *as now understood* (event time) and sets out a ten-question acceptance oracle.
+
+The current repository does not yet contain controlled document revision/status models, requirement revisions and applicability/confirmation history, observation/action records, contractor responses, verification attempts, ProjectMembership or ApprovalAuthority. EvidenceLink withdrawal has no separate record-time field. The current evidence history endpoint is limited to one asset's supersession state. The new project-wide historical query is not implemented.
+
+The planning fixture and oracle are explicitly illustrative and are not implementation evidence. HIS-01 and HIS-02 remain NOT PASSED.
 
 ## Known limitations
 
-- Target record/revision UUIDs are stored, but target existence and cross-project scope cannot yet be validated because the target domain models and ProjectMembership are not implemented.
-- Project-wide historical reconstruction and deliverable export are not implemented. The 0.6.0 candidate adds only one-decision snapshot export and offline verification.
-- ProjectMembership and organisation-level access control are not implemented. As an interim safeguard, only the uploader or staff/superuser can access an asset and its links.
-- ORM-level immutability is not a database-level tamper-proof guarantee; direct SQL or database administration can bypass model methods.
-- Retention, restricted access, lawful deletion and object-store versioning remain unresolved.
-- A user-facing login interface is not yet implemented; authenticated API access is currently exercised through Django authentication sessions.
+- Target record/revision UUIDs in EvidenceLink are not validated against implemented target-domain models.
+- ProjectMembership and organisation-level access control are not implemented. Evidence access remains under an interim uploader/staff/superuser rule.
+- ORM-level immutability is not database-level tamper proofing; direct SQL or database administration can bypass model methods.
+- Local storage is used; production object-store versioning and retention guarantees are not implemented.
+- The independent decision reconstruction package does not include original evidence file bytes.
+- One-decision reconstruction is not project-wide historical reconstruction and does not create a DeliverableVersion manifest.
+- A user-facing login interface is not implemented; authenticated API access is exercised through Django authentication sessions.
 
-P5-T01 remains BLOCKED until the complete evidence chain, project-wide historical reconstruction and export-based independent reconstruction exist and can be tested. Acceptance-criteria statuses remain unchanged.
+## Governance and readiness
+
+- WP-02 conceptual baseline remains frozen.
+- No acceptance criterion status has been upgraded by these implementation increments.
+- P5-T01 remains **BLOCKED** until the complete evidence chain and required independent reconstruction are demonstrated.
+- HIS-01 and HIS-02 remain **NOT PASSED**.
+- MVP readiness is **not established**.
