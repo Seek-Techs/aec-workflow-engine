@@ -502,6 +502,14 @@ class SubmissionVersion(HistoricalRevisionMixin):
             raise ValidationError("SubmissionVersion and ContractorSubmission must share one project.")
         if not self.file_asset_id and not self.content:
             raise ValidationError("A SubmissionVersion must preserve content metadata or reference a registered file asset.")
+        if self.file_asset_id:
+            # Import locally: apps.evidence.models imports the shared history mixins.
+            from apps.evidence.models import EvidenceAsset
+            asset = EvidenceAsset.objects.filter(pk=self.file_asset_id).first()
+            if asset is None:
+                raise ValidationError({"file_asset_id": "The referenced submission file is not a registered EvidenceAsset."})
+            if asset.project_id != self.project_id:
+                raise ValidationError({"file_asset_id": "Submission file asset and SubmissionVersion must share one project."})
         if self.supersedes_revision_id:
             predecessor = type(self).objects.filter(pk=self.supersedes_revision_id).first()
             if predecessor and predecessor.submission_id != self.submission_id:
