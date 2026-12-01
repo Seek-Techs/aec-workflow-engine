@@ -1,16 +1,16 @@
 # AEC Workflow Intelligence Engine
 
-**Build:** AEC-WE-M1-0.4.0  
-**Milestone:** 1 — EvidenceAsset, EvidenceLink and supersession history  
+**Build candidate:** AEC-WE-M1-0.5.0  
+**Milestone:** 1 — EvidenceAsset, EvidenceLink, supersession and decision-basis snapshots  
 **Implementation baseline:** AEC-MVIS-001 v0.1
 
 The product is an AEC workflow system for preserving traceable relationships among project requirements, engineering evidence, professional reviews, decisions and deliverables. The first implementation is deliberately limited to the approved evidence-and-decision vertical slice.
 
 ## Current status
 
-Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, metadata retrieval, integrity-checked download, EvidenceLink creation/listing/withdrawal, and EvidenceAsset replacement with supersession history. Build AEC-WE-M1-0.4.0 passed PostgreSQL-backed GitHub Actions run [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371), with 27/27 tests passing. See docs/IMPLEMENTATION_STATUS.md and the Milestone 1 implementation records.
+Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, metadata retrieval, integrity-checked download, EvidenceLink creation/listing/withdrawal, EvidenceAsset replacement with supersession history, immutable ReviewDecision records and frozen DecisionBasisSnapshot records. Candidate build AEC-WE-M1-0.5.0 passed PostgreSQL-backed GitHub Actions run [46645812899](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46645812899), with 37/37 tests passing. The implementation is under review in PR #3; it is not yet merged to main. See docs/IMPLEMENTATION_STATUS.md and the Milestone 1 implementation records.
 
-P5-T01 remains BLOCKED. Decision-basis snapshots, project-wide historical reconstruction and export are not yet implemented. No MVP acceptance criterion is claimed as passed.
+P5-T01 remains BLOCKED. Decision-basis snapshots now exist in the candidate branch, but project-wide historical reconstruction and export are not yet implemented. Formal ApprovalAuthority and ProjectMembership enforcement also remain outstanding. No MVP acceptance criterion is claimed as passed.
 
 ## Run locally
 
@@ -37,9 +37,9 @@ Health endpoint: http://127.0.0.1:8000/health/
 - POST /api/evidence/{evidence_asset_id}/links/create/ — create a relationship to an exact target revision.
 - POST /api/evidence-links/{evidence_link_id}/withdraw/ — withdraw a relationship with actor, time and reason.
 - POST /api/evidence/{evidence_asset_id}/replace/ — upload a new asset and record its supersession of the original.
-- GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view={as_known_then|as_now_understood} — retrieve supersession state at a selected time.
+- GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view={as_known_then|as_now_understood} — retrieve supersession state at a selected time.\n- POST /api/decisions/ — record a decision and capture its frozen evidence basis in one transaction.\n- GET /api/decisions/{decision_id}/ — retrieve the decision and verify its frozen basis digest.
 
-See docs/implementation/M1-EVIDENCE-LINK.md and docs/implementation/M1-EVIDENCE-SUPERSESSION.md for request fields, lifecycle semantics and limitations.
+See docs/implementation/M1-EVIDENCE-LINK.md, docs/implementation/M1-EVIDENCE-SUPERSESSION.md and docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md for request fields, lifecycle semantics and limitations.
 
 ## Scope boundary
 
