@@ -47,9 +47,15 @@ Each version preserves:
 - source reference/provenance and time quality;
 - optional predecessor version and correction/resubmission reason.
 
+The contractor's submission occurrence is not the project's receipt event. A separate append-only SubmissionVersionEvent records project receipt, return for revision, acceptance for review or withdrawal. The receipt event has its own occurred_at (when receipt happened) and recorded_at (when it was entered in this system).
+
 A resubmission never overwrites a prior version. A later version does not automatically close review comments on an earlier version. Project receipt/record time remains distinct from the contractor's asserted submission time. The version is the exact object reviewed.
 
-### 2.3 ReviewComment — stable comment identity
+### 2.3 SubmissionVersionEvent — project-side lifecycle events
+
+Records receipt by the project separately from the contractor's asserted submission time, and may record return for revision, acceptance for review or withdrawal. Each event is immutable and preserves actor, project, occurred_at, recorded_at, source reference and reason. Return and withdrawal require a reason. The event does not alter the submitted content version.
+
+### 2.4 ReviewComment — stable comment identity
 
 Represents one review comment raised against a specific SubmissionVersion and an identifiable subject/location within that version.
 
@@ -62,11 +68,11 @@ The identity record links:
 
 Comment wording belongs in an immutable ReviewCommentRevision, not a mutable field on the identity. This allows a correction/clarification to preserve the earlier wording and its provenance.
 
-### 2.4 ReviewCommentRevision — immutable comment content
+### 2.5 ReviewCommentRevision — immutable comment content
 
 Preserves comment wording, severity/category where supplied, exact subject/location reference, and source basis. A correction creates a new revision with predecessor and reason; it never silently edits the original comment.
 
-### 2.5 ReviewCommentStatusEvent — append-only disposition history
+### 2.6 ReviewCommentStatusEvent — append-only disposition history
 
 Records lifecycle transitions separately from comment content. Candidate statuses:
 - open;
@@ -80,7 +86,7 @@ Records lifecycle transitions separately from comment content. Candidate statuse
 
 Every transition preserves actor, project scope, occurred_at, recorded_at, source reference and reason. A contractor response does not automatically close or accept a comment. Review disposition is a separate attributable event. The model should validate controlled values and project/parent relationships, but must not impose a universal business transition graph or infer approval authority from role labels.
 
-### 2.6 ContractorResponse — immutable response occurrence
+### 2.7 ContractorResponse — immutable response occurrence
 
 Each distinct contractor response is an immutable record linked to:
 - the exact ReviewComment identity;
@@ -141,7 +147,8 @@ The timeline data remain synthetic/ILLUSTRATIVE, not project facts.
 
 Tests should demonstrate:
 1. stable submission identity and immutable SubmissionVersion content;
-2. each resubmission creates a separate version and preserves its predecessor;
+2. separate contractor submission, project receipt and system-record timestamps;
+3. each resubmission creates a separate version and preserves its predecessor;
 3. cross-project and cross-submission relationships are rejected;
 4. review comments pin the exact SubmissionVersion examined;
 5. comment revisions are immutable and correction-linked;
