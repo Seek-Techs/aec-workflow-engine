@@ -8,7 +8,7 @@ The product is an AEC workflow system for preserving traceable relationships amo
 
 ## Current status
 
-Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 adds authenticated evidence registration, SHA-256 integrity checking, metadata retrieval and integrity-checked file download. The Milestone 1 evidence tests and PostgreSQL migrations passed in CI. The current build adds an explicit HTTP startup/database health smoke test; see docs/IMPLEMENTATION_STATUS.md.
+Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, metadata retrieval and integrity-checked file download. The application startup/database smoke test and 12 automated tests have passed in CI. See docs/IMPLEMENTATION_STATUS.md and docs/validation/M1-CI-VERIFICATION-0.2.1.md.
 
 P5-T01 remains BLOCKED. Evidence links, replacement/withdrawal history and decision-basis snapshots are not yet implemented. No MVP acceptance criterion is claimed as passed.
 

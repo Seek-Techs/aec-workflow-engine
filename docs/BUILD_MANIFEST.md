@@ -8,6 +8,6 @@
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
 | Deployment shape | Modular Django application; PostgreSQL service; local media storage adapter |
-| Verification | Evidence and migration tests passed in GitHub Actions; startup/database smoke test executing for this build |
+| Verification | Passed GitHub Actions run 46597679584 |
 
-The build identifier identifies this source baseline. Verification status is controlled by the linked workflow run, not by this document alone.
+Build AEC-WE-M1-0.2.1 passed Django checks, migration consistency, PostgreSQL migrations, HTTP server startup, database health verification and 12 automated tests. See docs/validation/M1-CI-VERIFICATION-0.2.1.md for the evidence record.
