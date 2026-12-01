@@ -87,7 +87,6 @@ class Migration(migrations.Migration):
                 ("source_reference", models.TextField(blank=True)),
                 ("project_id", models.UUIDField(db_index=True)),
                 ("revision_label", models.CharField(max_length=80)),
-                ("content", models.JSONField()),
                 ("correction_reason", models.TextField(blank=True)),
                 ("supersedes_revision_id", models.UUIDField(blank=True, null=True)),
                 ("wording", models.TextField()),
