@@ -128,3 +128,59 @@ def withdraw_evidence_link(*, evidence_link_id, withdrawn_by, reason):
     except ValidationError as exc:
         raise EvidenceLinkError(str(exc)) from exc
     return link
+
+
+class EvidenceSupersessionError(ValueError):
+    """Raised when an evidence replacement cannot be recorded."""
+
+
+@transaction.atomic
+def replace_evidence_asset(*, original_asset_id, uploaded_file, superseded_by,
+                           reason, occurred_at=None, captured_at=None,
+                           source_device_or_import_method="",
+                           provenance_trust_level=EvidenceAsset.TRUST_UNKNOWN):
+    """Register a distinct replacement asset and an immutable supersession event."""
+    from django.core.exceptions import ValidationError
+    from django.db import IntegrityError
+    from .models import EvidenceSupersession
+
+    reason = (reason or "").strip()
+    if not reason:
+        raise EvidenceSupersessionError("A supersession reason is required.")
+    try:
+        original = EvidenceAsset.objects.select_for_update().get(pk=original_asset_id)
+    except EvidenceAsset.DoesNotExist as exc:
+        raise EvidenceSupersessionError("The original evidence asset was not found.") from exc
+
+    if EvidenceSupersession.objects.filter(original_asset=original).exists():
+        raise EvidenceSupersessionError("The original asset has already been superseded.")
+    occurred_at = occurred_at or timezone.now()
+    if occurred_at < original.uploaded_at:
+        raise EvidenceSupersessionError("Supersession cannot occur before the original asset was registered.")
+
+    replacement = register_evidence(
+        project_id=original.project_id,
+        uploaded_file=uploaded_file,
+        uploaded_by=superseded_by,
+        captured_at=captured_at,
+        source_device_or_import_method=source_device_or_import_method,
+        provenance_trust_level=provenance_trust_level,
+    )
+    try:
+        event = EvidenceSupersession(
+            original_asset=original,
+            replacement_asset=replacement,
+            superseded_by=superseded_by,
+            reason=reason,
+            occurred_at=occurred_at,
+        )
+        event.save(force_insert=True)
+    except (ValidationError, IntegrityError) as exc:
+        if replacement.storage_object_key:
+            default_storage.delete(replacement.storage_object_key)
+        raise EvidenceSupersessionError(str(exc)) from exc
+    except Exception:
+        if replacement.storage_object_key:
+            default_storage.delete(replacement.storage_object_key)
+        raise
+    return replacement, event
