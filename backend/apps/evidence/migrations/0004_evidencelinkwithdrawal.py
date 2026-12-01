@@ -16,7 +16,6 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="EvidenceLinkWithdrawal",
             fields=[
-                ("event_id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ("actor_kind", models.CharField(choices=[("individual", "Individual"), ("system", "System process"), ("imported", "Imported source")], default="individual", max_length=16)),
                 ("actor_display_name", models.CharField(blank=True, max_length=255)),
                 ("actor_organisation_id", models.UUIDField(blank=True, null=True)),
