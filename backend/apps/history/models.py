@@ -241,7 +241,7 @@ class RequirementDetermination(HistoricalEventMixin):
     requirement_revision = models.ForeignKey(RequirementRevision, on_delete=models.PROTECT, related_name="determinations")
     determination_type = models.CharField(max_length=16, choices=TYPE_CHOICES)
     outcome = models.CharField(max_length=24, choices=OUTCOME_CHOICES)
-    scope = models.JSONField(default=dict)
+    scope = models.JSONField(default=dict, blank=True)
 
     class Meta(HistoricalEventMixin.Meta):
         abstract = False
