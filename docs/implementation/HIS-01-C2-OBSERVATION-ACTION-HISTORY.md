@@ -4,7 +4,7 @@
 **Baseline:** AEC-MVIS-001 v0.1; WP-02 frozen  
 **Depends on:** accepted HIS-01.B design; merged HIS-01.C.1  
 **Scope:** Observation identity/revisions/status events and corrective-action identity/revisions/status events  
-**Status:** Implementation candidate; not yet CI-verified or owner-accepted
+**Status:** CI-verified on PR head; pending technical review and owner acceptance
 
 ## 1. Objective
 
@@ -90,7 +90,7 @@ The candidate test suite covers:
 - retention of not-verified and verified action states as separate events;
 - rejection of mismatched action/revision relationships.
 
-CI results will be recorded separately after a pull request is opened and the exact PR head has completed the repository workflow.
+The exact PR head `79749f8d0518744f3a22dfd71c2b613cf032adb9` passed GitHub Actions run [46723409827](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46723409827): Django system check, migration consistency, PostgreSQL migrations, application/database health and 69/69 tests. The initial run failed four tests due to duplicate `project_id` keyword arguments in test constructors; these were corrected and the subsequent PR-head run passed. Full evidence is recorded in `docs/validation/HIS-01-C2-CI-VERIFICATION.md`.
 
 ## 7. Explicit exclusions and remaining work
 
