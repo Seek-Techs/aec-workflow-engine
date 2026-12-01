@@ -5,7 +5,7 @@
 **Conceptual baseline:** WP-02 frozen for the current validation scope  
 **Last merged implementation increment:** HIS-01.C.1 (60 tests passed on PR head before merge)  
 **Main branch merge commit:** `df976deacc20505fd8e57362d2123ab0537e4358`  
-**Next work package:** HIS-01.C.2 — Observation and Corrective-Action History (implementation candidate on branch; not yet CI-verified)  
+**Next work package:** HIS-01.C.2 — Observation and Corrective-Action History (PR #8 open; PR-head CI passed; owner review pending)  
 **Governance:** Acceptance criteria unchanged; P5-T01 BLOCKED; MVP readiness not established.
 
 ## Milestone 0 verification
@@ -121,6 +121,9 @@ PR [#7](https://github.com/Seek-Techs/aec-workflow-engine/pull/7) was merged int
 
 HIS-01.C.1 is merged. It adds shared historical primitives, document and requirement identity/revision/determination records, and immutable evidence-withdrawal events with explicit project scope and actor snapshot. The model-level and database-level limitations documented in the PR remain in force.
 
-HIS-01.C.2 is being implemented on branch `implementation/his-01-c2-observation-action-history`. The candidate adds Observation and CorrectiveAction identities, immutable revisions and append-only status events, plus tests and an implementation note. It is not yet CI-verified or owner-accepted. Contractor submission/response history, VerificationAttempt, ProjectMembership, ApprovalAuthority, HIS-01.D query service and HIS-01.E export remain outstanding.
+HIS-01.C.2 is being implemented on branch `implementation/his-01-c2-observation-action-history`. The candidate adds Observation and CorrectiveAction identities, immutable revisions and append-only status events, plus tests and an implementation note. PR-head commit `79749f8d0518744f3a22dfd71c2b613cf032adb9` passed GitHub Actions run [46723409827](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46723409827), including Django checks, migration consistency, PostgreSQL migrations, application/database health and 69/69 tests. PR #8 remains open for technical review and owner acceptance. Contractor submission/response history, VerificationAttempt, ProjectMembership, ApprovalAuthority, HIS-01.D query service and HIS-01.E export remain outstanding.
 
 Governance remains unchanged: WP-02 frozen; HIS-01 and HIS-02 NOT PASSED; P5-T01 BLOCKED; acceptance criteria unchanged; MVP readiness unestablished.
+
+
+CI verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The initial C.2 run [46723204771](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46723204771) exposed four test-construction TypeErrors from duplicate project_id keyword arguments; the corrected PR head was then verified successfully by run 46723409827. No HIS-01/HIS-02 acceptance or readiness change.
