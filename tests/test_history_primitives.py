@@ -114,7 +114,7 @@ class HistoricalPrimitiveModelTests(TestCase):
         invalid = RequirementRevision(
             requirement=requirement,
             wording="Invert level shall comply.",
-            **self.revision_fields(),
+            **{k: v for k, v in self.revision_fields().items() if k != "content"},
         )
         with self.assertRaises(ValidationError):
             invalid.save()
@@ -123,7 +123,7 @@ class HistoricalPrimitiveModelTests(TestCase):
             requirement=requirement,
             wording="Invert level shall comply with the approved drawing.",
             manual_basis="Requirement transcribed from signed site instruction SI-004.",
-            **self.revision_fields(),
+            **{k: v for k, v in self.revision_fields().items() if k != "content"},
         )
         valid.save()
         self.assertEqual(valid.requirement_id, requirement.requirement_id)
@@ -138,7 +138,7 @@ class HistoricalPrimitiveModelTests(TestCase):
             requirement=requirement,
             wording="Channel invert shall match the approved profile.",
             manual_basis="Illustrative requirement basis.",
-            **self.revision_fields(),
+            **{k: v for k, v in self.revision_fields().items() if k != "content"},
         )
         revision.save()
         confirmation = RequirementDetermination(
