@@ -118,8 +118,8 @@ def verify_package(package):
             errors.append("Package SHA-256 does not match the exported package content.")
 
     summary = {
-        "decision_id": decision.get("decision_id"),
-        "outcome": decision.get("outcome"),
+        "decision": decision,
+        "items": items,
         "basis_item_count": len(items),
         "snapshot_sha256": calculated_snapshot_hash,
         "package_sha256": calculated_package_hash,
@@ -147,13 +147,51 @@ def main():
             print(f"- {error}")
         return 1
 
+    decision = summary["decision"]
     print("RECONSTRUCTION PACKAGE: VERIFIED")
-    print(f"Decision ID: {summary['decision_id']}")
-    print(f"Decision outcome: {summary['outcome']}")
+    print(f"Decision ID: {decision.get('decision_id')}")
+    print(f"Project ID: {decision.get('project_id')}")
+    print(
+        "Target: "
+        f"{decision.get('target_type')} / {decision.get('target_record_id')} "
+        f"/ revision {decision.get('target_revision_id')}"
+    )
+    print(f"Decision: {decision.get('decision_kind')} — {decision.get('outcome')}")
+    print(f"Decided by user ID: {decision.get('decided_by_id')}")
+    print(f"Occurred at: {decision.get('occurred_at')}")
+    print(f"Recorded at: {decision.get('recorded_at')}")
+    if decision.get("conditions"):
+        print(f"Conditions: {decision['conditions']}")
+    if decision.get("comments"):
+        print(f"Comments: {decision['comments']}")
     print(f"Evidence-basis items: {summary['basis_item_count']}")
+    for item in summary["items"]:
+        captured = item["captured_state"]
+        integrity = captured.get("integrity_at_capture") or {}
+        link = captured.get("evidence_link") or {}
+        print(
+            f"  {item['sequence']}. {captured.get('file_name')} "
+            f"[{item.get('disposition')}]"
+        )
+        print(f"     EvidenceAsset: {item.get('evidence_asset_id')}")
+        print(f"     SHA-256: {captured.get('content_hash')}")
+        print(
+            "     Integrity at capture: "
+            f"{integrity.get('status')} (matches={integrity.get('matches')})"
+        )
+        print(f"     Link at capture: {captured.get('link_status_at_capture')}")
+        if link:
+            print(
+                f"     Link purpose/target: {link.get('purpose')} / "
+                f"{link.get('target_type')} / {link.get('target_record_id')} "
+                f"/ revision {link.get('target_revision_id')}"
+            )
+        if item.get("disposition_reason"):
+            print(f"     Disposition reason: {item['disposition_reason']}")
     print(f"Snapshot SHA-256: {summary['snapshot_sha256']}")
     print(f"Package SHA-256: {summary['package_sha256']}")
     print("Verification used only the exported JSON package; no live application records were queried.")
+    print("Original evidence file bytes are not included; obtain source files separately to inspect them.")
     return 0
 
 
