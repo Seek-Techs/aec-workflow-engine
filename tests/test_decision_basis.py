@@ -116,6 +116,7 @@ class DecisionBasisSnapshotTests(TestCase):
         self.assertEqual(item["captured_state"]["lifecycle_status_at_capture"], "registered")
         self.assertEqual(basis["integrity"]["status"], "verified")
         self.assertNotEqual(new_link, self.link_id)
+        original_link.refresh_from_db()
         self.assertTrue(original_link.is_withdrawn)
         self.assertEqual(EvidenceSupersession.objects.count(), 1)
 
@@ -129,12 +130,7 @@ class DecisionBasisSnapshotTests(TestCase):
             "evidence_link_id": self.link_id,
             "disposition": "considered_not_relied_upon",
             "disposition_reason": "Link was withdrawn before the review.",
-        }]) | {"items": [{
-            "evidence_asset_id": self.asset_id,
-            "evidence_link_id": self.link_id,
-            "disposition": "considered_not_relied_upon",
-            "disposition_reason": "Link was withdrawn before the review.",
-        }]})
+        }]))
         self.assertEqual(response.status_code, 201)
         item = response.json()["basis_snapshot"]["items"][0]
         self.assertEqual(item["disposition"], "considered_not_relied_upon")
@@ -204,6 +200,22 @@ class DecisionBasisSnapshotTests(TestCase):
             item.save()
         with self.assertRaises(ValidationError):
             item.delete()
+
+    def test_malformed_basis_item_is_refused_without_creating_a_decision(self):
+        response = self.record(self.decision_payload(items=["not-an-object"]))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(ReviewDecision.objects.count(), 0)
+
+    def test_snapshot_hash_detects_direct_database_content_change(self):
+        response = self.record()
+        snapshot = DecisionBasisSnapshot.objects.get(pk=response.json()["basis_snapshot"]["snapshot_id"])
+        item = snapshot.items.first()
+        DecisionBasisItem.objects.filter(pk=item.pk).update(
+            disposition_reason="Changed outside the model save guard."
+        )
+        reconstructed = self.client.get(f"/api/decisions/{snapshot.decision_id}/")
+        self.assertEqual(reconstructed.status_code, 200)
+        self.assertEqual(reconstructed.json()["basis_snapshot"]["integrity"]["status"], "mismatch")
 
     def test_other_user_cannot_retrieve_decision_and_unauthenticated_is_refused(self):
         response = self.record()
