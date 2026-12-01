@@ -2,9 +2,10 @@
 
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
-**Current work package:** Milestone 1 — EvidenceAsset, EvidenceLink and supersession  
-**Build identifier:** AEC-WE-M1-0.4.0  
-**Status:** EvidenceAsset, EvidenceLink and EvidenceSupersession implementation passed PostgreSQL-backed CI verification.
+**Current work package:** Milestone 1 — EvidenceAsset, EvidenceLink, supersession and decision-basis snapshots  
+**Last merged build:** AEC-WE-M1-0.4.0  
+**Candidate build:** AEC-WE-M1-0.5.0 (PR #3; not merged)  
+**Status:** EvidenceAsset, EvidenceLink and EvidenceSupersession are merged; the decision-basis snapshot candidate passed PostgreSQL-backed CI verification and awaits review/merge.
 
 ## Milestone 0 verification
 
@@ -54,10 +55,26 @@ The authenticated replacement endpoint is POST /api/evidence/{evidence_asset_id}
 
 GitHub Actions run [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371) passed: Django checks, migration consistency, PostgreSQL migrations, HTTP/database health check and 27/27 tests. Detailed evidence: docs/validation/M1-EVIDENCE-SUPERSESSION-CI-VERIFICATION.md. Implementation details: docs/implementation/M1-EVIDENCE-SUPERSESSION.md. The implementation was merged through PR #2, merge commit c3d1bfb00084b4989998b9bf80e2f8d6ac39da4c.
 
+## Milestone 1 — Decision and Decision-Basis Snapshot candidate
+
+Candidate build AEC-WE-M1-0.5.0 is proposed in PR #3. It adds:
+- Immutable ReviewDecision records with project scope, exact target record/revision, decision kind/outcome, conditions/comments, acting user and occurred-at/recorded-at.
+- One DecisionBasisSnapshot per decision, with a frozen decision-context copy, capture actor/time and a canonical SHA-256 digest.
+- Ordered DecisionBasisItem records for selected EvidenceAssets and optional exact EvidenceLinks.
+- Snapshot copies of asset identity, metadata, SHA-256 integrity state, provenance and supersession state.
+- Snapshot copies of link identity, purpose, exact target revision, creator/time and active/withdrawn state including withdrawal actor/time/reason.
+- Explicit distinction between evidence relied upon and evidence considered but not relied upon.
+- Retrieval from snapshot copies rather than current EvidenceAsset/EvidenceLink state; digest is recomputed on retrieval.
+- Authenticated endpoints POST /api/decisions/ and GET /api/decisions/{decision_id}/.
+
+GitHub Actions run [46645812899](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46645812899) passed on candidate source commit 91c471e9a0034f7ca58948fa1245399b1f4065d4: Django system check, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 37/37 tests. This is CI verification of the PR candidate, not acceptance validation or a merged-main build. See docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md and docs/validation/M1-DECISION-BASIS-SNAPSHOT-CI-VERIFICATION.md.
+
+The API explicitly reports authority verification as not implemented. A recorded decision identifies its actor but does not prove that the actor held formal authority.
+
 ## Known limitations
 
 - Target record/revision UUIDs are stored, but target existence and cross-project scope cannot yet be validated because the target domain models and ProjectMembership are not implemented.
-- Decision-basis snapshots, historical reconstruction and export are not implemented.
+- Project-wide historical reconstruction and export are not implemented. Decision-basis snapshot retrieval is implemented only in the PR #3 candidate.
 - ProjectMembership and organisation-level access control are not implemented. As an interim safeguard, only the uploader or staff/superuser can access an asset and its links.
 - ORM-level immutability is not a database-level tamper-proof guarantee; direct SQL or database administration can bypass model methods.
 - Retention, restricted access, lawful deletion and object-store versioning remain unresolved.
