@@ -4,7 +4,7 @@
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
 **Current work package:** Milestone 1 — EvidenceAsset and EvidenceLink  
 **Build identifier:** AEC-WE-M1-0.3.0  
-**Status:** EvidenceLink implementation committed; PostgreSQL-backed CI verification pending.
+**Status:** EvidenceLink implementation passed PostgreSQL-backed CI verification.
 
 ## Milestone 0 verification
 
