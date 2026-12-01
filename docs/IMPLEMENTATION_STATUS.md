@@ -44,7 +44,7 @@ Detailed behaviour and limitations: docs/implementation/M1-EVIDENCE-LINK.md.
 
 ## Current verification status
 
-The source changes have been committed to main. GitHub Actions execution for build AEC-WE-M1-0.3.0 is pending confirmation. Do not treat the implementation as CI-verified until the final workflow result is checked.
+Source commit 0c5aa59eb4ea555c4852ddfa5794b0e930ff20d7 was tested through verification PR #1. GitHub Actions run [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185) completed successfully: PostgreSQL migrations, Django checks, application/database health smoke test and 19/19 automated tests passed. The verification record is docs/validation/M1-EVIDENCE-LINK-CI-VERIFICATION.md.
 
 ## Known limitations
 
