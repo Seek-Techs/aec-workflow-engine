@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -81,7 +82,7 @@ class HistoricalPrimitiveModelTests(TestCase):
             actor=self.user,
             actor_kind="individual",
             actor_display_name="Document controller",
-            occurred_at=self.now + timezone.timedelta(days=2),
+            occurred_at=self.now + timedelta(days=2),
             time_quality="exact",
         )
         received.save()
