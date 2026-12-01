@@ -4,7 +4,7 @@
 |---|---|
 | Product | AEC Workflow Intelligence Engine |
 | Last merged implementation increment | HIS-01.C.1 |
-| Next work package | HIS-01.C.2 — Observation and Corrective-Action History (candidate branch; CI pending) |
+| Next work package | HIS-01.C.2 — Observation and Corrective-Action History (PR #8 open; PR-head CI passed; owner review pending) |
 | Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
@@ -39,5 +39,8 @@ HIS-01 and HIS-02 remain NOT PASSED. The current planning branch contains a prop
 - Squash merge commit: `df976deacc20505fd8e57362d2123ab0537e4358`. The merge commit is distinct from the tested PR head.
 - HIS-01.C.2 candidate branch: `implementation/his-01-c2-observation-action-history`.
 - Scope: Observation and CorrectiveAction identities, immutable revisions, append-only status events, project/parent/revision validation and regression tests.
-- C.2 candidate CI and owner acceptance are pending. Do not represent the candidate as merged or verified until the PR-head workflow completes.
+- C.2 PR-head verification: tested commit `79749f8d0518744f3a22dfd71c2b613cf032adb9`; GitHub Actions run [46723409827](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46723409827); 69/69 tests passed, with Django check, migration consistency, PostgreSQL migrations and HTTP/database health all passed. PR #8 remains open; owner review and acceptance are pending. Do not represent the candidate as merged.
 - HIS-01/HIS-02 remain NOT PASSED; P5-T01 remains BLOCKED; acceptance criteria and MVP readiness are unchanged.
+
+
+C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The initial run 46723204771 failed four test constructors due to duplicate project_id keyword arguments; the corrected head passed run 46723409827. No HIS-01/HIS-02 acceptance or readiness change.
