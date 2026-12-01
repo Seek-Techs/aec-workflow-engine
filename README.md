@@ -1,16 +1,16 @@
 # AEC Workflow Intelligence Engine
 
-**Build:** AEC-WE-M1-0.3.0  
-**Milestone:** 1 — EvidenceAsset, SHA-256 integrity and EvidenceLink  
+**Build:** AEC-WE-M1-0.4.0  
+**Milestone:** 1 — EvidenceAsset, EvidenceLink and supersession history  
 **Implementation baseline:** AEC-MVIS-001 v0.1
 
 The product is an AEC workflow system for preserving traceable relationships among project requirements, engineering evidence, professional reviews, decisions and deliverables. The first implementation is deliberately limited to the approved evidence-and-decision vertical slice.
 
 ## Current status
 
-Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, metadata retrieval, integrity-checked download and EvidenceLink creation/listing/withdrawal. The EvidenceLink source increment passed PostgreSQL-backed GitHub Actions run [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185), with 19/19 tests passing. See docs/IMPLEMENTATION_STATUS.md and docs/implementation/M1-EVIDENCE-LINK.md.
+Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, metadata retrieval, integrity-checked download, EvidenceLink creation/listing/withdrawal, and EvidenceAsset replacement with supersession history. Build AEC-WE-M1-0.4.0 passed PostgreSQL-backed GitHub Actions run [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371), with 27/27 tests passing. See docs/IMPLEMENTATION_STATUS.md and the Milestone 1 implementation records.
 
-P5-T01 remains BLOCKED. Asset replacement/supersession, decision-basis snapshots, historical reconstruction and export are not yet implemented. No MVP acceptance criterion is claimed as passed. No MVP acceptance criterion is claimed as passed.
+P5-T01 remains BLOCKED. Decision-basis snapshots, project-wide historical reconstruction and export are not yet implemented. No MVP acceptance criterion is claimed as passed.
 
 ## Run locally
 
@@ -35,9 +35,9 @@ Health endpoint: http://127.0.0.1:8000/health/
 - GET /api/evidence/{evidence_asset_id}/download/ — download only if stored bytes still match the registered hash.
 - GET /api/evidence/{evidence_asset_id}/links/ — list active and withdrawn relationships.
 - POST /api/evidence/{evidence_asset_id}/links/create/ — create a relationship to an exact target revision.
-- POST /api/evidence-links/{evidence_link_id}/withdraw/ — withdraw a relationship with actor, time and reason.
+- POST /api/evidence-links/{evidence_link_id}/withdraw/ — withdraw a relationship with actor, time and reason.\n- POST /api/evidence/{evidence_asset_id}/replace/ — upload a new asset and record its supersession of the original.\n- GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view={as_known_then|as_now_understood} — retrieve supersession state at a selected time.
 
-See docs/implementation/M1-EVIDENCE-ASSET.md and docs/implementation/M1-EVIDENCE-LINK.md for request fields, lifecycle semantics and limitations.
+See docs/implementation/M1-EVIDENCE-LINK.md and docs/implementation/M1-EVIDENCE-SUPERSESSION.md for request fields, lifecycle semantics and limitations.
 
 ## Scope boundary
 

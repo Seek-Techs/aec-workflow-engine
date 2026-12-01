@@ -2,9 +2,9 @@
 
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
-**Current work package:** Milestone 1 — EvidenceAsset and EvidenceLink  
-**Build identifier:** AEC-WE-M1-0.3.0  
-**Status:** EvidenceLink implementation passed PostgreSQL-backed CI verification.
+**Current work package:** Milestone 1 — EvidenceAsset, EvidenceLink and supersession  
+**Build identifier:** AEC-WE-M1-0.4.0  
+**Status:** EvidenceAsset, EvidenceLink and EvidenceSupersession implementation passed PostgreSQL-backed CI verification.
 
 ## Milestone 0 verification
 
@@ -56,4 +56,4 @@ Source commit 0c5aa59eb4ea555c4852ddfa5794b0e930ff20d7 was tested through verifi
 - Retention, restricted access, lawful deletion and object-store versioning remain unresolved.
 - A user-facing login interface is not yet implemented; authenticated API access is currently exercised through Django authentication sessions.
 
-P5-T01 remains BLOCKED until the complete evidence chain, including replacement/withdrawal history and decision-basis capabilities, exists and can be tested. Acceptance-criteria statuses remain unchanged.
+P5-T01 remains BLOCKED until the complete evidence chain, including decision-basis snapshots and project-wide historical reconstruction/export, exists and can be tested. Acceptance-criteria statuses remain unchanged.

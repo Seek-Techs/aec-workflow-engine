@@ -3,6 +3,7 @@ from apps.health.views import health
 from apps.evidence.views import (
     evidence_detail, evidence_download, evidence_register,
     evidence_link_create, evidence_link_list, evidence_link_withdraw,
+    evidence_replace, evidence_history,
 )
 
 urlpatterns = [
@@ -13,4 +14,6 @@ urlpatterns = [
     path("api/evidence/<uuid:evidence_id>/links/", evidence_link_list, name="evidence-link-list"),
     path("api/evidence/<uuid:evidence_id>/links/create/", evidence_link_create, name="evidence-link-create"),
     path("api/evidence-links/<uuid:evidence_link_id>/withdraw/", evidence_link_withdraw, name="evidence-link-withdraw"),
+    path("api/evidence/<uuid:evidence_id>/replace/", evidence_replace, name="evidence-replace"),
+    path("api/evidence/<uuid:evidence_id>/history/", evidence_history, name="evidence-history"),
 ]

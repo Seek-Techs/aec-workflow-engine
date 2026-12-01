@@ -51,6 +51,20 @@ class EvidenceAsset(models.Model):
     def delete(self, *args, **kwargs):
         raise ValidationError("Evidence assets cannot be deleted through the application; retention policy is pending.")
 
+    @property
+    def lifecycle_status(self):
+        return "superseded" if EvidenceSupersession.objects.filter(original_asset=self).exists() else "registered"
+
+    @property
+    def supersedes_asset_id(self):
+        event = EvidenceSupersession.objects.filter(replacement_asset=self).only("original_asset_id").first()
+        return event.original_asset_id if event else None
+
+    @property
+    def superseded_by_asset_id(self):
+        event = EvidenceSupersession.objects.filter(original_asset=self).only("replacement_asset_id").first()
+        return event.replacement_asset_id if event else None
+
     def __str__(self):
         return f"{self.evidence_asset_id} — {self.file_name}"
 
@@ -113,3 +127,68 @@ class EvidenceLink(models.Model):
     @property
     def is_withdrawn(self):
         return self.withdrawn_at is not None
+
+
+
+class EvidenceSupersession(models.Model):
+    """Immutable event recording that one evidence asset was replaced by another."""
+    evidence_supersession_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    original_asset = models.OneToOneField(
+        EvidenceAsset, on_delete=models.PROTECT, related_name="supersession_event"
+    )
+    replacement_asset = models.OneToOneField(
+        EvidenceAsset, on_delete=models.PROTECT, related_name="replacement_event"
+    )
+    superseded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evidence_supersessions"
+    )
+    reason = models.TextField()
+    occurred_at = models.DateTimeField()
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["recorded_at", "evidence_supersession_id"]
+
+    def clean(self):
+        super().clean()
+        if not self.original_asset_id or not self.replacement_asset_id:
+            return
+        if self.original_asset_id == self.replacement_asset_id:
+            raise ValidationError("An evidence asset cannot supersede itself.")
+        if self.original_asset.project_id != self.replacement_asset.project_id:
+            raise ValidationError("Original and replacement assets must belong to the same project.")
+        if not (self.reason or "").strip():
+            raise ValidationError("A supersession reason is required.")
+        if self.occurred_at and self.original_asset.uploaded_at and self.occurred_at < self.original_asset.uploaded_at:
+            raise ValidationError("Supersession cannot occur before the original asset was registered.")
+        if self._state.adding:
+            if EvidenceSupersession.objects.filter(original_asset_id=self.original_asset_id).exists():
+                raise ValidationError("The original asset already has a replacement.")
+            # Walk backwards through the chain to prevent a cycle.
+            cursor_id = self.original_asset_id
+            seen = set()
+            while cursor_id and cursor_id not in seen:
+                seen.add(cursor_id)
+                prior = EvidenceSupersession.objects.filter(
+                    replacement_asset_id=cursor_id
+                ).only("original_asset_id").first()
+                if not prior:
+                    break
+                cursor_id = prior.original_asset_id
+                if cursor_id == self.replacement_asset_id:
+                    raise ValidationError("Supersession would create a cycle.")
+            # A back-entered event must not occur after the replacement was itself superseded.
+            later_event = EvidenceSupersession.objects.filter(
+                original_asset_id=self.replacement_asset_id
+            ).only("occurred_at").first()
+            if later_event and self.occurred_at and self.occurred_at > later_event.occurred_at:
+                raise ValidationError("Supersession events in an asset chain must be chronologically consistent.")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("EvidenceSupersession events are immutable; record a new event if correction is required.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("EvidenceSupersession history cannot be deleted through the application.")

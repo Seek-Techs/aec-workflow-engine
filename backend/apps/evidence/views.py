@@ -6,8 +6,10 @@ from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from django.utils.timezone import is_naive, make_aware
 from django.views.decorators.http import require_GET, require_POST
-from .models import EvidenceAsset
-from .services import EvidenceRegistrationError, register_evidence, verify_evidence_integrity
+from .models import EvidenceAsset, EvidenceLink, EvidenceSupersession
+from .services import (EvidenceRegistrationError, register_evidence, verify_evidence_integrity,
+                       EvidenceLinkError, create_evidence_link, withdraw_evidence_link,
+                       EvidenceSupersessionError, replace_evidence_asset)
 
 def _authenticated(view):
     @wraps(view)
@@ -39,6 +41,9 @@ def _serialise_asset(asset, integrity):
         "provenance_trust_level": asset.provenance_trust_level,
         "uploaded_at": asset.uploaded_at.isoformat(),
         "uploaded_by_id": asset.uploaded_by_id,
+        "lifecycle_status": asset.lifecycle_status,
+        "supersedes_asset_id": str(asset.supersedes_asset_id) if asset.supersedes_asset_id else None,
+        "superseded_by_asset_id": str(asset.superseded_by_asset_id) if asset.superseded_by_asset_id else None,
         "integrity": {
             "status": integrity["status"], "matches": integrity["matches"],
             "expected_sha256": integrity["expected_sha256"],
@@ -109,8 +114,6 @@ def evidence_download(request, evidence_id):
 
 
 from uuid import UUID
-from .models import EvidenceLink
-from .services import EvidenceLinkError, create_evidence_link, withdraw_evidence_link
 
 
 def _serialise_link(link):
@@ -186,3 +189,104 @@ def evidence_link_withdraw(request, evidence_link_id):
             status = 404
         return JsonResponse({"detail": str(exc)}, status=status)
     return JsonResponse({"evidence_link": _serialise_link(withdrawn)})
+
+
+@require_POST
+@_authenticated
+def evidence_replace(request, evidence_id):
+    original = _visible_asset_or_404(request, evidence_id)
+    occurred_at = None
+    raw_occurred_at = request.POST.get("occurred_at", "").strip()
+    if raw_occurred_at:
+        occurred_at = parse_datetime(raw_occurred_at)
+        if occurred_at is None:
+            return JsonResponse({"detail": "occurred_at must be an ISO 8601 datetime."}, status=400)
+        if is_naive(occurred_at):
+            occurred_at = make_aware(occurred_at)
+
+    captured_at = None
+    raw_captured_at = request.POST.get("captured_at", "").strip()
+    if raw_captured_at:
+        captured_at = parse_datetime(raw_captured_at)
+        if captured_at is None:
+            return JsonResponse({"detail": "captured_at must be an ISO 8601 datetime."}, status=400)
+        if is_naive(captured_at):
+            captured_at = make_aware(captured_at)
+
+    try:
+        replacement, event = replace_evidence_asset(
+            original_asset_id=original.evidence_asset_id,
+            uploaded_file=request.FILES.get("file"),
+            superseded_by=request.user,
+            reason=request.POST.get("reason", ""),
+            occurred_at=occurred_at,
+            captured_at=captured_at,
+            source_device_or_import_method=request.POST.get("source_device_or_import_method", ""),
+            provenance_trust_level=request.POST.get("provenance_trust_level", EvidenceAsset.TRUST_UNKNOWN),
+        )
+    except EvidenceSupersessionError as exc:
+        return JsonResponse({"detail": str(exc)}, status=400)
+    return JsonResponse({
+        "original_evidence": _serialise_asset(original, verify_evidence_integrity(original)),
+        "replacement_evidence": _serialise_asset(replacement, verify_evidence_integrity(replacement)),
+        "supersession": _serialise_supersession(event),
+    }, status=201)
+
+
+def _serialise_supersession(event):
+    return {
+        "evidence_supersession_id": str(event.evidence_supersession_id),
+        "original_asset_id": str(event.original_asset_id),
+        "replacement_asset_id": str(event.replacement_asset_id),
+        "superseded_by_id": event.superseded_by_id,
+        "reason": event.reason,
+        "occurred_at": event.occurred_at.isoformat(),
+        "recorded_at": event.recorded_at.isoformat(),
+    }
+
+
+@require_GET
+@_authenticated
+def evidence_history(request, evidence_id):
+    asset = _visible_asset_or_404(request, evidence_id)
+    raw_at = request.GET.get("at", "").strip()
+    if not raw_at:
+        return JsonResponse({"detail": "The 'at' ISO 8601 datetime query parameter is required."}, status=400)
+    at = parse_datetime(raw_at)
+    if at is None:
+        return JsonResponse({"detail": "at must be an ISO 8601 datetime."}, status=400)
+    if is_naive(at):
+        at = make_aware(at)
+
+    view = request.GET.get("view", "as_known_then")
+    if view not in {"as_known_then", "as_now_understood"}:
+        return JsonResponse({"detail": "view must be as_known_then or as_now_understood."}, status=400)
+    event_time_field = "recorded_at" if view == "as_known_then" else "occurred_at"
+
+    if asset.uploaded_at > at:
+        state = "not_yet_registered"
+        outgoing = None
+        incoming = None
+    else:
+        outgoing = EvidenceSupersession.objects.filter(
+            original_asset=asset, **{f"{event_time_field}__lte": at}
+        ).select_related("replacement_asset", "superseded_by").first()
+        incoming = EvidenceSupersession.objects.filter(
+            replacement_asset=asset, **{f"{event_time_field}__lte": at}
+        ).select_related("original_asset", "superseded_by").first()
+        state = "superseded" if outgoing else "registered"
+
+    return JsonResponse({
+        "evidence_asset_id": str(asset.evidence_asset_id),
+        "view": view,
+        "at": at.isoformat(),
+        "state_at": state,
+        "supersedes_asset_id": str(incoming.original_asset_id) if incoming else None,
+        "superseded_by_asset_id": str(outgoing.replacement_asset_id) if outgoing else None,
+        "supersession_events": [
+            _serialise_supersession(event)
+            for event in [incoming, outgoing] if event is not None
+        ],
+    })
+
+
