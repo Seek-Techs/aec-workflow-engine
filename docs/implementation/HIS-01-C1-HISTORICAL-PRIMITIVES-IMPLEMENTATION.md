@@ -2,7 +2,7 @@
 
 **Work package:** HIS-01.C implementation, increment 1  
 **Baseline:** AEC-MVIS-001 v0.1; accepted HIS-01.B design; WP-02 frozen  
-**Status:** Implementation candidate under CI verification; not merged or accepted  
+**Status:** Corrective increment under CI verification; not merged or accepted  
 **Branch:** `implementation/his-01-c-history-primitives`
 
 ## 1. Scope delivered in this increment
@@ -14,7 +14,7 @@ This increment establishes the first reusable historical structures and the firs
 - Immutable `DocumentVersion` and `RequirementRevision` content records.
 - Typed `DocumentVersionEvent` records for issue, project receipt, construction authorisation, revocation and withdrawal.
 - Typed `RequirementDetermination` records separating confirmation from applicability.
-- Immutable `EvidenceLinkWithdrawal` events with separate `occurred_at` and server-assigned `recorded_at`.
+- Immutable `EvidenceLinkWithdrawal` events using the shared historical event mixin, with explicit project scope, actor identity/display snapshot, provenance, `occurred_at` and server-assigned `recorded_at`.
 - Additive migrations; no backfill of historical EvidenceLink withdrawal events.
 
 The shared mixins provide common attribution, timestamp, provenance and append-only conventions. They do not create a generic history/event table. Concrete domain tables remain authoritative for their own facts.
@@ -25,14 +25,15 @@ The shared mixins provide common attribution, timestamp, provenance and append-o
 - `occurred_at` may be null only when `time_quality="unknown"`; no current-time substitution is made.
 - Individual actors require an authenticated user reference. System/imported actors require a preserved display/source label.
 - Actor display name and organisation UUID are captured independently of later account state.
-- Document issue and project receipt are separate `DocumentVersionEvent` rows.
+- Document issue and project receipt are separate `DocumentVersionEvent` rows. The issue event's `occurred_at` is the single authoritative issue-time representation; `DocumentVersion` has no parallel `issued_at` field.
 - Construction authorisation is a separate event; existence of a document revision does not imply authorisation.
 - Requirement confirmation and applicability are separate `RequirementDetermination` records.
 - Cross-project revision/event relationships are rejected by model validation.
+- A predecessor UUID must resolve to an existing revision in the same concrete domain table and project; dangling, self-referential and cross-project references are rejected.
 
 ## 3. EvidenceLink withdrawal migration
 
-New withdrawals now create an immutable `EvidenceLinkWithdrawal` row and update the existing `EvidenceLink` withdrawal fields in the same transaction for API compatibility.
+New withdrawals now create an immutable `EvidenceLinkWithdrawal` row using `HistoricalEventMixin`, including explicit project scope and an actor display-name snapshot, and update the existing `EvidenceLink` withdrawal fields in the same transaction for API compatibility. The linked evidence asset's project is checked against the event's project scope.
 
 The domain event is authoritative for historical reconstruction. Existing withdrawn links are not backfilled because their prior record time cannot be reliably inferred. They remain legacy rows with no withdrawal event; their historical withdrawal record-time coverage is unknown.
 
@@ -44,7 +45,10 @@ The domain event is authoritative for historical reconstruction. Existing withdr
 - Explicit unknown occurrence time.
 - Requirement source/manual-basis requirement.
 - Separate confirmation and applicability determinations.
-- New EvidenceLink withdrawal event and distinct record timestamp.
+- New EvidenceLink withdrawal event with shared actor attribution, explicit project scope and distinct record timestamp.
+- Withdrawal event rejects project-scope mismatches and missing actor snapshots.
+- Revision predecessor references reject missing and cross-project targets.
+- Document issue time is represented only by the issue lifecycle event.
 - Legacy withdrawal rows remain without invented domain record times.
 
 These are candidate tests. Their execution result is determined by the associated GitHub Actions run, not by this document.
