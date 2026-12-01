@@ -9,7 +9,7 @@ from django.db import models
 def evidence_upload_path(instance, filename):
     """Use an opaque project-scoped key, never a client-supplied path."""
     suffix = Path(filename or "").suffix.lower()
-    if not re.fullmatch(r"\.[a-z0-9]{1,10}", suffix):
+    if not re.fullmatch(r"\\.[a-z0-9]{1,10}", suffix):
         suffix = ""
     return f"evidence/{instance.project_id}/{instance.evidence_asset_id}{suffix}"
 
@@ -53,3 +53,63 @@ class EvidenceAsset(models.Model):
 
     def __str__(self):
         return f"{self.evidence_asset_id} — {self.file_name}"
+
+
+class EvidenceLink(models.Model):
+    """A historically retained relationship between one asset and one exact target revision."""
+    PURPOSE_SUPPORTS = "supports"
+    PURPOSE_CONTRADICTS = "contradicts"
+    PURPOSE_CONTEXT = "context"
+    PURPOSE_CHOICES = [
+        (PURPOSE_SUPPORTS, "Supports"),
+        (PURPOSE_CONTRADICTS, "Contradicts"),
+        (PURPOSE_CONTEXT, "Context"),
+    ]
+
+    evidence_link_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    evidence_asset = models.ForeignKey(EvidenceAsset, on_delete=models.PROTECT, related_name="evidence_links")
+    target_type = models.CharField(max_length=80)
+    target_record_id = models.UUIDField()
+    target_revision_id = models.UUIDField()
+    purpose = models.CharField(max_length=16, choices=PURPOSE_CHOICES)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_evidence_links")
+    created_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="withdrawn_evidence_links",
+    )
+    withdrawal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["created_at", "evidence_link_id"]
+        indexes = [
+            models.Index(fields=["evidence_asset", "created_at"], name="evidlink_asset_time_idx"),
+            models.Index(fields=["target_type", "target_record_id", "target_revision_id"], name="evidlink_target_idx"),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            if self.withdrawn_at or self.withdrawn_by_id or self.withdrawal_reason:
+                raise ValidationError("A new EvidenceLink cannot be created already withdrawn.")
+            return super().save(*args, **kwargs)
+
+        previous = type(self).objects.get(pk=self.pk)
+        immutable_fields = (
+            "evidence_asset_id", "target_type", "target_record_id",
+            "target_revision_id", "purpose", "created_by_id", "created_at",
+        )
+        if any(getattr(previous, field) != getattr(self, field) for field in immutable_fields):
+            raise ValidationError("EvidenceLink identity and target details are immutable.")
+        if previous.withdrawn_at is not None:
+            raise ValidationError("A withdrawn EvidenceLink cannot be changed.")
+        if not self.withdrawn_at or not self.withdrawn_by_id or not self.withdrawal_reason.strip():
+            raise ValidationError("Withdrawal requires a timestamp, actor and reason.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("EvidenceLinks cannot be deleted; withdraw the relationship with a reason.")
+
+    @property
+    def is_withdrawn(self):
+        return self.withdrawn_at is not None
