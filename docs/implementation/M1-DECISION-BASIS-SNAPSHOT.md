@@ -2,7 +2,7 @@
 
 **Implementation increment:** Decision recording and frozen evidence-basis snapshot  
 **Baseline:** AEC-MVIS-001 v0.1; WP-02 conceptual baseline remains frozen  
-**Status:** Implementation candidate pending CI and review
+**Status:** PostgreSQL-backed CI passed; PR #3 open and not merged
 
 ## Purpose
 
@@ -29,7 +29,7 @@ The snapshot hash covers the frozen decision context and ordered item payloads. 
 
 The create operation requires at least one evidence-basis item. Each item supplies `evidence_asset_id`, optional `evidence_link_id`, `disposition` (`relied_upon` or `considered_not_relied_upon`) and, for the latter, `disposition_reason`.
 
-## Explicit boundaries
+## CI verification\n\nCandidate source commit `91c471e9a0034f7ca58948fa1245399b1f4065d4` passed GitHub Actions run [46645812899](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46645812899). The run passed Django system check, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 37/37 tests. This is implementation verification only; it does not upgrade acceptance criteria.\n\n## Explicit boundaries
 
 - Formal ApprovalAuthority and ProjectMembership checks are not implemented. The record identifies the acting user but does not establish that the decision was authorised. The API states this explicitly.
 - Target record/revision existence and project ownership cannot yet be validated because those domain models are not implemented.
