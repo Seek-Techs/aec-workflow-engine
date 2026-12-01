@@ -13,7 +13,7 @@
 - Findings and reason.
 - Relational `VerificationAttemptEvidence` rows with PROTECT foreign keys to registered EvidenceLink and EvidenceAsset.
 - Validation of reference existence, project consistency and exact EvidenceLink-to-EvidenceAsset pairing.
-- Frozen link withdrawal and asset metadata/hash snapshots.
+- Frozen link target/purpose, withdrawal state and withdrawal-event identity/timestamps, plus asset metadata/hash snapshots.
 - Frozen supersession event/replacement snapshot where supersession already exists at capture time.
 - Regression coverage for nonexistent references, cross-project references, link/asset mismatch, later link withdrawal and later asset supersession.
 - Model-level immutability for attempt and evidence snapshot records.

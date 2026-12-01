@@ -27,7 +27,7 @@ Each attempt preserves:
 Each `VerificationAttemptEvidence` row contains enforceable foreign keys to one registered `EvidenceLink` and the exact `EvidenceAsset` registered on that link. Creation validates that the attempt, link and asset share one project and that the link actually references the selected asset. Duplicate use of the same link within one attempt is rejected.
 
 The row captures an immutable snapshot of:
-- link creation time and withdrawal state/attribution/reason;
+- link creation time, target and purpose, withdrawal state/attribution/reason, and the withdrawal event identity/occurrence/record times where a domain withdrawal event exists;
 - asset registration time, filename, media type, file size, content hash and storage key;
 - any supersession event already recorded for the asset, including event identity, occurrence/record times, replacement asset identity and replacement hash.
 

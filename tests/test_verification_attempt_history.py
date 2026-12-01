@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from apps.evidence.models import EvidenceAsset, EvidenceLink, EvidenceSupersession
+from apps.evidence.models import EvidenceAsset, EvidenceLink, EvidenceLinkWithdrawal, EvidenceSupersession
 from apps.history.models import (
     CorrectiveAction, CorrectiveActionRevision, Observation, VerificationAttempt,
 )
@@ -192,6 +192,30 @@ class VerificationAttemptHistoryTests(TestCase):
         )
         with self.assertRaises(ValidationError):
             invalid.save()
+
+    def test_pre_existing_link_withdrawal_event_is_captured(self):
+        self.link.withdrawn_at = self.now
+        self.link.withdrawn_by = self.user
+        self.link.withdrawal_reason = "Withdrawn before verification."
+        self.link.save()
+        event = EvidenceLinkWithdrawal.objects.create(
+            evidence_link=self.link,
+            project_id=self.project_id,
+            actor=self.user,
+            actor_kind="individual",
+            actor_display_name="verification-engineer",
+            reason="Withdrawn before verification.",
+            occurred_at=self.now,
+            time_quality="exact",
+            source_reference=f"EvidenceLink:{self.link.pk}",
+        )
+        attempt = self.make_attempt(1, VerificationAttempt.OUTCOME_NOT_VERIFIED)
+        item = attempt.evidence_items.get()
+        self.assertEqual(item.link_withdrawal_event_id_snapshot, event.event_id)
+        self.assertEqual(item.link_withdrawal_event_occurred_at_snapshot, event.occurred_at)
+        self.assertEqual(item.link_withdrawal_event_recorded_at_snapshot, event.recorded_at)
+        self.assertEqual(item.link_withdrawal_event_actor_snapshot, event.actor_display_name)
+        self.assertEqual(item.link_withdrawn_at_snapshot, self.link.withdrawn_at)
 
     def test_post_verification_link_withdrawal_does_not_change_captured_state(self):
         attempt = self.make_attempt(1, VerificationAttempt.OUTCOME_NOT_VERIFIED)

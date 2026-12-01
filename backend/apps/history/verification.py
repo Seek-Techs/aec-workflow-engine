@@ -36,6 +36,10 @@ class VerificationAttemptEvidence(models.Model):
     link_withdrawn_at_snapshot = models.DateTimeField(null=True, blank=True)
     link_withdrawn_by_snapshot = models.CharField(max_length=64, blank=True)
     link_withdrawal_reason_snapshot = models.TextField(blank=True)
+    link_withdrawal_event_id_snapshot = models.UUIDField(null=True, blank=True)
+    link_withdrawal_event_occurred_at_snapshot = models.DateTimeField(null=True, blank=True)
+    link_withdrawal_event_recorded_at_snapshot = models.DateTimeField(null=True, blank=True)
+    link_withdrawal_event_actor_snapshot = models.CharField(max_length=255, blank=True)
 
     asset_uploaded_at_snapshot = models.DateTimeField()
     asset_file_name_snapshot = models.CharField(max_length=255)
@@ -78,7 +82,7 @@ class VerificationAttemptEvidence(models.Model):
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("VerificationAttemptEvidence snapshots are immutable.")
-        from apps.evidence.models import EvidenceSupersession
+        from apps.evidence.models import EvidenceSupersession, EvidenceLinkWithdrawal
 
         link = self.evidence_link
         asset = self.evidence_asset
@@ -91,6 +95,12 @@ class VerificationAttemptEvidence(models.Model):
         self.link_withdrawn_at_snapshot = link.withdrawn_at
         self.link_withdrawn_by_snapshot = str(link.withdrawn_by_id or "")
         self.link_withdrawal_reason_snapshot = link.withdrawal_reason or ""
+        withdrawal_event = EvidenceLinkWithdrawal.objects.filter(evidence_link_id=link.pk).first()
+        if withdrawal_event:
+            self.link_withdrawal_event_id_snapshot = withdrawal_event.event_id
+            self.link_withdrawal_event_occurred_at_snapshot = withdrawal_event.occurred_at
+            self.link_withdrawal_event_recorded_at_snapshot = withdrawal_event.recorded_at
+            self.link_withdrawal_event_actor_snapshot = withdrawal_event.actor_display_name
         self.asset_uploaded_at_snapshot = asset.uploaded_at
         self.asset_file_name_snapshot = asset.file_name
         self.asset_media_type_snapshot = asset.media_type
