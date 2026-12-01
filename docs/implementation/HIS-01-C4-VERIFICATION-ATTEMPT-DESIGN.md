@@ -2,7 +2,7 @@
 
 **Work package:** HIS-01.C.4  
 **Baseline:** AEC-MVIS-001 v0.1; WP-02 remains frozen  
-**Status:** Corrective implementation candidate; CI and owner review pending
+**Status:** Corrective implementation candidate; CI verified on source commit `8f7597642112c76b706447845631939371dbb40b`; owner review pending
 
 ## Objective
 

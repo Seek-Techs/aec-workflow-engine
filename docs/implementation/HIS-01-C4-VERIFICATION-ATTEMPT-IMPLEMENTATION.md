@@ -1,6 +1,6 @@
 # HIS-01.C.4 — VerificationAttempt History Implementation
 
-**Status:** Corrective implementation candidate; pending CI and owner acceptance
+**Status:** CI verified on source commit `8f7597642112c76b706447845631939371dbb40b`; owner acceptance pending
 
 ## Implemented candidate scope
 
