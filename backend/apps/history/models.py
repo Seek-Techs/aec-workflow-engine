@@ -500,6 +500,8 @@ class SubmissionVersion(HistoricalRevisionMixin):
         super().clean()
         if self.submission_id and self.project_id != self.submission.project_id:
             raise ValidationError("SubmissionVersion and ContractorSubmission must share one project.")
+        if not self.file_asset_id and not self.content:
+            raise ValidationError("A SubmissionVersion must preserve content metadata or reference a registered file asset.")
         if self.supersedes_revision_id:
             predecessor = type(self).objects.filter(pk=self.supersedes_revision_id).first()
             if predecessor and predecessor.submission_id != self.submission_id:
@@ -635,3 +637,35 @@ class ContractorResponse(HistoricalEventMixin):
                 raise ValidationError("A response may supersede only a response to the same review comment.")
             if not self.correction_reason.strip():
                 raise ValidationError("A response correction/supersession requires a reason.")
+
+
+
+class SubmissionVersionEvent(HistoricalEventMixin):
+    """Project-side lifecycle facts for a submitted version, distinct from contractor submission time."""
+    EVENT_RECEIVED = "received_by_project"
+    EVENT_RETURNED = "returned_for_revision"
+    EVENT_ACCEPTED = "accepted_for_review"
+    EVENT_WITHDRAWN = "withdrawn"
+    EVENT_CHOICES = [
+        (EVENT_RECEIVED, "Received by project"),
+        (EVENT_RETURNED, "Returned for revision"),
+        (EVENT_ACCEPTED, "Accepted for review"),
+        (EVENT_WITHDRAWN, "Withdrawn"),
+    ]
+    submission_version = models.ForeignKey(
+        SubmissionVersion, on_delete=models.PROTECT, related_name="lifecycle_events"
+    )
+    event_type = models.CharField(max_length=32, choices=EVENT_CHOICES)
+
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = False
+        indexes = [
+            models.Index(fields=["project_id", "occurred_at"], name="hist_sub_event_occur_idx")
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.submission_version_id and self.project_id != self.submission_version.project_id:
+            raise ValidationError("SubmissionVersionEvent and SubmissionVersion must share one project.")
+        if self.event_type in {self.EVENT_RETURNED, self.EVENT_WITHDRAWN} and not self.reason.strip():
+            raise ValidationError("Returning or withdrawing a submission version requires a reason.")
