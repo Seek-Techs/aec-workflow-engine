@@ -1,6 +1,6 @@
 # Milestone 1 — EvidenceAsset replacement and supersession
 
-**Build increment:** AEC-WE-M1-0.4.0  
+**Build increment:** AEC-WE-M1-0.4.0  \n**Verification:** GitHub Actions run [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371), success; 27/27 tests passed.  
 **Baseline:** AEC-MVIS-001 v0.1; WP-02 conceptual baseline remains frozen.
 
 ## Purpose
