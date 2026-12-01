@@ -3,9 +3,9 @@
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
 **Conceptual baseline:** WP-02 frozen for the current validation scope  
-**Last merged build:** AEC-WE-M1-0.6.0  
-**Main branch merge commit:** `0d4b77c0e47c8d79ea6331aa675c3594b1876666`  
-**Next work package:** HIS-01 — Project-wide Historical Reconstruction (HIS-01.C.1 corrective implementation under review; project-wide reconstruction not implemented)  
+**Last merged implementation increment:** HIS-01.C.1 (60 tests passed on PR head before merge)  
+**Main branch merge commit:** `df976deacc20505fd8e57362d2123ab0537e4358`  
+**Next work package:** HIS-01.C.2 — Observation and Corrective-Action History (implementation candidate on branch; not yet CI-verified)  
 **Governance:** Acceptance criteria unchanged; P5-T01 BLOCKED; MVP readiness not established.
 
 ## Milestone 0 verification
@@ -114,3 +114,13 @@ HIS-01.C.1 is under review on branch `implementation/his-01-c-history-primitives
 - Regression tests cover actor snapshots, project scope, predecessor integrity and issue-time semantics.
 
 The EvidenceLink migration remains additive. Existing withdrawn links are not backfilled with invented record times; they remain legacy history with unknown withdrawal-record-time coverage. The corrected source commit `b84f06d8458db3a8d8514db926765a29a12fc2d8` passed GitHub Actions run [46719280671](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719280671): Django system check, migration consistency (`No changes detected`), PostgreSQL migrations, Django/database health smoke test and 60/60 tests. The latest PR head at `f2bce435893586779e75c07080d7fa72b4b3a830` was also verified successfully by run [46719663032](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719663032), with 60/60 tests and all workflow steps passed. The verification record is `docs/validation/HIS-01-C1-CORRECTIVE-CI-VERIFICATION.md`. The PR remains open for technical review and has not been merged. Observation/action history, contractor submissions/responses, verification attempts, ProjectMembership, ApprovalAuthority, the project-wide history endpoint and independent project-history export remain outstanding. HIS-01 and HIS-02 remain NOT PASSED.
+
+## Current position after PR #7 merge (1 December 2026)
+
+PR [#7](https://github.com/Seek-Techs/aec-workflow-engine/pull/7) was merged into main by squash merge. Tested PR head: `fe6194ab5a656965957130dd745e7fcb402c9755`; merge commit: `df976deacc20505fd8e57362d2123ab0537e4358`. GitHub Actions run [46719984045](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719984045) passed 60/60 tests and the recorded Django, migration, PostgreSQL and health checks on the PR head. The merge commit is distinct from that tested source commit.
+
+HIS-01.C.1 is merged. It adds shared historical primitives, document and requirement identity/revision/determination records, and immutable evidence-withdrawal events with explicit project scope and actor snapshot. The model-level and database-level limitations documented in the PR remain in force.
+
+HIS-01.C.2 is being implemented on branch `implementation/his-01-c2-observation-action-history`. The candidate adds Observation and CorrectiveAction identities, immutable revisions and append-only status events, plus tests and an implementation note. It is not yet CI-verified or owner-accepted. Contractor submission/response history, VerificationAttempt, ProjectMembership, ApprovalAuthority, HIS-01.D query service and HIS-01.E export remain outstanding.
+
+Governance remains unchanged: WP-02 frozen; HIS-01 and HIS-02 NOT PASSED; P5-T01 BLOCKED; acceptance criteria unchanged; MVP readiness unestablished.
