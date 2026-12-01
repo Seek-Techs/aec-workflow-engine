@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | Product | AEC Workflow Intelligence Engine |
-| Last merged build | AEC-WE-M1-0.6.0 |
-| Next work package | HIS-01 — Project-wide Historical Reconstruction (planning branch; no HIS-01 application code merged) |
+| Last merged implementation increment | HIS-01.C.1 |
+| Next work package | HIS-01.C.2 — Observation and Corrective-Action History (PR #8 open; PR-head CI passed; owner review pending) |
 | Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
 | Deployment shape | Modular Django application; PostgreSQL service; local media storage adapter |
-| Merged source status | EvidenceAsset, EvidenceLink, EvidenceSupersession, ReviewDecision, DecisionBasisSnapshot and independent decision reconstruction merged to main in commit `0d4b77c0e47c8d79ea6331aa675c3594b1876666` |
+| Merged source status | EvidenceAsset, EvidenceLink, EvidenceSupersession, ReviewDecision, DecisionBasisSnapshot and independent decision reconstruction merged to main in commit `df976deacc20505fd8e57362d2123ab0537e4358` |
 | Last merged verification | Candidate source commit `1d09671b575cf15ac556c5c18ce9a3c2af2b2934`; GitHub Actions run [46650006175](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46650006175); 40/40 tests |
 | Pull request | [#4 — Add independent decision reconstruction export and verifier](https://github.com/Seek-Techs/aec-workflow-engine/pull/4), merged 1 December 2026 |
 | Merge commit | `0d4b77c0e47c8d79ea6331aa675c3594b1876666` |
@@ -30,3 +30,17 @@ HIS-01 and HIS-02 remain NOT PASSED. The current planning branch contains a prop
 - Corrective CI verification: tested source commit `b84f06d8458db3a8d8514db926765a29a12fc2d8`; GitHub Actions run [46719280671](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719280671); Django checks, migration consistency, PostgreSQL migrations, HTTP/database health and 60/60 tests passed. The latest PR head `f2bce435893586779e75c07080d7fa72b4b3a830` was also verified by run [46719663032](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719663032), 60/60 tests passed.
 - Verification record: `docs/validation/HIS-01-C1-CORRECTIVE-CI-VERIFICATION.md`.
 - PR #7 remains open for technical review; no merge commit or accepted build has been created. No HIS-01/HIS-02 acceptance or readiness change.
+
+
+## HIS-01.C.1 merge and HIS-01.C.2 candidate
+
+- HIS-01.C.1 PR [#7](https://github.com/Seek-Techs/aec-workflow-engine/pull/7) merged into main on 1 December 2026.
+- Tested PR head: `fe6194ab5a656965957130dd745e7fcb402c9755`; CI run [46719984045](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719984045), 60/60 tests passed with Django checks, migration consistency, PostgreSQL migrations and application/database health smoke test.
+- Squash merge commit: `df976deacc20505fd8e57362d2123ab0537e4358`. The merge commit is distinct from the tested PR head.
+- HIS-01.C.2 candidate branch: `implementation/his-01-c2-observation-action-history`.
+- Scope: Observation and CorrectiveAction identities, immutable revisions, append-only status events, project/parent/revision validation and regression tests.
+- C.2 PR-head verification: tested commit `79749f8d0518744f3a22dfd71c2b613cf032adb9`; GitHub Actions run [46723409827](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46723409827); 69/69 tests passed, with Django check, migration consistency, PostgreSQL migrations and HTTP/database health all passed. PR #8 remains open; owner review and acceptance are pending. Do not represent the candidate as merged.
+- HIS-01/HIS-02 remain NOT PASSED; P5-T01 remains BLOCKED; acceptance criteria and MVP readiness are unchanged.
+
+
+C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The initial run 46723204771 failed four test constructors due to duplicate project_id keyword arguments; the corrected head passed run 46723409827. No HIS-01/HIS-02 acceptance or readiness change.

@@ -263,3 +263,192 @@ class RequirementDetermination(HistoricalEventMixin):
             raise ValidationError({"outcome": "Outcome is not valid for this determination type."})
         if self.outcome in {self.OUTCOME_REJECTED, self.OUTCOME_NOT_APPLICABLE, self.OUTCOME_UNRESOLVED} and not self.reason.strip():
             raise ValidationError({"reason": "A reason is required for this determination outcome."})
+
+
+class Observation(models.Model):
+    """Stable identity for one project observation; content lives in immutable revisions."""
+    observation_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    observation_code = models.CharField(max_length=100)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["observation_code", "observation_id"]
+        constraints = [
+            models.UniqueConstraint(fields=["project_id", "observation_code"], name="hist_obs_code_project_uniq")
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Observation identity is stable; create an ObservationRevision.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Observation identities cannot be deleted through the application.")
+
+
+class ObservationRevision(HistoricalRevisionMixin):
+    observation = models.ForeignKey(Observation, on_delete=models.PROTECT, related_name="revisions")
+    description = models.TextField()
+    severity = models.CharField(max_length=32, blank=True)
+    location_reference = models.TextField(blank=True)
+    requirement_revision = models.ForeignKey(
+        RequirementRevision, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="observation_revisions",
+    )
+
+    class Meta(HistoricalRevisionMixin.Meta):
+        abstract = False
+        constraints = [
+            models.UniqueConstraint(fields=["observation", "revision_label"], name="hist_obs_revision_label_uniq")
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.observation_id and self.project_id != self.observation.project_id:
+            raise ValidationError("ObservationRevision and Observation must share one project.")
+        if self.requirement_revision_id and self.project_id != self.requirement_revision.project_id:
+            raise ValidationError("Observation requirement revision must belong to the same project.")
+        if self.supersedes_revision_id:
+            predecessor = type(self).objects.filter(pk=self.supersedes_revision_id).first()
+            if predecessor and predecessor.observation_id != self.observation_id:
+                raise ValidationError("An ObservationRevision may supersede only a revision of the same observation.")
+
+
+class ObservationStatusEvent(HistoricalEventMixin):
+    STATUS_OPEN = "open"
+    STATUS_UNDER_REVIEW = "under_review"
+    STATUS_CONFIRMED = "confirmed"
+    STATUS_DISPUTED = "disputed"
+    STATUS_CLOSED = "closed"
+    STATUS_REOPENED = "reopened"
+    STATUS_WITHDRAWN = "withdrawn"
+    STATUS_CHOICES = [
+        (STATUS_OPEN, "Open"), (STATUS_UNDER_REVIEW, "Under review"),
+        (STATUS_CONFIRMED, "Confirmed"), (STATUS_DISPUTED, "Disputed"),
+        (STATUS_CLOSED, "Closed"), (STATUS_REOPENED, "Reopened"),
+        (STATUS_WITHDRAWN, "Withdrawn"),
+    ]
+    observation = models.ForeignKey(Observation, on_delete=models.PROTECT, related_name="status_events")
+    observation_revision = models.ForeignKey(
+        ObservationRevision, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="status_events",
+    )
+    from_status = models.CharField(max_length=24, blank=True, choices=STATUS_CHOICES)
+    to_status = models.CharField(max_length=24, choices=STATUS_CHOICES)
+
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = False
+        indexes = [models.Index(fields=["project_id", "occurred_at"], name="hist_obs_event_occur_idx")]
+
+    def clean(self):
+        super().clean()
+        if self.observation_id and self.project_id != self.observation.project_id:
+            raise ValidationError("Observation status event and observation must share one project.")
+        if self.observation_revision_id:
+            if self.observation_revision.project_id != self.project_id:
+                raise ValidationError("Observation status event and revision must share one project.")
+            if self.observation_revision.observation_id != self.observation_id:
+                raise ValidationError("Observation status event revision must belong to its observation.")
+        if self.from_status and self.from_status == self.to_status:
+            raise ValidationError("A status event must record an actual status transition.")
+        if self.to_status in {self.STATUS_CLOSED, self.STATUS_WITHDRAWN} and not self.reason.strip():
+            raise ValidationError("Closing or withdrawing an observation requires a reason.")
+
+
+class CorrectiveAction(models.Model):
+    """Stable identity for an action raised against an observation."""
+    action_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    observation = models.ForeignKey(Observation, on_delete=models.PROTECT, related_name="corrective_actions")
+    action_code = models.CharField(max_length=100)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["action_code", "action_id"]
+        constraints = [
+            models.UniqueConstraint(fields=["project_id", "action_code"], name="hist_action_code_project_uniq")
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.observation_id and self.project_id != self.observation.project_id:
+            raise ValidationError("CorrectiveAction and Observation must share one project.")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("CorrectiveAction identity is stable; create a CorrectiveActionRevision.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("CorrectiveAction identities cannot be deleted through the application.")
+
+
+class CorrectiveActionRevision(HistoricalRevisionMixin):
+    action = models.ForeignKey(CorrectiveAction, on_delete=models.PROTECT, related_name="revisions")
+    description = models.TextField()
+    responsible_party_name = models.CharField(max_length=255, blank=True)
+    responsible_organisation_id = models.UUIDField(null=True, blank=True)
+    due_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(HistoricalRevisionMixin.Meta):
+        abstract = False
+        constraints = [
+            models.UniqueConstraint(fields=["action", "revision_label"], name="hist_action_revision_label_uniq")
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.action_id and self.project_id != self.action.project_id:
+            raise ValidationError("CorrectiveActionRevision and CorrectiveAction must share one project.")
+        if self.supersedes_revision_id:
+            predecessor = type(self).objects.filter(pk=self.supersedes_revision_id).first()
+            if predecessor and predecessor.action_id != self.action_id:
+                raise ValidationError("A CorrectiveActionRevision may supersede only a revision of the same action.")
+
+
+class CorrectiveActionStatusEvent(HistoricalEventMixin):
+    STATUS_PROPOSED = "proposed"
+    STATUS_ACCEPTED = "accepted"
+    STATUS_IN_PROGRESS = "in_progress"
+    STATUS_SUBMITTED = "submitted_for_verification"
+    STATUS_VERIFIED = "verified"
+    STATUS_NOT_VERIFIED = "not_verified"
+    STATUS_CLOSED = "closed"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_REOPENED = "reopened"
+    STATUS_CHOICES = [
+        (STATUS_PROPOSED, "Proposed"), (STATUS_ACCEPTED, "Accepted"),
+        (STATUS_IN_PROGRESS, "In progress"), (STATUS_SUBMITTED, "Submitted for verification"),
+        (STATUS_VERIFIED, "Verified"), (STATUS_NOT_VERIFIED, "Not verified"),
+        (STATUS_CLOSED, "Closed"), (STATUS_CANCELLED, "Cancelled"),
+        (STATUS_REOPENED, "Reopened"),
+    ]
+    action = models.ForeignKey(CorrectiveAction, on_delete=models.PROTECT, related_name="status_events")
+    action_revision = models.ForeignKey(
+        CorrectiveActionRevision, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="status_events",
+    )
+    from_status = models.CharField(max_length=32, blank=True, choices=STATUS_CHOICES)
+    to_status = models.CharField(max_length=32, choices=STATUS_CHOICES)
+
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = False
+        indexes = [models.Index(fields=["project_id", "occurred_at"], name="hist_action_event_occur_idx")]
+
+    def clean(self):
+        super().clean()
+        if self.action_id and self.project_id != self.action.project_id:
+            raise ValidationError("Corrective action status event and action must share one project.")
+        if self.action_revision_id:
+            if self.action_revision.project_id != self.project_id:
+                raise ValidationError("Corrective action status event and revision must share one project.")
+            if self.action_revision.action_id != self.action_id:
+                raise ValidationError("Corrective action status event revision must belong to its action.")
+        if self.from_status and self.from_status == self.to_status:
+            raise ValidationError("A status event must record an actual status transition.")
+        if self.to_status in {self.STATUS_CLOSED, self.STATUS_CANCELLED} and not self.reason.strip():
+            raise ValidationError("Closing or cancelling a corrective action requires a reason.")
