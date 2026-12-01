@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Product | AEC Workflow Intelligence Engine |
-| Build identifier | AEC-WE-M0-0.1.0 |
-| Milestone | 0 — Django/PostgreSQL foundation |
+| Build identifier | AEC-WE-M1-0.2.0 |
+| Milestone | 1 — EvidenceAsset and SHA-256 integrity |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
-| Deployment shape | Modular Django application; PostgreSQL service |
-| Verification | Pending CI and runtime evidence |
+| Deployment shape | Modular Django application; PostgreSQL service; local media storage adapter |
+| Verification | Milestone 0 CI passed; Milestone 1 CI pending |
 
-The build identifier identifies this source baseline; it is not a claim that a deployed or runtime-verified build exists.
+The build identifier identifies this source baseline. It does not imply Milestone 1 has passed runtime verification.
