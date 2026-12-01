@@ -19,3 +19,12 @@ The 0.6.0 CI run verified Django checks, migration consistency, PostgreSQL migra
 Earlier verification records: build 0.2.1 — [46597679584](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46597679584); build 0.3.0 — [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185); build 0.4.0 — [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371); build 0.5.0 — [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461). See `docs/validation/` for detailed verification records.
 
 HIS-01 and HIS-02 remain NOT PASSED. The current planning branch contains a proposed plan, an illustrative timeline fixture and a ten-question oracle; these are not application implementation or acceptance evidence.
+
+
+## HIS-01.C implementation candidate
+
+- Accepted technical design: HIS-01.B, PR [#6](https://github.com/Seek-Techs/aec-workflow-engine/pull/6), merge commit `35e10cd0100b5c634edf8b1c68b52750b58113e2`.
+- Candidate implementation branch: `implementation/his-01-c-history-primitives`.
+- Increment: HIS-01.C.1 — shared historical mixins, document/requirement revision and determination records, and EvidenceLink withdrawal events.
+- Verification: pending GitHub Actions.
+- Not a merged build; no HIS-01/HIS-02 acceptance or readiness change.
