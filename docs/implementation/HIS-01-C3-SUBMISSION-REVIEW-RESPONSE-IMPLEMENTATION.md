@@ -3,7 +3,7 @@
 **Work package:** HIS-01.C.3  
 **Pull request:** [#9](https://github.com/Seek-Techs/aec-workflow-engine/pull/9)  
 **Branch:** `implementation/his-01-c3-submission-review-response-history`  
-**Status:** Implementation candidate; initial CI passed, receipt-time correction added and final PR-head CI pending  
+**Status:** Final PR-head CI passed; pending technical review and owner acceptance  
 **Baseline:** AEC-MVIS-001 v0.1; WP-02 frozen
 
 ## 1. Implemented records
@@ -37,7 +37,7 @@ Initial PR head `57db6b22c64066495ec5c5457023aff0ca8a2a08` passed GitHub Actions
 - Django/database health smoke test passed.
 - 82 tests passed in 10.05 seconds.
 
-A further technical review identified that contractor submission time, project receipt time and system record time must be represented separately. C.3 was extended with `SubmissionVersionEvent`, explicit receipt/return/review-acceptance/withdrawal events, a separate migration, and regression tests for all three timestamps. The updated PR head requires a fresh CI run; the initial 82-test result does not verify these later changes.
+A further technical review identified that contractor submission time, project receipt time and system record time must be represented separately. C.3 was extended with `SubmissionVersionEvent`, explicit receipt/return/review-acceptance/withdrawal events, a separate migration, and regression tests for all three timestamps. The corrected PR head `074fae5649184f08c631159a3e3748d36148a5d8` passed GitHub Actions run [46728307924](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46728307924): Django check, migration consistency, PostgreSQL migrations (including migration 0004), application/database health and 84/84 tests in 13.18 seconds. Full evidence is recorded in `docs/validation/HIS-01-C3-CI-VERIFICATION.md`.
 
 ## 4. Scope exclusions
 
