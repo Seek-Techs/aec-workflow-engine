@@ -85,6 +85,11 @@ class EvidenceLinkApiTests(TestCase):
         self.assertTrue(withdrawn["withdrawn_at"])
         withdrawal_event = EvidenceLinkWithdrawal.objects.get(evidence_link_id=first["evidence_link_id"])
         self.assertEqual(withdrawal_event.withdrawn_by_id, self.user.pk)
+        self.assertEqual(withdrawal_event.actor_id, self.user.pk)
+        self.assertEqual(withdrawal_event.actor_kind, "individual")
+        self.assertEqual(withdrawal_event.actor_display_name, "link-owner")
+        self.assertEqual(withdrawal_event.project_id, self.project_id)
+        self.assertEqual(withdrawal_event.source_reference, f"EvidenceLink:{first['evidence_link_id']}")
         self.assertEqual(withdrawal_event.reason, "Incorrect target revision selected.")
         self.assertIsNotNone(withdrawal_event.occurred_at)
         self.assertIsNotNone(withdrawal_event.recorded_at)
@@ -104,6 +109,42 @@ class EvidenceLinkApiTests(TestCase):
         download = self.client.get(f"/api/evidence/{self.asset_id}/download/")
         self.assertEqual(download.status_code, 200)
         self.assertEqual(b"".join(download.streaming_content), b"original evidence bytes")
+
+    def test_withdrawal_event_rejects_a_project_scope_mismatch(self):
+        from apps.evidence.models import EvidenceLinkWithdrawal
+
+        link = self.create_link().json()["evidence_link"]
+        evidence_link = EvidenceLink.objects.get(pk=link["evidence_link_id"])
+        event = EvidenceLinkWithdrawal(
+            evidence_link=evidence_link,
+            project_id=uuid.uuid4(),
+            actor=self.user,
+            actor_kind="individual",
+            actor_display_name="link-owner",
+            reason="Invalid cross-project event.",
+            occurred_at=timezone.now(),
+            time_quality="exact",
+        )
+        with self.assertRaises(ValidationError):
+            event.save()
+
+    def test_withdrawal_event_requires_actor_snapshot(self):
+        from apps.evidence.models import EvidenceLinkWithdrawal
+
+        link = self.create_link().json()["evidence_link"]
+        evidence_link = EvidenceLink.objects.get(pk=link["evidence_link_id"])
+        event = EvidenceLinkWithdrawal(
+            evidence_link=evidence_link,
+            project_id=self.project_id,
+            actor=self.user,
+            actor_kind="individual",
+            actor_display_name="",
+            reason="Missing actor snapshot.",
+            occurred_at=timezone.now(),
+            time_quality="exact",
+        )
+        with self.assertRaises(ValidationError):
+            event.save()
 
     def test_withdrawal_requires_a_reason(self):
         link = self.create_link().json()["evidence_link"]
