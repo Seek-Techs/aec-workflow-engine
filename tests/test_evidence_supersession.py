@@ -176,3 +176,20 @@ class EvidenceAssetSupersessionTests(TestCase):
             {"at": "not-a-datetime", "view": "latest"},
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_supersession_cannot_cross_project_boundaries(self):
+        other_project_asset = self.register(b"other project asset", project_id=uuid.uuid4())
+        self.assertEqual(other_project_asset.status_code, 201)
+        other_id = other_project_asset.json()["evidence"]["evidence_asset_id"]
+        original = EvidenceAsset.objects.get(pk=self.original_id)
+        other = EvidenceAsset.objects.get(pk=other_id)
+        with self.assertRaises(ValidationError):
+            EvidenceSupersession(
+                original_asset=original,
+                replacement_asset=other,
+                superseded_by=self.user,
+                reason="Invalid cross-project replacement.",
+                occurred_at=timezone.now(),
+            ).save()
+        self.assertEqual(EvidenceSupersession.objects.count(), 0)
+
