@@ -1,6 +1,7 @@
 # AEC Workflow Intelligence Engine
 
-**Build candidate:** AEC-WE-M1-0.5.0  
+**Last merged build:** AEC-WE-M1-0.5.0  
+**Candidate build:** AEC-WE-M1-0.6.0  
 **Milestone:** 1 — EvidenceAsset, EvidenceLink, supersession and decision-basis snapshots  
 **Implementation baseline:** AEC-MVIS-001 v0.1
 
@@ -8,9 +9,9 @@ The product is an AEC workflow system for preserving traceable relationships amo
 
 ## Current status
 
-Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, metadata retrieval, integrity-checked download, EvidenceLink creation/listing/withdrawal, EvidenceAsset replacement with supersession history, immutable ReviewDecision records and frozen DecisionBasisSnapshot records. Candidate build AEC-WE-M1-0.5.0 passed PostgreSQL-backed GitHub Actions run [46645812899](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46645812899), with 37/37 tests passing. The implementation is under review in PR #3; it is not yet merged to main. See docs/IMPLEMENTATION_STATUS.md and the Milestone 1 implementation records.
+Milestone 0 passed its PostgreSQL-backed GitHub Actions checks. Milestone 1 implements authenticated evidence registration, SHA-256 integrity checking, EvidenceLink relationships, EvidenceAsset supersession, immutable ReviewDecision records and frozen DecisionBasisSnapshot records. Build AEC-WE-M1-0.5.0 was merged to main through PR #3 (merge commit `97f57ffa2c523377c9ae7555fee334923ce8657a`) after PostgreSQL-backed GitHub Actions run [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461) passed with 37/37 tests. Candidate build AEC-WE-M1-0.6.0 adds a portable decision-reconstruction export and an offline verifier; it has passed PostgreSQL-backed CI run [46649633976](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46649633976) with 40/40 tests and is awaiting owner review in PR #4. See docs/IMPLEMENTATION_STATUS.md and the Milestone 1 implementation records.
 
-P5-T01 remains BLOCKED. Decision-basis snapshots now exist in the candidate branch, but project-wide historical reconstruction and export are not yet implemented. Formal ApprovalAuthority and ProjectMembership enforcement also remain outstanding. No MVP acceptance criterion is claimed as passed.
+P5-T01 remains BLOCKED. Decision-basis snapshots are merged. A snapshot-only reconstruction package has passed CI in candidate build 0.6.0, but project-wide historical reconstruction and deliverable export are not yet implemented. Formal ApprovalAuthority and ProjectMembership enforcement also remain outstanding. No MVP acceptance criterion is claimed as passed.
 
 ## Run locally
 
@@ -40,11 +41,12 @@ Health endpoint: http://127.0.0.1:8000/health/
 - GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view={as_known_then|as_now_understood} — retrieve supersession state at a selected time.
 - POST /api/decisions/ — record a decision and capture its frozen evidence basis in one transaction.
 - GET /api/decisions/{decision_id}/ — retrieve the decision and verify its frozen basis digest.
+- GET /api/decisions/{decision_id}/reconstruction/ — export a portable reconstruction package from the frozen snapshot (candidate build 0.6.0).
 
-See docs/implementation/M1-EVIDENCE-LINK.md, docs/implementation/M1-EVIDENCE-SUPERSESSION.md and docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md for request fields, lifecycle semantics and limitations.
+Verify an exported package offline with `python scripts/verify_decision_reconstruction.py path/to/decision-reconstruction.json`. See docs/implementation/M1-EVIDENCE-LINK.md, docs/implementation/M1-EVIDENCE-SUPERSESSION.md, docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md and docs/implementation/M1-INDEPENDENT-DECISION-RECONSTRUCTION.md for request fields, lifecycle semantics and limitations.
 
 ## Scope boundary
 
-The approved MVP vertical slice includes evidence registration and SHA-256 verification, evidence links, replacement and withdrawal history, basic decision recording, decision-basis preservation, and historical reconstruction/export of evidence relationships.
+The approved MVP vertical slice includes evidence registration and SHA-256 verification, evidence links, replacement and withdrawal history, basic decision recording and decision-basis preservation. Snapshot-only decision reconstruction is the next candidate increment; complete project-wide history and deliverable export remain outstanding.
 
 AI/OCR, BIM, BOQ, programme generation, mobile applications, microservices and full project-management features are out of scope for this implementation stage.

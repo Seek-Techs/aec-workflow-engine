@@ -1,11 +1,15 @@
 import json
+import subprocess
+import sys
 import tempfile
 import uuid
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from apps.decisions.models import DecisionBasisItem, DecisionBasisSnapshot, ReviewDecision
 from apps.evidence.models import EvidenceAsset, EvidenceLink, EvidenceSupersession
@@ -216,6 +220,85 @@ class DecisionBasisSnapshotTests(TestCase):
         reconstructed = self.client.get(f"/api/decisions/{snapshot.decision_id}/")
         self.assertEqual(reconstructed.status_code, 200)
         self.assertEqual(reconstructed.json()["basis_snapshot"]["integrity"]["status"], "mismatch")
+
+
+    def test_independent_reconstruction_export_survives_current_evidence_mutation(self):
+        response = self.record()
+        self.assertEqual(response.status_code, 201)
+        decision_id = response.json()["decision"]["decision_id"]
+
+        first_export = self.client.get(f"/api/decisions/{decision_id}/reconstruction/")
+        self.assertEqual(first_export.status_code, 200)
+        self.assertIn("attachment;", first_export["Content-Disposition"])
+        original_package = first_export.json()
+        self.assertEqual(original_package["snapshot_integrity"]["status"], "verified")
+
+        # Deliberately bypass model save guards to mutate live evidence records.
+        EvidenceAsset.objects.filter(pk=self.asset_id).update(
+            file_name="changed-current-file-name.pdf", content_hash="0" * 64
+        )
+        EvidenceLink.objects.filter(pk=self.link_id).update(
+            target_type="ChangedCurrentTarget",
+            target_revision_id=uuid.uuid4(),
+            purpose="contradicts",
+            withdrawn_at=timezone.now(),
+            withdrawn_by=self.user,
+            withdrawal_reason="Changed after the decision.",
+        )
+
+        second_export = self.client.get(f"/api/decisions/{decision_id}/reconstruction/")
+        self.assertEqual(second_export.status_code, 200)
+        reconstructed_package = second_export.json()
+        self.assertEqual(reconstructed_package["decision"], original_package["decision"])
+        self.assertEqual(reconstructed_package["basis"], original_package["basis"])
+        self.assertEqual(reconstructed_package["snapshot_integrity"]["status"], "verified")
+        captured = reconstructed_package["basis"]["items"][0]["captured_state"]
+        self.assertEqual(captured["file_name"], "inspection.pdf")
+        self.assertEqual(captured["link_status_at_capture"], "active")
+        self.assertEqual(captured["evidence_link"]["target_type"], "InspectionItem")
+        self.assertEqual(captured["evidence_link"]["purpose"], "supports")
+
+        verifier = Path(__file__).resolve().parents[1] / "scripts" / "verify_decision_reconstruction.py"
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as package_file:
+            json.dump(reconstructed_package, package_file)
+            package_file.flush()
+            verified = subprocess.run(
+                [sys.executable, str(verifier), package_file.name],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(verified.returncode, 0, verified.stdout + verified.stderr)
+        self.assertIn("RECONSTRUCTION PACKAGE: VERIFIED", verified.stdout)
+        self.assertIn("no live application records were queried", verified.stdout)
+        self.assertIn("inspection.pdf", verified.stdout)
+        self.assertIn("Complete the outstanding edge protection.", verified.stdout)
+        self.assertIn("InspectionItem", verified.stdout)
+
+    def test_offline_verifier_rejects_tampered_reconstruction_package(self):
+        response = self.record()
+        decision_id = response.json()["decision"]["decision_id"]
+        package = self.client.get(f"/api/decisions/{decision_id}/reconstruction/").json()
+        package["basis"]["items"][0]["captured_state"]["file_name"] = "tampered-after-export.pdf"
+
+        verifier = Path(__file__).resolve().parents[1] / "scripts" / "verify_decision_reconstruction.py"
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as package_file:
+            json.dump(package, package_file)
+            package_file.flush()
+            result = subprocess.run(
+                [sys.executable, str(verifier), package_file.name],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("RECONSTRUCTION PACKAGE: INVALID", result.stdout)
+        self.assertIn("Package SHA-256 does not match", result.stdout)
+
+    def test_reconstruction_export_obeys_decision_access_control(self):
+        response = self.record()
+        decision_id = response.json()["decision"]["decision_id"]
+        other = get_user_model().objects.create_user(username="other-export-user", password="test-password")
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(f"/api/decisions/{decision_id}/reconstruction/").status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(f"/api/decisions/{decision_id}/reconstruction/").status_code, 401)
 
     def test_other_user_cannot_retrieve_decision_and_unauthenticated_is_refused(self):
         response = self.record()

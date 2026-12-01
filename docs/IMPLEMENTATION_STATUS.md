@@ -2,10 +2,10 @@
 
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
-**Current work package:** Milestone 1 — EvidenceAsset, EvidenceLink, supersession and decision-basis snapshots  
-**Last merged build:** AEC-WE-M1-0.4.0  
-**Candidate build:** AEC-WE-M1-0.5.0 (PR #3; not merged)  
-**Status:** EvidenceAsset, EvidenceLink and EvidenceSupersession are merged; the decision-basis snapshot candidate passed PostgreSQL-backed CI verification and awaits review/merge.
+**Current work package:** Milestone 1 — EvidenceAsset, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction  
+**Last merged build:** AEC-WE-M1-0.5.0  
+**Candidate build:** AEC-WE-M1-0.6.0 (independent reconstruction; branch under verification)  
+**Status:** EvidenceAsset, EvidenceLink, EvidenceSupersession and DecisionBasisSnapshot are merged to main. Snapshot-only independent reconstruction is the next implementation increment.
 
 ## Milestone 0 verification
 
@@ -55,9 +55,9 @@ The authenticated replacement endpoint is POST /api/evidence/{evidence_asset_id}
 
 GitHub Actions run [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371) passed: Django checks, migration consistency, PostgreSQL migrations, HTTP/database health check and 27/27 tests. Detailed evidence: docs/validation/M1-EVIDENCE-SUPERSESSION-CI-VERIFICATION.md. Implementation details: docs/implementation/M1-EVIDENCE-SUPERSESSION.md. The implementation was merged through PR #2, merge commit c3d1bfb00084b4989998b9bf80e2f8d6ac39da4c.
 
-## Milestone 1 — Decision and Decision-Basis Snapshot candidate
+## Milestone 1 — Decision and Decision-Basis Snapshot (merged)
 
-Candidate build AEC-WE-M1-0.5.0 is proposed in PR #3. It adds:
+Build AEC-WE-M1-0.5.0 was merged through PR #3, merge commit `97f57ffa2c523377c9ae7555fee334923ce8657a`. It adds:
 - Immutable ReviewDecision records with project scope, exact target record/revision, decision kind/outcome, conditions/comments, acting user and occurred-at/recorded-at.
 - One DecisionBasisSnapshot per decision, with a frozen decision-context copy, capture actor/time and a canonical SHA-256 digest.
 - Ordered DecisionBasisItem records for selected EvidenceAssets and optional exact EvidenceLinks.
@@ -67,17 +67,23 @@ Candidate build AEC-WE-M1-0.5.0 is proposed in PR #3. It adds:
 - Retrieval from snapshot copies rather than current EvidenceAsset/EvidenceLink state; digest is recomputed on retrieval.
 - Authenticated endpoints POST /api/decisions/ and GET /api/decisions/{decision_id}/.
 
-GitHub Actions run [46645812899](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46645812899) passed on candidate source commit 91c471e9a0034f7ca58948fa1245399b1f4065d4: Django system check, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 37/37 tests. This is CI verification of the PR candidate, not acceptance validation or a merged-main build. See docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md and docs/validation/M1-DECISION-BASIS-SNAPSHOT-CI-VERIFICATION.md.
+GitHub Actions run [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461) passed on source commit `1f6499ec5cef3d2b83ce96a2bb601047d16dc44a`: Django system check, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 37/37 tests. This is implementation verification, not acceptance validation. See docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md and docs/validation/M1-DECISION-BASIS-SNAPSHOT-CI-VERIFICATION.md.
 
 The API explicitly reports authority verification as not implemented. A recorded decision identifies its actor but does not prove that the actor held formal authority.
+
+## Milestone 1 — Independent Decision Reconstruction candidate
+
+Candidate build AEC-WE-M1-0.6.0 adds `GET /api/decisions/{decision_id}/reconstruction/`, a portable JSON package assembled from frozen DecisionBasisSnapshot and DecisionBasisItem data, and `scripts/verify_decision_reconstruction.py`, a standard-library-only offline verifier. The export service reads no current EvidenceAsset, EvidenceLink or EvidenceSupersession state. GitHub Actions run [46649633976](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46649633976) passed on source commit `f1cc09c36677a80b56fd0bb5d9293e6a367aa281`, with PostgreSQL migrations, Django checks, HTTP/database health and 40/40 tests. PR #4 is open and not merged. See `docs/implementation/M1-INDEPENDENT-DECISION-RECONSTRUCTION.md` and `docs/validation/M1-INDEPENDENT-DECISION-RECONSTRUCTION-CI-VERIFICATION.md`.
+
+This capability reconstructs one decision and its captured evidence basis; it is not project-wide as-at reconstruction, does not include source file bytes, and does not create a DeliverableVersion manifest. EVD-04, DLV-01 and HIS-01 remain subject to their full acceptance conditions and are not marked passed.
 
 ## Known limitations
 
 - Target record/revision UUIDs are stored, but target existence and cross-project scope cannot yet be validated because the target domain models and ProjectMembership are not implemented.
-- Project-wide historical reconstruction and export are not implemented. Decision-basis snapshot retrieval is implemented only in the PR #3 candidate.
+- Project-wide historical reconstruction and deliverable export are not implemented. The 0.6.0 candidate adds only one-decision snapshot export and offline verification.
 - ProjectMembership and organisation-level access control are not implemented. As an interim safeguard, only the uploader or staff/superuser can access an asset and its links.
 - ORM-level immutability is not a database-level tamper-proof guarantee; direct SQL or database administration can bypass model methods.
 - Retention, restricted access, lawful deletion and object-store versioning remain unresolved.
 - A user-facing login interface is not yet implemented; authenticated API access is currently exercised through Django authentication sessions.
 
-P5-T01 remains BLOCKED until the complete evidence chain, including decision-basis snapshots and project-wide historical reconstruction/export, exists and can be tested. Acceptance-criteria statuses remain unchanged.
+P5-T01 remains BLOCKED until the complete evidence chain, project-wide historical reconstruction and export-based independent reconstruction exist and can be tested. Acceptance-criteria statuses remain unchanged.

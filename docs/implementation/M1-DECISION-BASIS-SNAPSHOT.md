@@ -2,7 +2,7 @@
 
 **Implementation increment:** Decision recording and frozen evidence-basis snapshot  
 **Baseline:** AEC-MVIS-001 v0.1; WP-02 conceptual baseline remains frozen  
-**Status:** PostgreSQL-backed CI passed; PR #3 open and not merged
+**Status:** Merged to main in PR #3; PostgreSQL-backed CI passed
 
 ## Purpose
 
@@ -31,7 +31,7 @@ The create operation requires at least one evidence-basis item. Each item suppli
 
 ## CI verification
 
-Candidate source commit `91c471e9a0034f7ca58948fa1245399b1f4065d4` passed GitHub Actions run [46645812899](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46645812899). The run passed Django system check, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 37/37 tests. This is implementation verification only; it does not upgrade acceptance criteria.
+Source commit `1f6499ec5cef3d2b83ce96a2bb601047d16dc44a` passed GitHub Actions run [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461). The run passed Django system check, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 37/37 tests. PR #3 was squash-merged to main as `97f57ffa2c523377c9ae7555fee334923ce8657a`. This is implementation verification only; it does not upgrade acceptance criteria.
 
 ## Explicit boundaries
 

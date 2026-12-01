@@ -9,7 +9,10 @@ from django.utils.timezone import is_naive, make_aware
 from django.views.decorators.http import require_GET, require_POST
 
 from .models import DecisionBasisItem, ReviewDecision
-from .services import DecisionRecordingError, record_decision_with_basis, verify_snapshot_hash
+from .services import (
+    DecisionRecordingError, record_decision_with_basis, verify_snapshot_hash,
+    build_decision_reconstruction_package,
+)
 
 
 def _authenticated(view):
@@ -114,6 +117,19 @@ def decision_create(request):
             "This record identifies the acting user but does not establish that the decision was authorised."
         ),
     }, status=201)
+
+
+@require_GET
+@_authenticated
+def decision_reconstruction_export(request, decision_id):
+    decision = _decision_visible_or_404(request, decision_id)
+    package = build_decision_reconstruction_package(decision.basis_snapshot)
+    response = JsonResponse(package, json_dumps_params={"indent": 2})
+    response["Content-Disposition"] = (
+        f'attachment; filename="decision-reconstruction-{decision_id}.json"'
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @require_GET
