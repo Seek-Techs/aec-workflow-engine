@@ -400,40 +400,6 @@ class CorrectiveActionRevision(HistoricalRevisionMixin):
             models.UniqueConstraint(fields=["action", "revision_label"], name="hist_action_revision_label_uniq")
         ]
 
-    def save(self, *args, **kwargs):
-        from django.db import transaction
-        from apps.evidence.models import EvidenceLink, EvidenceAsset
-        is_new = self._state.adding
-        with transaction.atomic():
-            super().save(*args, **kwargs)
-            if is_new:
-                from .verification import VerificationAttemptEvidence
-                for item in self.evidence_basis:
-                    link = EvidenceLink.objects.get(pk=item["evidence_link_id"])
-                    asset = EvidenceAsset.objects.get(pk=item["asset_id"])
-                    VerificationAttemptEvidence.objects.create(
-                        attempt=self,
-                        evidence_link=link,
-                        evidence_asset=asset,
-                        disposition=item["disposition"],
-                    )
-
-    def save(self, *args, **kwargs):
-        from django.db import transaction
-        from apps.evidence.models import EvidenceLink, EvidenceAsset
-        is_new = self._state.adding
-        with transaction.atomic():
-            super().save(*args, **kwargs)
-            if is_new:
-                from .verification import VerificationAttemptEvidence
-                for item in self.evidence_basis:
-                    link = EvidenceLink.objects.get(pk=item["evidence_link_id"])
-                    asset = EvidenceAsset.objects.get(pk=item["asset_id"])
-                    VerificationAttemptEvidence.objects.create(
-                        attempt=self, evidence_link=link, evidence_asset=asset,
-                        disposition=item["disposition"],
-                    )
-
     def clean(self):
         super().clean()
         if self.action_id and self.project_id != self.action.project_id:
@@ -762,6 +728,22 @@ class VerificationAttempt(HistoricalEventMixin):
             models.Index(fields=["project_id", "occurred_at"], name="hist_verify_occur_idx"),
             models.Index(fields=["action", "attempt_number"], name="hist_verify_action_num_idx"),
         ]
+
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+        from apps.evidence.models import EvidenceLink, EvidenceAsset
+        is_new = self._state.adding
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if is_new:
+                from .verification import VerificationAttemptEvidence
+                for item in self.evidence_basis:
+                    link = EvidenceLink.objects.get(pk=item["evidence_link_id"])
+                    asset = EvidenceAsset.objects.get(pk=item["asset_id"])
+                    VerificationAttemptEvidence.objects.create(
+                        attempt=self, evidence_link=link, evidence_asset=asset,
+                        disposition=item["disposition"],
+                    )
 
     def clean(self):
         super().clean()
