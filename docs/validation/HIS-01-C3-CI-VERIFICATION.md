@@ -2,8 +2,8 @@
 
 **Work package:** HIS-01.C.3 — Contractor Submission, Review Comment and Response History  
 **Pull request:** [#9](https://github.com/Seek-Techs/aec-workflow-engine/pull/9)  
-**Tested PR head:** `074fae5649184f08c631159a3e3748d36148a5d8`  
-**Workflow:** [GitHub Actions run 46728307924](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46728307924)  
+**Tested PR head:** `9893d7100416a430f99e8e1272f7f034d3c85300`  
+**Workflow:** [GitHub Actions run 46728708452](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46728708452)  
 **Status:** completed successfully  
 **Verification date:** 1 December 2026
 
@@ -15,10 +15,10 @@
   - `history.0003_submission_review_response_history`;
   - `history.0004_submission_version_events`.
 - Django startup/database health smoke test: passed.
-- Pytest: **84 passed in 13.18 seconds**.
+- Pytest: **85 passed in 10.50 seconds**.
 - Container shutdown and job completion: passed.
 
-The workflow tested PR head `074fae5649184f08c631159a3e3748d36148a5d8`, including the explicit SubmissionVersionEvent model and migration. The squash merge commit, if later created, will be a separate commit and is not covered by this PR-head run.
+The workflow tested PR head `9893d7100416a430f99e8e1272f7f034d3c85300`, including the explicit SubmissionVersionEvent model/migration and registered same-project EvidenceAsset reference validation. The squash merge commit, if later created, will be a separate commit and is not covered by this PR-head run.
 
 ## Earlier verification and technical correction
 
