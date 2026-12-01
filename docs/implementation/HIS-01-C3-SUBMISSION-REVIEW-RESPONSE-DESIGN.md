@@ -40,7 +40,7 @@ Each formal submission or resubmission creates a distinct immutable version unde
 
 Each version preserves:
 - revision label/sequence;
-- exact content metadata and/or file asset UUID reference;
+- non-empty content metadata and/or a registered EvidenceAsset UUID reference, validated for existence and project scope;
 - submitting individual actor and display-name snapshot;
 - contractor organisation UUID/name snapshot where known;
 - submission occurrence time and server record time;
