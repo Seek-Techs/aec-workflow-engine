@@ -119,6 +119,67 @@ def verify_snapshot_hash(snapshot):
             "actual_sha256": actual}
 
 
+def _canonical_json_sha256(payload):
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def build_decision_reconstruction_package(snapshot, *, exported_at=None):
+    """Build a portable package exclusively from frozen decision/snapshot records.
+
+    This function intentionally does not query EvidenceAsset, EvidenceLink or
+    EvidenceSupersession. Captured item state comes only from snapshot_data.
+    """
+    exported_at = exported_at or timezone.now()
+    items = [{
+        "basis_item_id": str(item.basis_item_id),
+        "sequence": item.sequence,
+        "evidence_asset_id": str(item.evidence_asset_id),
+        "evidence_link_id": str(item.evidence_link_id) if item.evidence_link_id else None,
+        "disposition": item.disposition,
+        "disposition_reason": item.disposition_reason,
+        "captured_state": item.snapshot_data,
+    } for item in snapshot.items.all()]
+
+    hash_items = [{
+        "sequence": item["sequence"],
+        "evidence_asset_id": item["evidence_asset_id"],
+        "evidence_link_id": item["evidence_link_id"],
+        "disposition": item["disposition"],
+        "disposition_reason": item["disposition_reason"],
+        "snapshot_data": item["captured_state"],
+    } for item in items]
+    actual_snapshot_hash = _canonical_hash(
+        snapshot.decision_snapshot, hash_items, snapshot.captured_by_id, snapshot.captured_at
+    )
+    package = {
+        "package_type": "aec-workflow.decision-reconstruction",
+        "package_version": "1.0",
+        "exported_at": _iso(exported_at),
+        "decision": snapshot.decision_snapshot,
+        "basis": {
+            "snapshot_id": str(snapshot.snapshot_id),
+            "decision_id": str(snapshot.decision_id),
+            "captured_by_id": snapshot.captured_by_id,
+            "captured_at": _iso(snapshot.captured_at),
+            "recorded_at": _iso(snapshot.recorded_at),
+            "snapshot_hash": snapshot.snapshot_hash,
+            "items": items,
+        },
+        "snapshot_integrity": {
+            "algorithm": "SHA-256",
+            "expected": snapshot.snapshot_hash,
+            "calculated": actual_snapshot_hash,
+            "status": "verified" if actual_snapshot_hash == snapshot.snapshot_hash else "mismatch",
+        },
+    }
+    package["package_integrity"] = {
+        "algorithm": "SHA-256",
+        "sha256": _canonical_json_sha256(package),
+    }
+    return package
+
+
 @transaction.atomic
 def record_decision_with_basis(*, project_id, target_type, target_record_id,
                                target_revision_id, decision_kind, outcome, conditions,
