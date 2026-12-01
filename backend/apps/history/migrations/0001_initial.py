@@ -48,7 +48,6 @@ class Migration(migrations.Migration):
                 ("content", models.JSONField()),
                 ("correction_reason", models.TextField(blank=True)),
                 ("supersedes_revision_id", models.UUIDField(blank=True, null=True)),
-                ("issued_at", models.DateTimeField(blank=True, null=True)),
                 ("file_asset_id", models.UUIDField(blank=True, null=True)),
                 ("actor", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to=settings.AUTH_USER_MODEL)),
                 ("source_document", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="versions", to="history.sourcedocument")),
