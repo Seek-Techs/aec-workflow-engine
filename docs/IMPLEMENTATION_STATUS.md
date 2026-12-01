@@ -99,3 +99,14 @@ The planning fixture and oracle are explicitly illustrative and are not implemen
 - P5-T01 remains **BLOCKED** until the complete evidence chain and required independent reconstruction are demonstrated.
 - HIS-01 and HIS-02 remain **NOT PASSED**.
 - MVP readiness is **not established**.
+
+
+## HIS-01.C — implementation in progress
+
+HIS-01.B was accepted and merged in PR [#6](https://github.com/Seek-Techs/aec-workflow-engine/pull/6), merge commit `35e10cd0100b5c634edf8b1c68b52750b58113e2`.
+
+The first implementation increment, HIS-01.C.1, is under review on branch `implementation/his-01-c-history-primitives`. It introduces shared abstract historical attribution/revision/event mixins; stable SourceDocument and Requirement identities; immutable DocumentVersion and RequirementRevision records; typed document lifecycle events; separate requirement confirmation/applicability determinations; and immutable EvidenceLinkWithdrawal events with occurred-at and recorded-at timestamps.
+
+The EvidenceLink migration is additive. Existing withdrawn links are not backfilled with invented record times; they remain legacy history with unknown withdrawal-record-time coverage.
+
+The increment does not yet implement observation/action history, contractor submissions/responses, verification attempts, ProjectMembership, ApprovalAuthority, the project-wide history endpoint or independent project-history export. CI verification is pending. HIS-01 and HIS-02 remain NOT PASSED.
