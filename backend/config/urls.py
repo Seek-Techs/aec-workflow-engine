@@ -1,10 +1,16 @@
 from django.urls import path
 from apps.health.views import health
-from apps.evidence.views import evidence_detail, evidence_download, evidence_register
+from apps.evidence.views import (
+    evidence_detail, evidence_download, evidence_register,
+    evidence_link_create, evidence_link_list, evidence_link_withdraw,
+)
 
 urlpatterns = [
     path("health/", health, name="health"),
     path("api/evidence/", evidence_register, name="evidence-register"),
     path("api/evidence/<uuid:evidence_id>/", evidence_detail, name="evidence-detail"),
     path("api/evidence/<uuid:evidence_id>/download/", evidence_download, name="evidence-download"),
+    path("api/evidence/<uuid:evidence_id>/links/", evidence_link_list, name="evidence-link-list"),
+    path("api/evidence/<uuid:evidence_id>/links/create/", evidence_link_create, name="evidence-link-create"),
+    path("api/evidence-links/<uuid:evidence_link_id>/withdraw/", evidence_link_withdraw, name="evidence-link-withdraw"),
 ]
