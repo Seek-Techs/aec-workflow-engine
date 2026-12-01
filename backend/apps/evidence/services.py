@@ -67,3 +67,64 @@ def verify_evidence_integrity(asset):
     return {"status": "verified" if matches else "mismatch",
             "expected_sha256": asset.content_hash, "actual_sha256": actual_hash,
             "matches": matches, "checked_at": timezone.now()}
+
+
+
+class EvidenceLinkError(ValueError):
+    """Raised when an evidence relationship cannot be created or withdrawn."""
+
+
+@transaction.atomic
+def create_evidence_link(*, evidence_asset, target_type, target_record_id,
+                         target_revision_id, purpose, created_by):
+    """Create one relationship; the asset itself is never copied or modified."""
+    from .models import EvidenceLink
+    from django.core.exceptions import ValidationError
+
+    allowed_purposes = {choice[0] for choice in EvidenceLink.PURPOSE_CHOICES}
+    target_type = (target_type or "").strip()
+    if not target_type or len(target_type) > 80:
+        raise EvidenceLinkError("target_type is required and must not exceed 80 characters.")
+    if purpose not in allowed_purposes:
+        raise EvidenceLinkError("purpose must be supports, contradicts or context.")
+    if not target_record_id or not target_revision_id:
+        raise EvidenceLinkError("Both target_record_id and target_revision_id are required.")
+    link = EvidenceLink(
+        evidence_asset=evidence_asset,
+        target_type=target_type,
+        target_record_id=target_record_id,
+        target_revision_id=target_revision_id,
+        purpose=purpose,
+        created_by=created_by,
+    )
+    try:
+        link.full_clean()
+        link.save(force_insert=True)
+    except ValidationError as exc:
+        raise EvidenceLinkError(str(exc)) from exc
+    return link
+
+
+@transaction.atomic
+def withdraw_evidence_link(*, evidence_link_id, withdrawn_by, reason):
+    """Withdraw only the relationship, retaining its target and asset history."""
+    from .models import EvidenceLink
+    from django.core.exceptions import ValidationError
+
+    reason = (reason or "").strip()
+    if not reason:
+        raise EvidenceLinkError("A withdrawal reason is required.")
+    try:
+        link = EvidenceLink.objects.select_for_update().get(pk=evidence_link_id)
+    except EvidenceLink.DoesNotExist as exc:
+        raise EvidenceLinkError("EvidenceLink was not found.") from exc
+    if link.withdrawn_at is not None:
+        raise EvidenceLinkError("EvidenceLink has already been withdrawn.")
+    link.withdrawn_at = timezone.now()
+    link.withdrawn_by = withdrawn_by
+    link.withdrawal_reason = reason
+    try:
+        link.save(update_fields=["withdrawn_at", "withdrawn_by", "withdrawal_reason"])
+    except ValidationError as exc:
+        raise EvidenceLinkError(str(exc)) from exc
+    return link
