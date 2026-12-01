@@ -3,16 +3,19 @@
 | Field | Value |
 |---|---|
 | Product | AEC Workflow Intelligence Engine |
-| Last merged build | AEC-WE-M1-0.5.0 |
-| Candidate build | AEC-WE-M1-0.6.0 — Independent Decision Reconstruction (PR #4; not merged) |
-| Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession, decision-basis snapshots and snapshot-only reconstruction |
+| Last merged build | AEC-WE-M1-0.6.0 |
+| Next work package | HIS-01 — Project-wide Historical Reconstruction (planning branch; no HIS-01 application code merged) |
+| Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
 | Deployment shape | Modular Django application; PostgreSQL service; local media storage adapter |
-| Merged source status | EvidenceAsset, EvidenceLink, EvidenceSupersession, ReviewDecision and DecisionBasisSnapshot merged to main in commit `97f57ffa2c523377c9ae7555fee334923ce8657a` |
-| Last merged verification | GitHub Actions run [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461); 37/37 tests |
-| Candidate verification | GitHub Actions run [46649633976](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46649633976); 40/40 tests; PR #4 open and not merged |
+| Merged source status | EvidenceAsset, EvidenceLink, EvidenceSupersession, ReviewDecision, DecisionBasisSnapshot and independent decision reconstruction merged to main in commit `0d4b77c0e47c8d79ea6331aa675c3594b1876666` |
+| Last merged verification | Candidate source commit `1d09671b575cf15ac556c5c18ce9a3c2af2b2934`; GitHub Actions run [46650006175](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46650006175); 40/40 tests |
+| Pull request | [#4 — Add independent decision reconstruction export and verifier](https://github.com/Seek-Techs/aec-workflow-engine/pull/4), merged 1 December 2026 |
+| Merge commit | `0d4b77c0e47c8d79ea6331aa675c3594b1876666` |
 
-The 0.5.0 decision-basis snapshot source commit `1f6499ec5cef3d2b83ce96a2bb601047d16dc44a` passed run [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461). The workflow passed Django checks, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 37/37 tests.
+The 0.6.0 CI run verified Django checks, migration consistency, PostgreSQL migrations, HTTP/database health smoke test and 40/40 tests on the PR source commit. The squash merge commit itself is a distinct Git commit; do not describe it as the tested source commit.
 
-Earlier verification records: build 0.2.1 — [46597679584](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46597679584); build 0.3.0 — [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185); build 0.4.0 — [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371). See `docs/validation/M1-INDEPENDENT-DECISION-RECONSTRUCTION-CI-VERIFICATION.md` for the 0.6.0 candidate verification and the corresponding earlier records under `docs/validation/`.
+Earlier verification records: build 0.2.1 — [46597679584](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46597679584); build 0.3.0 — [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185); build 0.4.0 — [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371); build 0.5.0 — [46646234461](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46646234461). See `docs/validation/` for detailed verification records.
+
+HIS-01 and HIS-02 remain NOT PASSED. The current planning branch contains a proposed plan, an illustrative timeline fixture and a ten-question oracle; these are not application implementation or acceptance evidence.
