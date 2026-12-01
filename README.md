@@ -40,7 +40,8 @@ Health endpoint: http://127.0.0.1:8000/health/
 - POST /api/evidence/{evidence_asset_id}/replace/ — upload a new asset and record its supersession of the original.
 - GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view={as_known_then|as_now_understood} — retrieve supersession state at a selected time.
 - POST /api/decisions/ — record a decision and capture its frozen evidence basis in one transaction.
-- GET /api/decisions/{decision_id}/ — retrieve the decision and verify its frozen basis digest.\n- GET /api/decisions/{decision_id}/reconstruction/ — export a portable reconstruction package from the frozen snapshot (candidate build 0.6.0).
+- GET /api/decisions/{decision_id}/ — retrieve the decision and verify its frozen basis digest.
+- GET /api/decisions/{decision_id}/reconstruction/ — export a portable reconstruction package from the frozen snapshot (candidate build 0.6.0).
 
 See docs/implementation/M1-EVIDENCE-LINK.md, docs/implementation/M1-EVIDENCE-SUPERSESSION.md, docs/implementation/M1-DECISION-BASIS-SNAPSHOT.md and docs/implementation/M1-INDEPENDENT-DECISION-RECONSTRUCTION.md for request fields, lifecycle semantics and limitations.
 
