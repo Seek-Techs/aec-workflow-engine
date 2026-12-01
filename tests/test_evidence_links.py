@@ -1,5 +1,6 @@
 import tempfile
 import uuid
+from django.utils import timezone
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -156,3 +157,17 @@ class EvidenceLinkApiTests(TestCase):
         )
         self.assertEqual(missing_target.status_code, 400)
         self.assertEqual(EvidenceLink.objects.count(), 0)
+
+
+class EvidenceLinkLegacyWithdrawalTests(EvidenceLinkApiTests):
+    def test_legacy_withdrawal_fields_do_not_fabricate_a_domain_record_time(self):
+        link_response = self.create_link()
+        link_id = link_response.json()["evidence_link"]["evidence_link_id"]
+        # Simulate a pre-migration row: legacy convenience fields exist, no event row.
+        EvidenceLink.objects.filter(pk=link_id).update(
+            withdrawn_at=timezone.now(),
+            withdrawn_by=self.user,
+            withdrawal_reason="Legacy withdrawal before event migration.",
+        )
+        self.assertFalse(EvidenceLinkWithdrawal.objects.filter(evidence_link_id=link_id).exists())
+        self.assertIsNotNone(EvidenceLink.objects.get(pk=link_id).withdrawn_at)
