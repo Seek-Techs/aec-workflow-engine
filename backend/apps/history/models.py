@@ -1,0 +1,265 @@
+"""Shared historical primitives and the first document/requirement domain records.
+
+The abstract mixins standardise fields and guards only. Concrete domain tables own
+their facts; this module deliberately does not introduce a generic event store.
+"""
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+
+
+class HistoricalAttributionMixin(models.Model):
+    ACTOR_INDIVIDUAL = "individual"
+    ACTOR_SYSTEM = "system"
+    ACTOR_IMPORTED = "imported"
+    ACTOR_KIND_CHOICES = [
+        (ACTOR_INDIVIDUAL, "Individual"),
+        (ACTOR_SYSTEM, "System process"),
+        (ACTOR_IMPORTED, "Imported source"),
+    ]
+    TIME_EXACT = "exact"
+    TIME_APPROXIMATE = "approximate"
+    TIME_DATE_ONLY = "date_only"
+    TIME_UNKNOWN = "unknown"
+    TIME_QUALITY_CHOICES = [
+        (TIME_EXACT, "Exact"),
+        (TIME_APPROXIMATE, "Approximate"),
+        (TIME_DATE_ONLY, "Date only"),
+        (TIME_UNKNOWN, "Unknown"),
+    ]
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name='+'
+    )
+    actor_kind = models.CharField(max_length=16, choices=ACTOR_KIND_CHOICES, default=ACTOR_INDIVIDUAL)
+    actor_display_name = models.CharField(max_length=255, blank=True)
+    actor_organisation_id = models.UUIDField(null=True, blank=True)
+    occurred_at = models.DateTimeField(null=True, blank=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    time_quality = models.CharField(max_length=16, choices=TIME_QUALITY_CHOICES, default=TIME_EXACT)
+    source_reference = models.TextField(blank=True)
+
+    class Meta:
+        abstract = True
+
+    def validate_attribution(self):
+        if self.actor_kind == self.ACTOR_INDIVIDUAL and self.actor_id is None:
+            raise ValidationError({"actor": "Individual attribution requires an actor account."})
+        if not self.actor_display_name.strip():
+            raise ValidationError({"actor_display_name": "A display/source attribution snapshot is required for every material fact."})
+        if self.time_quality == self.TIME_UNKNOWN and self.occurred_at is not None:
+            raise ValidationError({"occurred_at": "Unknown time quality cannot carry a precise occurrence timestamp."})
+        if self.time_quality != self.TIME_UNKNOWN and self.occurred_at is None:
+            raise ValidationError({"occurred_at": "A missing occurrence timestamp must be marked unknown."})
+
+
+class HistoricalRevisionMixin(HistoricalAttributionMixin):
+    revision_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    revision_label = models.CharField(max_length=80)
+    correction_reason = models.TextField(blank=True)
+    supersedes_revision_id = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        abstract = True
+        ordering = ["recorded_at", "revision_id"]
+
+    def clean(self):
+        super().clean()
+        if self.supersedes_revision_id:
+            if self.supersedes_revision_id == self.revision_id:
+                raise ValidationError({"supersedes_revision_id": "A revision cannot supersede itself."})
+            prior = type(self).objects.filter(pk=self.supersedes_revision_id).first()
+            if prior is None:
+                raise ValidationError({"supersedes_revision_id": "The referenced predecessor revision does not exist in this domain."})
+            if prior.project_id != self.project_id:
+                raise ValidationError({"supersedes_revision_id": "A revision cannot supersede a revision from another project."})
+            if not self.correction_reason.strip():
+                raise ValidationError({"correction_reason": "A supersession/correction reason is required."})
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Historical revisions are immutable; create a new revision.")
+        self.validate_attribution()
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Historical revisions cannot be deleted through the application.")
+
+
+class HistoricalEventMixin(HistoricalAttributionMixin):
+    event_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    reason = models.TextField(blank=True)
+
+    class Meta:
+        abstract = True
+        ordering = ["occurred_at", "recorded_at", "event_id"]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Historical events are immutable; record a correction event.")
+        self.validate_attribution()
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Historical events cannot be deleted through the application.")
+
+
+class SourceDocument(models.Model):
+    document_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    document_number = models.CharField(max_length=100)
+    title = models.CharField(max_length=255)
+    originator_organisation_id = models.UUIDField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["document_number", "document_id"]
+        constraints = [
+            models.UniqueConstraint(fields=["project_id", "document_number"], name="hist_doc_number_project_uniq")
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("SourceDocument identity is stable; create a DocumentVersion.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("SourceDocument identities cannot be deleted through the application.")
+
+
+class DocumentVersion(HistoricalRevisionMixin):
+    content = models.JSONField()
+    source_document = models.ForeignKey(SourceDocument, on_delete=models.PROTECT, related_name="versions")
+    file_asset_id = models.UUIDField(null=True, blank=True)
+
+    class Meta(HistoricalRevisionMixin.Meta):
+        abstract = False
+        constraints = [
+            models.UniqueConstraint(fields=["source_document", "revision_label"], name="hist_doc_revision_label_uniq")
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.source_document_id and self.project_id != self.source_document.project_id:
+            raise ValidationError("DocumentVersion and SourceDocument must share one project.")
+        if self.supersedes_revision_id == self.revision_id:
+            raise ValidationError("A revision cannot supersede itself.")
+
+
+class DocumentVersionEvent(HistoricalEventMixin):
+    EVENT_ISSUED = "issued"
+    EVENT_RECEIVED = "received"
+    EVENT_AUTHORISED = "authorised_for_construction"
+    EVENT_AUTHORITY_REVOKED = "construction_authority_revoked"
+    EVENT_WITHDRAWN = "withdrawn"
+    EVENT_CHOICES = [
+        (EVENT_ISSUED, "Issued"),
+        (EVENT_RECEIVED, "Received by project"),
+        (EVENT_AUTHORISED, "Authorised for construction"),
+        (EVENT_AUTHORITY_REVOKED, "Construction authority revoked"),
+        (EVENT_WITHDRAWN, "Withdrawn"),
+    ]
+    document_version = models.ForeignKey(DocumentVersion, on_delete=models.PROTECT, related_name="history_events")
+    event_type = models.CharField(max_length=40, choices=EVENT_CHOICES)
+
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = False
+        indexes = [models.Index(fields=["project_id", "occurred_at"], name="hist_doc_event_occur_idx")]
+
+    def clean(self):
+        super().clean()
+        if self.document_version_id and self.project_id != self.document_version.project_id:
+            raise ValidationError("Document event and version must share one project.")
+
+
+class Requirement(models.Model):
+    requirement_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    requirement_code = models.CharField(max_length=100)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["requirement_code", "requirement_id"]
+        constraints = [
+            models.UniqueConstraint(fields=["project_id", "requirement_code"], name="hist_req_code_project_uniq")
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Requirement identity is stable; create a RequirementRevision.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Requirement identities cannot be deleted through the application.")
+
+
+class RequirementRevision(HistoricalRevisionMixin):
+    requirement = models.ForeignKey(Requirement, on_delete=models.PROTECT, related_name="revisions")
+    wording = models.TextField()
+    source_document_version = models.ForeignKey(
+        DocumentVersion, on_delete=models.PROTECT, null=True, blank=True, related_name="derived_requirements"
+    )
+    source_position = models.JSONField(null=True, blank=True)
+    manual_basis = models.TextField(blank=True)
+
+    class Meta(HistoricalRevisionMixin.Meta):
+        abstract = False
+        constraints = [
+            models.UniqueConstraint(fields=["requirement", "revision_label"], name="hist_req_revision_label_uniq")
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.requirement_id and self.project_id != self.requirement.project_id:
+            raise ValidationError("RequirementRevision and Requirement must share one project.")
+        if self.source_document_version_id and self.project_id != self.source_document_version.project_id:
+            raise ValidationError("Requirement source must belong to the same project.")
+        if not self.source_document_version_id and not self.manual_basis.strip():
+            raise ValidationError("A requirement revision needs a source document version or recorded manual basis.")
+
+
+class RequirementDetermination(HistoricalEventMixin):
+    TYPE_CONFIRMATION = "confirmation"
+    TYPE_APPLICABILITY = "applicability"
+    TYPE_CHOICES = [(TYPE_CONFIRMATION, "Confirmation"), (TYPE_APPLICABILITY, "Applicability")]
+    OUTCOME_CONFIRMED = "confirmed"
+    OUTCOME_REJECTED = "rejected"
+    OUTCOME_APPLICABLE = "applicable"
+    OUTCOME_NOT_APPLICABLE = "not_applicable"
+    OUTCOME_CONDITIONAL = "conditional"
+    OUTCOME_UNRESOLVED = "unresolved"
+    OUTCOME_CHOICES = [
+        (OUTCOME_CONFIRMED, "Confirmed"), (OUTCOME_REJECTED, "Rejected"),
+        (OUTCOME_APPLICABLE, "Applicable"), (OUTCOME_NOT_APPLICABLE, "Not applicable"),
+        (OUTCOME_CONDITIONAL, "Conditional"), (OUTCOME_UNRESOLVED, "Unresolved"),
+    ]
+    requirement_revision = models.ForeignKey(RequirementRevision, on_delete=models.PROTECT, related_name="determinations")
+    determination_type = models.CharField(max_length=16, choices=TYPE_CHOICES)
+    outcome = models.CharField(max_length=24, choices=OUTCOME_CHOICES)
+    scope = models.JSONField(default=dict, blank=True)
+
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = False
+        indexes = [models.Index(fields=["project_id", "occurred_at"], name="hist_req_det_occur_idx")]
+
+    def clean(self):
+        super().clean()
+        if self.requirement_revision_id and self.project_id != self.requirement_revision.project_id:
+            raise ValidationError("Requirement determination must share its revision's project.")
+        allowed = (
+            {self.OUTCOME_CONFIRMED, self.OUTCOME_REJECTED, self.OUTCOME_UNRESOLVED}
+            if self.determination_type == self.TYPE_CONFIRMATION
+            else {self.OUTCOME_APPLICABLE, self.OUTCOME_NOT_APPLICABLE, self.OUTCOME_CONDITIONAL, self.OUTCOME_UNRESOLVED}
+        )
+        if self.outcome not in allowed:
+            raise ValidationError({"outcome": "Outcome is not valid for this determination type."})
+        if self.outcome in {self.OUTCOME_REJECTED, self.OUTCOME_NOT_APPLICABLE, self.OUTCOME_UNRESOLVED} and not self.reason.strip():
+            raise ValidationError({"reason": "A reason is required for this determination outcome."})

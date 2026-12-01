@@ -5,6 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from apps.history.models import HistoricalEventMixin
 
 def evidence_upload_path(instance, filename):
     """Use an opaque project-scoped key, never a client-supplied path."""
@@ -192,3 +193,49 @@ class EvidenceSupersession(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("EvidenceSupersession history cannot be deleted through the application.")
+
+
+class EvidenceLinkWithdrawal(HistoricalEventMixin):
+    """Immutable, project-scoped withdrawal event using the shared history contract.
+
+    The actor field is authoritative. Legacy withdrawn_by accessors preserve
+    compatibility while the historical actor snapshot remains independently
+    retained.
+    """
+
+    evidence_link = models.OneToOneField(
+        EvidenceLink, on_delete=models.PROTECT, related_name="withdrawal_event"
+    )
+
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = False
+        ordering = ["occurred_at", "recorded_at", "event_id"]
+
+    @property
+    def withdrawn_by(self):
+        return self.actor
+
+    @property
+    def withdrawn_by_id(self):
+        return self.actor_id
+
+    def clean(self):
+        super().clean()
+        if not (self.reason or "").strip():
+            raise ValidationError({"reason": "A withdrawal reason is required."})
+        if self.evidence_link_id:
+            asset_project_id = self.evidence_link.evidence_asset.project_id
+            if self.project_id != asset_project_id:
+                raise ValidationError({
+                    "project_id": "EvidenceLinkWithdrawal must use the linked evidence asset's project."
+                })
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("EvidenceLinkWithdrawal events are immutable.")
+        self.validate_attribution()
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("EvidenceLinkWithdrawal history cannot be deleted through the application.")

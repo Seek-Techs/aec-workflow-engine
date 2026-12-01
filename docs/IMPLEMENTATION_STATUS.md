@@ -5,7 +5,7 @@
 **Conceptual baseline:** WP-02 frozen for the current validation scope  
 **Last merged build:** AEC-WE-M1-0.6.0  
 **Main branch merge commit:** `0d4b77c0e47c8d79ea6331aa675c3594b1876666`  
-**Next work package:** HIS-01 — Project-wide Historical Reconstruction (planning branch; not yet implemented)  
+**Next work package:** HIS-01 — Project-wide Historical Reconstruction (HIS-01.C.1 corrective implementation under review; project-wide reconstruction not implemented)  
 **Governance:** Acceptance criteria unchanged; P5-T01 BLOCKED; MVP readiness not established.
 
 ## Milestone 0 verification
@@ -99,3 +99,18 @@ The planning fixture and oracle are explicitly illustrative and are not implemen
 - P5-T01 remains **BLOCKED** until the complete evidence chain and required independent reconstruction are demonstrated.
 - HIS-01 and HIS-02 remain **NOT PASSED**.
 - MVP readiness is **not established**.
+
+
+## HIS-01.C — implementation in progress
+
+HIS-01.B was accepted and merged in PR [#6](https://github.com/Seek-Techs/aec-workflow-engine/pull/6), merge commit `35e10cd0100b5c634edf8b1c68b52750b58113e2`.
+
+HIS-01.C.1 is under review on branch `implementation/his-01-c-history-primitives`. The initial CI run passed, but technical review identified gaps in withdrawal attribution/project scope, revision predecessor validation and duplicate document issue-time representation. A corrective increment has been pushed to the same PR branch:
+
+- EvidenceLinkWithdrawal now uses the shared HistoricalEventMixin, carries explicit project scope, actor snapshot, provenance and the shared event identity.
+- Withdrawal event project scope is checked against the linked evidence asset; the legacy `withdrawn_by` accessors remain compatible.
+- Dangling, self-referential and cross-project revision predecessor references are rejected.
+- Document issue time is represented only by the `DocumentVersionEvent` issue event's `occurred_at`; the parallel `DocumentVersion.issued_at` field has been removed.
+- Regression tests cover actor snapshots, project scope, predecessor integrity and issue-time semantics.
+
+The EvidenceLink migration remains additive. Existing withdrawn links are not backfilled with invented record times; they remain legacy history with unknown withdrawal-record-time coverage. The corrected source commit `b84f06d8458db3a8d8514db926765a29a12fc2d8` passed GitHub Actions run [46719280671](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719280671): Django system check, migration consistency (`No changes detected`), PostgreSQL migrations, Django/database health smoke test and 60/60 tests. The latest PR head at `f2bce435893586779e75c07080d7fa72b4b3a830` was also verified successfully by run [46719663032](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719663032), with 60/60 tests and all workflow steps passed. The verification record is `docs/validation/HIS-01-C1-CORRECTIVE-CI-VERIFICATION.md`. The PR remains open for technical review and has not been merged. Observation/action history, contractor submissions/responses, verification attempts, ProjectMembership, ApprovalAuthority, the project-wide history endpoint and independent project-history export remain outstanding. HIS-01 and HIS-02 remain NOT PASSED.
