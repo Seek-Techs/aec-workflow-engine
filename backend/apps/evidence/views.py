@@ -105,3 +105,84 @@ def evidence_download(request, evidence_id):
     )
     response["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+
+from uuid import UUID
+from .models import EvidenceLink
+from .services import EvidenceLinkError, create_evidence_link, withdraw_evidence_link
+
+
+def _serialise_link(link):
+    return {
+        "evidence_link_id": str(link.evidence_link_id),
+        "evidence_asset_id": str(link.evidence_asset_id),
+        "project_id": str(link.evidence_asset.project_id),
+        "target_type": link.target_type,
+        "target_record_id": str(link.target_record_id),
+        "target_revision_id": str(link.target_revision_id),
+        "purpose": link.purpose,
+        "created_by_id": link.created_by_id,
+        "created_at": link.created_at.isoformat(),
+        "status": "withdrawn" if link.is_withdrawn else "active",
+        "withdrawn_at": link.withdrawn_at.isoformat() if link.withdrawn_at else None,
+        "withdrawn_by_id": link.withdrawn_by_id,
+        "withdrawal_reason": link.withdrawal_reason,
+    }
+
+
+@require_GET
+@_authenticated
+def evidence_link_list(request, evidence_id):
+    asset = _visible_asset_or_404(request, evidence_id)
+    links = EvidenceLink.objects.filter(evidence_asset=asset).select_related(
+        "evidence_asset", "created_by", "withdrawn_by"
+    )
+    return JsonResponse({"evidence_links": [_serialise_link(link) for link in links]})
+
+
+@require_POST
+@_authenticated
+def evidence_link_create(request, evidence_id):
+    asset = _visible_asset_or_404(request, evidence_id)
+    try:
+        target_record_id = UUID(request.POST.get("target_record_id", ""))
+        target_revision_id = UUID(request.POST.get("target_revision_id", ""))
+    except (ValueError, TypeError, AttributeError):
+        return JsonResponse({"detail": "target_record_id and target_revision_id must be valid UUIDs."}, status=400)
+    try:
+        link = create_evidence_link(
+            evidence_asset=asset,
+            target_type=request.POST.get("target_type", ""),
+            target_record_id=target_record_id,
+            target_revision_id=target_revision_id,
+            purpose=request.POST.get("purpose", ""),
+            created_by=request.user,
+        )
+    except EvidenceLinkError as exc:
+        return JsonResponse({"detail": str(exc)}, status=400)
+    return JsonResponse({"evidence_link": _serialise_link(link)}, status=201)
+
+
+@require_POST
+@_authenticated
+def evidence_link_withdraw(request, evidence_link_id):
+    link = get_object_or_404(
+        EvidenceLink.objects.select_related("evidence_asset"),
+        evidence_link_id=evidence_link_id,
+    )
+    # The same interim uploader/staff rule applies to linked evidence.
+    if link.evidence_asset.uploaded_by_id != request.user.pk and not (request.user.is_staff or request.user.is_superuser):
+        raise Http404
+    try:
+        withdrawn = withdraw_evidence_link(
+            evidence_link_id=link.evidence_link_id,
+            withdrawn_by=request.user,
+            reason=request.POST.get("reason", ""),
+        )
+    except EvidenceLinkError as exc:
+        status = 409 if "already been withdrawn" in str(exc) else 400
+        if "not found" in str(exc):
+            status = 404
+        return JsonResponse({"detail": str(exc)}, status=status)
+    return JsonResponse({"evidence_link": _serialise_link(withdrawn)})
