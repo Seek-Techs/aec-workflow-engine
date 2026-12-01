@@ -269,6 +269,9 @@ class DecisionBasisSnapshotTests(TestCase):
         self.assertEqual(verified.returncode, 0, verified.stdout + verified.stderr)
         self.assertIn("RECONSTRUCTION PACKAGE: VERIFIED", verified.stdout)
         self.assertIn("no live application records were queried", verified.stdout)
+        self.assertIn("inspection.pdf", verified.stdout)
+        self.assertIn("Complete the outstanding edge protection.", verified.stdout)
+        self.assertIn("InspectionItem", verified.stdout)
 
     def test_offline_verifier_rejects_tampered_reconstruction_package(self):
         response = self.record()
