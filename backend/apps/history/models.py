@@ -128,6 +128,7 @@ class DocumentVersion(HistoricalRevisionMixin):
     file_asset_id = models.UUIDField(null=True, blank=True)
 
     class Meta(HistoricalRevisionMixin.Meta):
+        abstract = False
         constraints = [
             models.UniqueConstraint(fields=["source_document", "revision_label"], name="hist_doc_revision_label_uniq")
         ]
@@ -157,6 +158,7 @@ class DocumentVersionEvent(HistoricalEventMixin):
     event_type = models.CharField(max_length=40, choices=EVENT_CHOICES)
 
     class Meta(HistoricalEventMixin.Meta):
+        abstract = False
         indexes = [models.Index(fields=["project_id", "occurred_at"], name="hist_doc_event_occur_idx")]
 
     def clean(self):
@@ -197,6 +199,7 @@ class RequirementRevision(HistoricalRevisionMixin):
     manual_basis = models.TextField(blank=True)
 
     class Meta(HistoricalRevisionMixin.Meta):
+        abstract = False
         constraints = [
             models.UniqueConstraint(fields=["requirement", "revision_label"], name="hist_req_revision_label_uniq")
         ]
@@ -232,6 +235,7 @@ class RequirementDetermination(HistoricalEventMixin):
     scope = models.JSONField(default=dict)
 
     class Meta(HistoricalEventMixin.Meta):
+        abstract = False
         indexes = [models.Index(fields=["project_id", "occurred_at"], name="hist_req_det_occur_idx")]
 
     def clean(self):
