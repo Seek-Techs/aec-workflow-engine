@@ -192,3 +192,34 @@ class EvidenceSupersession(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("EvidenceSupersession history cannot be deleted through the application.")
+
+
+class EvidenceLinkWithdrawal(models.Model):
+    """Immutable domain event for withdrawing one evidence relationship."""
+    withdrawal_event_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    evidence_link = models.OneToOneField(
+        EvidenceLink, on_delete=models.PROTECT, related_name="withdrawal_event"
+    )
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evidence_link_withdrawal_events"
+    )
+    reason = models.TextField()
+    occurred_at = models.DateTimeField()
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["occurred_at", "recorded_at", "withdrawal_event_id"]
+
+    def clean(self):
+        super().clean()
+        if not (self.reason or "").strip():
+            raise ValidationError({"reason": "A withdrawal reason is required."})
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("EvidenceLinkWithdrawal events are immutable.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("EvidenceLinkWithdrawal history cannot be deleted through the application.")
