@@ -1,11 +1,14 @@
+import hashlib
 import uuid
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
+from apps.evidence.models import EvidenceAsset
 from apps.history.models import (
     ContractorResponse,
     ContractorSubmission,
@@ -368,3 +371,31 @@ class SubmissionReviewResponseHistoryTests(TestCase):
         )
         with self.assertRaises(ValidationError):
             returned.save()
+
+
+    def test_submission_file_reference_must_resolve_to_same_project_evidence_asset(self):
+        with self.assertRaises(ValidationError):
+            self.make_version(
+                "Missing file asset",
+                "",
+                content={},
+                file_asset_id=uuid.uuid4(),
+            )
+
+        payload = b"illustrative submission file"
+        asset = EvidenceAsset.objects.create(
+            project_id=self.other_project_id,
+            file=SimpleUploadedFile("submission.pdf", payload, content_type="application/pdf"),
+            file_name="submission.pdf",
+            media_type="application/pdf",
+            file_size=len(payload),
+            content_hash=hashlib.sha256(payload).hexdigest(),
+            uploaded_by=self.user,
+        )
+        with self.assertRaises(ValidationError):
+            self.make_version(
+                "Cross-project file asset",
+                "",
+                content={},
+                file_asset_id=asset.evidence_asset_id,
+            )
