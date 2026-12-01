@@ -25,11 +25,11 @@ The shared mixins provide common attribution, timestamp, provenance and append-o
 - `occurred_at` may be null only when `time_quality="unknown"`; no current-time substitution is made.
 - Individual actors require an authenticated user reference. System/imported actors require a preserved display/source label.
 - Actor display name and organisation UUID are captured independently of later account state.
-- Document issue and project receipt are separate `DocumentVersionEvent` rows. The issue event's `occurred_at` is the single authoritative issue-time representation; `DocumentVersion` has no parallel `issued_at` field.
+- Document issue and project receipt are separate `DocumentVersionEvent` rows. The issue event's `occurred_at` is the single authoritative issue-time representation; `DocumentVersion` has no parallel `issued_at` field. The revision-level `occurred_at` describes the source revision's own authoring/effective time where known and must not be substituted for the issue event.
 - Construction authorisation is a separate event; existence of a document revision does not imply authorisation.
 - Requirement confirmation and applicability are separate `RequirementDetermination` records.
 - Cross-project revision/event relationships are rejected by model validation.
-- A predecessor UUID must resolve to an existing revision in the same concrete domain table and project; dangling, self-referential and cross-project references are rejected.
+- A predecessor UUID must resolve to an existing revision in the same concrete domain table and project; dangling, self-referential and cross-project references are rejected by application/model validation.
 
 ## 3. EvidenceLink withdrawal migration
 
@@ -51,7 +51,9 @@ The domain event is authoritative for historical reconstruction. Existing withdr
 - Document issue time is represented only by the issue lifecycle event.
 - Legacy withdrawal rows remain without invented domain record times.
 
-These are candidate tests. Their execution result is determined by the associated GitHub Actions run, not by this document.
+GitHub Actions run [46719280671](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46719280671) passed on source commit `b84f06d8458db3a8d8514db926765a29a12fc2d8`: Django checks, migration consistency, PostgreSQL migrations, application/database health and 60/60 tests. See `docs/validation/HIS-01-C1-CORRECTIVE-CI-VERIFICATION.md`.
+
+The predecessor and project-scope checks are model-level protections and can be bypassed by direct SQL or bulk operations that bypass model validation. The optional actor organisation UUID is preserved, but organisation membership is not implemented in this increment; missing organisation context remains unknown and is not inferred. CI success does not demonstrate the ten-question project-wide reconstruction.
 
 ## 5. Not included yet
 
