@@ -1,4 +1,5 @@
 """Relational, immutable evidence basis for verification attempts."""
+import uuid
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -13,7 +14,7 @@ class VerificationAttemptEvidence(models.Model):
     withdrawn or the asset is later superseded.
     """
 
-    verification_attempt_evidence_id = models.UUIDField(primary_key=True, editable=False)
+    verification_attempt_evidence_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     attempt = models.ForeignKey(
         VerificationAttempt, on_delete=models.PROTECT, related_name="evidence_items"
     )
@@ -27,6 +28,11 @@ class VerificationAttemptEvidence(models.Model):
     captured_at = models.DateTimeField(auto_now_add=True)
 
     link_created_at_snapshot = models.DateTimeField()
+    link_created_by_snapshot = models.CharField(max_length=64, blank=True)
+    link_target_type_snapshot = models.CharField(max_length=80)
+    link_target_record_id_snapshot = models.UUIDField()
+    link_target_revision_id_snapshot = models.UUIDField()
+    link_purpose_snapshot = models.CharField(max_length=16)
     link_withdrawn_at_snapshot = models.DateTimeField(null=True, blank=True)
     link_withdrawn_by_snapshot = models.CharField(max_length=64, blank=True)
     link_withdrawal_reason_snapshot = models.TextField(blank=True)
@@ -77,6 +83,11 @@ class VerificationAttemptEvidence(models.Model):
         link = self.evidence_link
         asset = self.evidence_asset
         self.link_created_at_snapshot = link.created_at
+        self.link_created_by_snapshot = str(link.created_by_id)
+        self.link_target_type_snapshot = link.target_type
+        self.link_target_record_id_snapshot = link.target_record_id
+        self.link_target_revision_id_snapshot = link.target_revision_id
+        self.link_purpose_snapshot = link.purpose
         self.link_withdrawn_at_snapshot = link.withdrawn_at
         self.link_withdrawn_by_snapshot = str(link.withdrawn_by_id or "")
         self.link_withdrawal_reason_snapshot = link.withdrawal_reason or ""

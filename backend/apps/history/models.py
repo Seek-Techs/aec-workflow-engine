@@ -418,6 +418,22 @@ class CorrectiveActionRevision(HistoricalRevisionMixin):
                         disposition=item["disposition"],
                     )
 
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+        from apps.evidence.models import EvidenceLink, EvidenceAsset
+        is_new = self._state.adding
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if is_new:
+                from .verification import VerificationAttemptEvidence
+                for item in self.evidence_basis:
+                    link = EvidenceLink.objects.get(pk=item["evidence_link_id"])
+                    asset = EvidenceAsset.objects.get(pk=item["asset_id"])
+                    VerificationAttemptEvidence.objects.create(
+                        attempt=self, evidence_link=link, evidence_asset=asset,
+                        disposition=item["disposition"],
+                    )
+
     def clean(self):
         super().clean()
         if self.action_id and self.project_id != self.action.project_id:
@@ -764,11 +780,15 @@ class VerificationAttempt(HistoricalEventMixin):
         if not isinstance(self.evidence_basis, list):
             raise ValidationError({"evidence_basis": "Evidence basis must be a list of frozen evidence references."})
         from apps.evidence.models import EvidenceLink, EvidenceAsset
+        seen_links = set()
         for item in self.evidence_basis:
             if not isinstance(item, dict) or not item.get("evidence_link_id") or not item.get("asset_id") or not item.get("disposition"):
                 raise ValidationError({
                     "evidence_basis": "Each evidence basis item requires registered evidence_link_id, asset_id and disposition."
                 })
+            if item["evidence_link_id"] in seen_links:
+                raise ValidationError({"evidence_basis": "An EvidenceLink may appear only once in one verification attempt."})
+            seen_links.add(item["evidence_link_id"])
             try:
                 link = EvidenceLink.objects.select_related("evidence_asset").get(pk=item["evidence_link_id"])
                 asset = EvidenceAsset.objects.get(pk=item["asset_id"])
