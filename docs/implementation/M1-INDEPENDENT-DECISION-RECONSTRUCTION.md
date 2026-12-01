@@ -13,7 +13,7 @@ The decision-basis snapshot already preserves a decision context and copied evid
 - Authenticated endpoint: `GET /api/decisions/{decision_id}/reconstruction/`.
 - Returns a JSON attachment with package type/version, the frozen decision context, snapshot identity and timestamps, ordered evidence-basis items, copied asset/link states, snapshot SHA-256 and package SHA-256.
 - The package is generated from `DecisionBasisSnapshot` and its `DecisionBasisItem` records. The export service does not query current `EvidenceAsset`, `EvidenceLink` or `EvidenceSupersession` records.
-- `scripts/verify_decision_reconstruction.py` uses only the Python standard library. It checks package integrity, recomputes the original snapshot digest, checks item identity consistency and prints a concise decision summary.
+- `scripts/verify_decision_reconstruction.py` uses only the Python standard library. It checks package integrity, recomputes the original snapshot digest, checks item identity consistency and prints a human-readable decision summary with target revision, outcome, conditions/comments and captured evidence details. Run it with `python scripts/verify_decision_reconstruction.py path/to/decision-reconstruction.json`.
 - A package can be verified after it has been separated from the application and its database.
 
 ## Hash interpretation
