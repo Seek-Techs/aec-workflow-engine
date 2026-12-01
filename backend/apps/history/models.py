@@ -677,3 +677,110 @@ class SubmissionVersionEvent(HistoricalEventMixin):
             raise ValidationError("SubmissionVersionEvent and SubmissionVersion must share one project.")
         if self.event_type in {self.EVENT_RETURNED, self.EVENT_WITHDRAWN} and not self.reason.strip():
             raise ValidationError("Returning or withdrawing a submission version requires a reason.")
+
+
+
+class VerificationAttempt(HistoricalEventMixin):
+    """One immutable verification attempt against a corrective action.
+
+    A failed attempt is never updated when a later attempt succeeds. Evidence basis
+    is a frozen list of evidence-link/asset identifiers and dispositions captured
+    for this attempt; it is not a live query of current links.
+    """
+    OUTCOME_VERIFIED = "verified"
+    OUTCOME_NOT_VERIFIED = "not_verified"
+    OUTCOME_PARTIALLY_VERIFIED = "partially_verified"
+    OUTCOME_INCONCLUSIVE = "inconclusive"
+    OUTCOME_CANCELLED = "cancelled"
+    OUTCOME_CHOICES = [
+        (OUTCOME_VERIFIED, "Verified"),
+        (OUTCOME_NOT_VERIFIED, "Not verified"),
+        (OUTCOME_PARTIALLY_VERIFIED, "Partially verified"),
+        (OUTCOME_INCONCLUSIVE, "Inconclusive"),
+        (OUTCOME_CANCELLED, "Cancelled"),
+    ]
+
+    action = models.ForeignKey(
+        CorrectiveAction, on_delete=models.PROTECT, related_name="verification_attempts"
+    )
+    action_revision = models.ForeignKey(
+        CorrectiveActionRevision, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="verification_attempts",
+    )
+    attempt_number = models.PositiveIntegerField()
+    outcome = models.CharField(max_length=24, choices=OUTCOME_CHOICES)
+    findings = models.TextField(blank=True)
+    evidence_basis = models.JSONField(default=list, blank=True)
+
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = False
+        constraints = [
+            models.UniqueConstraint(
+                fields=["action", "attempt_number"],
+                name="hist_verify_attempt_number_uniq",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(attempt_number__gte=1),
+                name="hist_verify_attempt_number_positive",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["project_id", "occurred_at"], name="hist_verify_occur_idx"),
+            models.Index(fields=["action", "attempt_number"], name="hist_verify_action_num_idx"),
+        ]
+
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+        from apps.evidence.models import EvidenceLink, EvidenceAsset
+        is_new = self._state.adding
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if is_new:
+                from .verification import VerificationAttemptEvidence
+                for item in self.evidence_basis:
+                    link = EvidenceLink.objects.get(pk=item["evidence_link_id"])
+                    asset = EvidenceAsset.objects.get(pk=item["asset_id"])
+                    VerificationAttemptEvidence.objects.create(
+                        attempt=self, evidence_link=link, evidence_asset=asset,
+                        disposition=item["disposition"],
+                    )
+
+    def clean(self):
+        super().clean()
+        if self.action_id and self.project_id != self.action.project_id:
+            raise ValidationError("VerificationAttempt and CorrectiveAction must share one project.")
+        if self.action_revision_id:
+            if self.action_revision.project_id != self.project_id:
+                raise ValidationError("VerificationAttempt and action revision must share one project.")
+            if self.action_revision.action_id != self.action_id:
+                raise ValidationError("VerificationAttempt revision must belong to its corrective action.")
+        if self.outcome == self.OUTCOME_VERIFIED and not self.findings.strip():
+            raise ValidationError({"findings": "A verified attempt must record its verification findings."})
+        if self.outcome in {self.OUTCOME_NOT_VERIFIED, self.OUTCOME_PARTIALLY_VERIFIED,
+                            self.OUTCOME_INCONCLUSIVE, self.OUTCOME_CANCELLED} and not self.reason.strip():
+            raise ValidationError({"reason": "A reason is required for an unsuccessful, partial, inconclusive or cancelled attempt."})
+        if not isinstance(self.evidence_basis, list):
+            raise ValidationError({"evidence_basis": "Evidence basis must be a list of frozen evidence references."})
+        from apps.evidence.models import EvidenceLink, EvidenceAsset
+        seen_links = set()
+        for item in self.evidence_basis:
+            if not isinstance(item, dict) or not item.get("evidence_link_id") or not item.get("asset_id") or not item.get("disposition"):
+                raise ValidationError({
+                    "evidence_basis": "Each evidence basis item requires registered evidence_link_id, asset_id and disposition."
+                })
+            if item["evidence_link_id"] in seen_links:
+                raise ValidationError({"evidence_basis": "An EvidenceLink may appear only once in one verification attempt."})
+            seen_links.add(item["evidence_link_id"])
+            try:
+                link = EvidenceLink.objects.select_related("evidence_asset").get(pk=item["evidence_link_id"])
+                asset = EvidenceAsset.objects.get(pk=item["asset_id"])
+            except (EvidenceLink.DoesNotExist, EvidenceAsset.DoesNotExist, ValueError, TypeError):
+                raise ValidationError({"evidence_basis": "Every evidence reference must resolve to a registered EvidenceLink and EvidenceAsset."})
+            if link.evidence_asset_id != asset.pk:
+                raise ValidationError({"evidence_basis": "The referenced EvidenceAsset must be the asset registered on the EvidenceLink."})
+            if asset.project_id != self.project_id:
+                raise ValidationError({"evidence_basis": "VerificationAttempt and referenced evidence must share one project."})
+
+
+# Import the related model after VerificationAttempt is defined to avoid a circular import.
+from .verification import VerificationAttemptEvidence  # noqa: E402
