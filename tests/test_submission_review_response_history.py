@@ -13,6 +13,7 @@ from apps.history.models import (
     ReviewCommentRevision,
     ReviewCommentStatusEvent,
     SubmissionVersion,
+    SubmissionVersionEvent,
 )
 
 
@@ -328,3 +329,42 @@ class SubmissionReviewResponseHistoryTests(TestCase):
         self.assertIsNone(response.occurred_at)
         self.assertEqual(response.time_quality, "unknown")
         self.assertIsNotNone(response.recorded_at)
+
+
+    def test_contractor_submission_time_project_receipt_and_system_record_time_are_distinct(self):
+        contractor_submitted_at = self.now - timedelta(hours=5)
+        version = self.make_version(
+            "Imported Rev 02",
+            "Contractor submitted this version before it was entered into the project system.",
+            occurred_at=contractor_submitted_at,
+        )
+        received_at = self.now - timedelta(hours=2)
+        receipt = SubmissionVersionEvent(
+            submission_version=version,
+            event_type=SubmissionVersionEvent.EVENT_RECEIVED,
+            **self.attribution(occurred_at=received_at),
+        )
+        receipt.save()
+        self.assertEqual(version.occurred_at, contractor_submitted_at)
+        self.assertEqual(receipt.occurred_at, received_at)
+        self.assertGreater(receipt.recorded_at, receipt.occurred_at)
+        self.assertNotEqual(version.occurred_at, receipt.occurred_at)
+        receipt.reason = "Attempted mutation"
+        with self.assertRaises(ValidationError):
+            receipt.save()
+
+    def test_submission_version_event_rejects_cross_project_and_requires_reason_for_return(self):
+        wrong_project = SubmissionVersionEvent(
+            submission_version=self.version_1,
+            event_type=SubmissionVersionEvent.EVENT_RECEIVED,
+            **self.attribution(project_id=self.other_project_id),
+        )
+        with self.assertRaises(ValidationError):
+            wrong_project.save()
+        returned = SubmissionVersionEvent(
+            submission_version=self.version_1,
+            event_type=SubmissionVersionEvent.EVENT_RETURNED,
+            **self.attribution(),
+        )
+        with self.assertRaises(ValidationError):
+            returned.save()
