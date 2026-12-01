@@ -69,8 +69,12 @@ class HistoricalRevisionMixin(HistoricalAttributionMixin):
     def clean(self):
         super().clean()
         if self.supersedes_revision_id:
+            if self.supersedes_revision_id == self.revision_id:
+                raise ValidationError({"supersedes_revision_id": "A revision cannot supersede itself."})
             prior = type(self).objects.filter(pk=self.supersedes_revision_id).first()
-            if prior and prior.project_id != self.project_id:
+            if prior is None:
+                raise ValidationError({"supersedes_revision_id": "The referenced predecessor revision does not exist in this domain."})
+            if prior.project_id != self.project_id:
                 raise ValidationError({"supersedes_revision_id": "A revision cannot supersede a revision from another project."})
             if not self.correction_reason.strip():
                 raise ValidationError({"correction_reason": "A supersession/correction reason is required."})
@@ -133,7 +137,6 @@ class SourceDocument(models.Model):
 class DocumentVersion(HistoricalRevisionMixin):
     content = models.JSONField()
     source_document = models.ForeignKey(SourceDocument, on_delete=models.PROTECT, related_name="versions")
-    issued_at = models.DateTimeField(null=True, blank=True)
     file_asset_id = models.UUIDField(null=True, blank=True)
 
     class Meta(HistoricalRevisionMixin.Meta):
