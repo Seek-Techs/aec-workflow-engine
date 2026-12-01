@@ -8,7 +8,8 @@ from django.utils.timezone import is_naive, make_aware
 from django.views.decorators.http import require_GET, require_POST
 from .models import EvidenceAsset, EvidenceLink, EvidenceSupersession
 from .services import (EvidenceRegistrationError, register_evidence, verify_evidence_integrity,
-                       EvidenceLinkError, create_evidence_link, withdraw_evidence_link,\n                       EvidenceSupersessionError, replace_evidence_asset)
+                       EvidenceLinkError, create_evidence_link, withdraw_evidence_link,
+                       EvidenceSupersessionError, replace_evidence_asset)
 
 def _authenticated(view):
     @wraps(view)
