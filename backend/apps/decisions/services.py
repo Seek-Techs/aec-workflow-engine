@@ -91,8 +91,13 @@ def _capture_item(*, asset, link, disposition, reason):
     }
 
 
-def _canonical_hash(decision_snapshot, items):
-    payload = {"decision": decision_snapshot, "items": items}
+def _canonical_hash(decision_snapshot, items, captured_by_id, captured_at):
+    payload = {
+        "decision": decision_snapshot,
+        "items": items,
+        "captured_by_id": captured_by_id,
+        "captured_at": _iso(captured_at),
+    }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
@@ -106,7 +111,9 @@ def verify_snapshot_hash(snapshot):
         "disposition_reason": item.disposition_reason,
         "snapshot_data": item.snapshot_data,
     } for item in snapshot.items.all()]
-    actual = _canonical_hash(snapshot.decision_snapshot, items)
+    actual = _canonical_hash(
+        snapshot.decision_snapshot, items, snapshot.captured_by_id, snapshot.captured_at
+    )
     return {"status": "verified" if actual == snapshot.snapshot_hash else "mismatch",
             "matches": actual == snapshot.snapshot_hash, "expected_sha256": snapshot.snapshot_hash,
             "actual_sha256": actual}
@@ -119,6 +126,8 @@ def record_decision_with_basis(*, project_id, target_type, target_record_id,
     """Record a decision and its frozen evidence basis as one atomic operation."""
     if not isinstance(items, list) or not items:
         raise DecisionRecordingError("At least one evidence-basis item is required.")
+    if any(not isinstance(item, dict) for item in items):
+        raise DecisionRecordingError("Each evidence-basis item must be a JSON object.")
     try:
         project_uuid = UUID(str(project_id))
         target_record_uuid = UUID(str(target_record_id))
@@ -203,7 +212,7 @@ def record_decision_with_basis(*, project_id, target_type, target_record_id,
         "disposition_reason": row["reason"],
         "snapshot_data": row["snapshot_data"],
     } for row in captured_items]
-    digest = _canonical_hash(decision_snapshot, hash_items)
+    digest = _canonical_hash(decision_snapshot, hash_items, decided_by.pk, captured_at)
     snapshot = DecisionBasisSnapshot.objects.create(
         decision=decision, captured_by=decided_by, captured_at=captured_at,
         decision_snapshot=decision_snapshot, snapshot_hash=digest,
