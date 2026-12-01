@@ -212,7 +212,9 @@ A correction records that a prior fact was wrong or incomplete. It must:
 - identify corrected values or point to a corrected immutable revision;
 - preserve whether the correction changes historical understanding only or also changes a current domain state.
 
-A correction does not erase what the system previously knew. As-known-then before the correction was recorded must still return the original information. As-now-understood may incorporate the correction only according to the corrected fact's occurrence/effective time and the domain's correction semantics, while showing the later correction record time.
+A correction does not erase what the system previously knew. As-known-then before the correction was recorded must still return the original information.
+
+Do not overload the correction action's own time with the time of the fact being corrected. The correction record must preserve (a) when the correction/assertion was made, (b) when the correction was recorded by this system, and (c) the corrected occurrence/effective time or corrected value asserted about the target fact, with its source and confidence. The target fact/event remains identifiable and unchanged. As-known-then excludes the correction until its correction record time. As-now-understood may use the corrected fact time to reconstruct what is now understood to have happened by T, but the result must visibly retain the later correction/assertion and record times and identify that the interpretation is retrospective. Domain-specific rules must determine whether a correction changes the historical interpretation, rather than treating every correction as an ordinary new event at the date it was entered.
 
 ### 8.2 Supersession
 
