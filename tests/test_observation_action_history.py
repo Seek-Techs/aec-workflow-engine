@@ -86,7 +86,7 @@ class ObservationAndCorrectiveActionHistoryTests(TestCase):
         with self.assertRaises(ValidationError):
             self.observation.save()
 
-    def test_observation_revision_rejects_cross_project_parent_and_requirement_scope_is_checked_by_model(self):
+    def test_observation_revision_rejects_cross_project_parent(self):
         revision = ObservationRevision(
             observation=self.observation,
             revision_label="Bad",
@@ -115,7 +115,6 @@ class ObservationAndCorrectiveActionHistoryTests(TestCase):
     def test_observation_status_history_is_append_only_and_keeps_both_timestamps(self):
         opened = ObservationStatusEvent(
             observation=self.observation,
-            project_id=self.project_id,
             from_status="",
             to_status=ObservationStatusEvent.STATUS_OPEN,
             **self.attribution(),
@@ -123,7 +122,6 @@ class ObservationAndCorrectiveActionHistoryTests(TestCase):
         opened.save()
         closed = ObservationStatusEvent(
             observation=self.observation,
-            project_id=self.project_id,
             from_status=ObservationStatusEvent.STATUS_OPEN,
             to_status=ObservationStatusEvent.STATUS_CLOSED,
             reason="Corrective work inspected and accepted.",
@@ -139,17 +137,15 @@ class ObservationAndCorrectiveActionHistoryTests(TestCase):
     def test_observation_status_event_rejects_cross_project_and_invalid_transition(self):
         invalid_scope = ObservationStatusEvent(
             observation=self.observation,
-            project_id=uuid.uuid4(),
             from_status="",
             to_status=ObservationStatusEvent.STATUS_OPEN,
-            **self.attribution(),
+            **self.attribution(project_id=uuid.uuid4()),
         )
         with self.assertRaises(ValidationError):
             invalid_scope.save()
 
         invalid_transition = ObservationStatusEvent(
             observation=self.observation,
-            project_id=self.project_id,
             from_status=ObservationStatusEvent.STATUS_OPEN,
             to_status=ObservationStatusEvent.STATUS_OPEN,
             **self.attribution(),
@@ -188,7 +184,6 @@ class ObservationAndCorrectiveActionHistoryTests(TestCase):
         submitted = CorrectiveActionStatusEvent(
             action=action,
             action_revision=revision,
-            project_id=self.project_id,
             from_status=CorrectiveActionStatusEvent.STATUS_IN_PROGRESS,
             to_status=CorrectiveActionStatusEvent.STATUS_SUBMITTED,
             **self.attribution(),
@@ -197,7 +192,6 @@ class ObservationAndCorrectiveActionHistoryTests(TestCase):
         not_verified = CorrectiveActionStatusEvent(
             action=action,
             action_revision=revision,
-            project_id=self.project_id,
             from_status=CorrectiveActionStatusEvent.STATUS_SUBMITTED,
             to_status=CorrectiveActionStatusEvent.STATUS_NOT_VERIFIED,
             reason="The submitted work did not satisfy the inspection requirement.",
@@ -207,7 +201,6 @@ class ObservationAndCorrectiveActionHistoryTests(TestCase):
         verified = CorrectiveActionStatusEvent(
             action=action,
             action_revision=revision,
-            project_id=self.project_id,
             from_status=CorrectiveActionStatusEvent.STATUS_NOT_VERIFIED,
             to_status=CorrectiveActionStatusEvent.STATUS_VERIFIED,
             **self.attribution(occurred_at=self.now + timedelta(days=4)),
@@ -232,7 +225,6 @@ class ObservationAndCorrectiveActionHistoryTests(TestCase):
         invalid = CorrectiveActionStatusEvent(
             action=action,
             action_revision=other_revision,
-            project_id=self.project_id,
             from_status="",
             to_status=CorrectiveActionStatusEvent.STATUS_PROPOSED,
             **self.attribution(),
