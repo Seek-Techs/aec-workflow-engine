@@ -46,10 +46,17 @@ Detailed behaviour and limitations: docs/implementation/M1-EVIDENCE-LINK.md.
 
 Source commit 0c5aa59eb4ea555c4852ddfa5794b0e930ff20d7 was tested through verification PR #1. GitHub Actions run [46620097185](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46620097185) completed successfully: PostgreSQL migrations, Django checks, application/database health smoke test and 19/19 automated tests passed. The verification record is docs/validation/M1-EVIDENCE-LINK-CI-VERIFICATION.md.
 
+## Milestone 1 — EvidenceAsset replacement and supersession
+
+Build AEC-WE-M1-0.4.0 implements a separate immutable EvidenceSupersession event linking an original asset to a distinct replacement asset. It records the actor, reason, occurred-at and recorded-at. The original file and hash remain retrievable. A linear replacement chain (A → B → C) is supported; cross-project supersession and a second replacement branch from the same original are refused. Asset lifecycle status is derived from the event rather than written back to the immutable EvidenceAsset.
+
+The authenticated replacement endpoint is POST /api/evidence/{evidence_asset_id}/replace/. Historical state is queried through GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view=as_known_then|as_now_understood. The query distinguishes event time from record time for supersession history.
+
+GitHub Actions run [46640950371](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46640950371) passed: Django checks, migration consistency, PostgreSQL migrations, HTTP/database health check and 27/27 tests. Detailed evidence: docs/validation/M1-EVIDENCE-SUPERSESSION-CI-VERIFICATION.md. Implementation details: docs/implementation/M1-EVIDENCE-SUPERSESSION.md. The implementation was merged through PR #2, merge commit c3d1bfb00084b4989998b9bf80e2f8d6ac39da4c.
+
 ## Known limitations
 
 - Target record/revision UUIDs are stored, but target existence and cross-project scope cannot yet be validated because the target domain models and ProjectMembership are not implemented.
-- Evidence asset replacement/supersession is not implemented.
 - Decision-basis snapshots, historical reconstruction and export are not implemented.
 - ProjectMembership and organisation-level access control are not implemented. As an interim safeguard, only the uploader or staff/superuser can access an asset and its links.
 - ORM-level immutability is not a database-level tamper-proof guarantee; direct SQL or database administration can bypass model methods.
