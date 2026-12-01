@@ -35,7 +35,9 @@ Health endpoint: http://127.0.0.1:8000/health/
 - GET /api/evidence/{evidence_asset_id}/download/ — download only if stored bytes still match the registered hash.
 - GET /api/evidence/{evidence_asset_id}/links/ — list active and withdrawn relationships.
 - POST /api/evidence/{evidence_asset_id}/links/create/ — create a relationship to an exact target revision.
-- POST /api/evidence-links/{evidence_link_id}/withdraw/ — withdraw a relationship with actor, time and reason.\n- POST /api/evidence/{evidence_asset_id}/replace/ — upload a new asset and record its supersession of the original.\n- GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view={as_known_then|as_now_understood} — retrieve supersession state at a selected time.
+- POST /api/evidence-links/{evidence_link_id}/withdraw/ — withdraw a relationship with actor, time and reason.
+- POST /api/evidence/{evidence_asset_id}/replace/ — upload a new asset and record its supersession of the original.
+- GET /api/evidence/{evidence_asset_id}/history/?at={ISO-8601}&view={as_known_then|as_now_understood} — retrieve supersession state at a selected time.
 
 See docs/implementation/M1-EVIDENCE-LINK.md and docs/implementation/M1-EVIDENCE-SUPERSESSION.md for request fields, lifecycle semantics and limitations.
 
