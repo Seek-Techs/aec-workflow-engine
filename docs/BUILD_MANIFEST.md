@@ -44,3 +44,20 @@ HIS-01 and HIS-02 remain NOT PASSED. The current planning branch contains a prop
 
 
 C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The initial run 46723204771 failed four test constructors due to duplicate project_id keyword arguments; the corrected head passed run 46723409827. No HIS-01/HIS-02 acceptance or readiness change.
+
+
+## C.5 design and planning baselines
+
+- C.5 design package: PR [#11](https://github.com/Seek-Techs/aec-workflow-engine/pull/11), merged to main; merge commit `450b0095dac649d163dba03c0dc855b3ebfea0e2`.
+- C.5 implementation plan and five supporting specifications: PR [#12](https://github.com/Seek-Techs/aec-workflow-engine/pull/12), merged to main; merge commit `259ed8202bef0e7783b6d4f6f461e9177dc787cf`.
+- Project Owner separately authorised C.5 implementation on 2 December 2026, starting with C5-IMPL-01.
+
+## C5-IMPL-01 — Identity Foundation candidate
+
+- PR [#13](https://github.com/Seek-Techs/aec-workflow-engine/pull/13), branch `implementation/c5-impl-01-identity-foundation`.
+- Candidate source currently includes stable IndividualIdentity, project-scoped IndividualAccountBinding, IdentityPolicyReference, AD-4 status events, controlled lifecycle services, migration `history.0007_identity_foundation`, focused tests and an implementation record.
+- Current PR head: `0f6ea193cc7f31ebe554c997fc1152d16e9a5885` at the time of this manifest update; confirm the live PR head before citing this as the final candidate SHA.
+- CI check-runs were not returned for the candidate head at this time. No tests, migrations or CI runs are claimed as passed.
+- C5-IMPL-01 remains under review and is not accepted or merged.
+- Known limitations: policy source authenticity/registration authority not verified; overlapping interval enforcement is application/model-level only; ORM immutability is not database tamper-proofing.
+- Governance unchanged: WP-02 frozen; HIS-01/HIS-02 NOT PASSED; P5-T01 BLOCKED; acceptance criteria unchanged; MVP readiness unestablished.
