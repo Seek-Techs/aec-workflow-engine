@@ -1,10 +1,10 @@
-# HIS-01.C.5 — Design Acceptance Matrix
+# HIS-01.C.5 — Design Acceptance Matrix v0.2
 
 **Work package:** HIS-01.C.5 — ProjectMembership and ApprovalAuthority History  
 **Repository:** Seek-Techs/aec-workflow-engine  
-**Design baseline:** C.5 proposal; v0.2 refinement; v0.3 Design Resolution Register; owner-approved AD-3  
+**Design baseline:** C.5 proposal; v0.2 refinement; v0.3 Design Resolution Register; owner-approved AD-3 and AD-4  
 **Date:** 2 December 2026  
-**Status:** Completed for owner review — design assessment only  
+**Status:** Revised following owner approval of controlled identity-binding lifecycle — final design-gate assessment  
 **Implementation status:** NOT AUTHORISED  
 **Scope:** Determine whether the C.5 authority model is sufficiently complete and deterministic to support implementation and the HIS-01 historical-reconstruction oracle. This matrix does not approve implementation, alter WP-02, or change any acceptance status.
 
@@ -37,7 +37,7 @@ This matrix maps each material C.5 design obligation to:
 | ID | Design area | Agreed design rule / expected system behaviour | Governing source | Required records and preserved relationships | Historical reconstruction expectation | Acceptance test(s) | Unresolved dependency | Status |
 |---|---|---|---|---|---|---|---|---|
 | C5-M01 | Stable individual identity | A person has a stable `IndividualIdentity` independent of login accounts, project membership and authority. Historical acts remain attributable to that individual after account deactivation or membership end. | C.5 v0.2 §§3, 3.1; v0.3 §§3–4; AD-3 §§2, 4 | `IndividualIdentity`; immutable identity key; historically relevant display/identity snapshot; actor references from membership, grant and exercise events. | Both views identify the same preserved individual where reliable evidence exists. Missing or conflicting attribution returns unknown/incomplete; never infer from current username or display name. | C5-AT-16, 17, 18 | Identity proofing and minimum identity attributes must be supplied by an identity policy. | DESIGN-RESOLVED for domain identity; policy is SOURCE-DEPENDENT. |
-| C5-M02 | Account-to-individual binding | `IndividualAccountBinding` is a separate, time-aware relationship between an authenticated account and an individual. It grants no membership, application permission or approval authority. Account reassignment must not transfer earlier acts. | C.5 v0.2 §§3, 3.1, 9; v0.3 §§3, 12–13; AD-3 §§2, 4–5 | Binding identity; account/provider identifier; individual identity; effective interval; occurrence and record times; source/evidence references; establishing actor; correction, revocation or supersession history; account used on each act. | As Known Then uses only bindings recorded by T. As Now Understood may include a reliable earlier-occurring binding recorded later and must show the later record time. Reassigned accounts do not rewrite past attribution. | C5-AT-16, 17, 18 | **OPEN:** evidence sufficiency standard, authorised binding administrators, and the policy/instrument that grants them this function are not defined. | OPEN DESIGN DEPENDENCY for positive binding administration; safe unknown behaviour is defined. |
+| C5-M02 | Account-to-individual binding | `IndividualAccountBinding` is a separate, time-aware relationship between an authenticated account and an individual. It grants no membership, application permission or approval authority. Account reassignment must not transfer earlier acts. | C.5 v0.2 §§3, 3.1, 9; v0.3 §§3, 12–13; AD-3 §§2, 4; owner-approved AD-4 §§1–8–5 | Binding identity; immutable account/provider identifier; individual identity; effective interval; occurrence and record times; establishing actor; supporting evidence references/provenance; Pending/Verified/Disputed/Revoked status events; transition actor, reason and policy basis; verification/dispute disposition; correction, revocation or replacement history; account used on each act. | As Known Then uses only binding/status events recorded by T. As Now Understood may include reliable earlier-occurring binding/status events recorded later and must show the later record time. Pending or Disputed bindings cannot support positive attribution; Revoked bindings do not erase past history. Reassigned accounts do not rewrite past attribution. | C5-AT-16, 17, 18 | AD-4 defines the controlled Pending/Verified/Disputed/Revoked lifecycle and safe behaviour. Project identity policy must still specify acceptable evidence and authorised verifiers before any binding can be promoted to Verified. | DESIGN-RESOLVED for MVP lifecycle and safe behaviour; project identity policy is SOURCE-DEPENDENT for positive verification. |
 | C5-M03 | Project membership identity and history | `ProjectMembership` represents an individual's dated participation in a project and, where applicable, an organisation context. It is not a login permission or approval grant. Membership changes are events, not overwrites. | C.5 v0.2 §§4.1–4.4; v0.3 §§4, 12; MVP_V3_ENTITY_REVIEW §4; LOGICAL_ARCHITECTURE §9 | Stable membership identity; project; individual; optional organisation; membership events; role/organisation snapshots; actor; source; occurrence, record and effective times; correction/supersession links. | Reconstruct membership and role context at T separately in both views. A later-recorded event is excluded from As Known Then and included in As Now Understood only where occurrence is reliable. | C5-AT-06, 07, 16, 18; GOV-05 | Whether membership is a prerequisite for a particular grant is project-specific and must be explicit. | DESIGN-RESOLVED; prerequisite is SOURCE-DEPENDENT. |
 | C5-M04 | Role occupancy | A role-based grant can be exercised only where the actual individual’s matching project/organisation role occupancy at the relevant time is evidenced. Current job title, username or role label alone is insufficient. Role occupancy does not itself create authority. | C.5 v0.2 §§4.2–4.4, 5.2; v0.3 §§5, 14; LOGICAL_ARCHITECTURE §9 | Membership/role assignment events with organisation context, effective interval, source and actor; exact role basis referenced by the grant; role-occupancy determination captured at exercise. | Both views reconstruct the role occupant from facts available/occurring under the relevant time semantics. Missing historical role evidence yields unknown/unverified, not a match based on current role. | C5-AT-01, 02, 03, 04, 05, 16, 18 | Any source-required named designation and the authoritative role/organisation source must be identified for each project. | DESIGN-RESOLVED; designation is SOURCE-DEPENDENT. |
 | C5-M05 | Approval authority grant identity and immutable content | `ApprovalAuthority` represents one issued grant/instrument. Holder basis, permitted actions, scope, limits, delegation permissions, validity and source are preserved. A material change creates a new grant or explicit correction/supersession history; no silent edit. | C.5 v0.2 §§5.1–5.3; v0.3 §§6, 8; MVP_V3_ACCEPTANCE_CRITERIA §K GOV-01, GOV-05 | Grant identity; project; holder basis; individual/role reference; action/matter; typed scope; limits; validity; delegation permissions; issuer identity/account; source instrument/version/location; issue/occurrence and record times; lifecycle events; correction/supersession relationships. | Reconstruct exact grant content and lifecycle as at T without relying on mutable current grant fields. A later change does not mutate a decision snapshot. | C5-AT-01–05, 08–13, 18; GOV-01, GOV-05 | Actual grant content and authority source must be supplied by the project; product design cannot invent the grant. | DESIGN-RESOLVED; grant configuration is SOURCE-DEPENDENT. |
@@ -94,7 +94,7 @@ These are not permissions for the software to invent rules. Each must remain vis
 
 | ID | Dependency | Required authoritative input | Safe behaviour while absent | Does it block the core domain model? | Does it block a positive project-specific authority result? |
 |---|---|---|---|---|---|
-| C5-UD-01 | Identity-binding evidence standard and authorised administrators | Approved identity policy defining acceptable evidence, who may establish/change bindings, and how reassignment/disputes are handled. | Preserve proposed binding and provenance as unverified; do not attribute the act conclusively. | No, if binding status can remain pending/unverified. | Yes. |
+| C5-UD-01 | Project identity evidence and verifier policy | Project identity policy defining acceptable evidence, authorised verifiers/administrators, dispute handling and reassignment controls. | Binding remains Pending; no positive attribution or authority verification based on it. | No. | Yes, wherever identity is material. |
 | C5-UD-02 | Project membership prerequisite | Contract, appointment, project governance rule or explicit configuration stating when membership is a condition. | Membership remains separately reconstructible; prerequisite = unknown, not not_required. | No. | Yes, where membership is material. |
 | C5-UD-03 | Named designation for role grant | Grant instrument or approval rule stating whether the role holder must also be individually designated. | Require evidenced role occupancy; if source condition cannot be determined, do not positively verify. | No. | Yes, where the condition may apply. |
 | C5-UD-04 | Ambiguous validity wording | Source-defined interpretation or authorised, attributable interpretation of the particular instrument. | Boundary unresolved; no positive verification at disputed boundary. | No. | Yes, at the disputed boundary. |
@@ -133,28 +133,50 @@ The following rules are sufficiently defined for an implementation design and de
 - permission and authority are independently evaluated;
 - AD-3 fixes the MVP to one decision-maker and defers multi-party approval.
 
-### 6.2 Remaining gate issue
+### 6.2 Remaining source-dependent inputs
 
-C5-UD-01 is the remaining product-level operating-policy gap. The domain model can represent account bindings and their evidence, but a positive identity attribution is not deterministic until the product's identity-binding evidence standard and authorised administrator policy are established.
+AD-4 resolves the product-level design question: the MVP records identity bindings with Pending, Verified, Disputed and Revoked states; status transitions are separately attributable and time-aware; and an unverified or disputed binding cannot support positive identity attribution or authority verification. This is now an accepted product design rule, not an open product-model dependency.
 
-This is not a reason to infer identity from a login account. It is a reason to preserve an explicit pending/unverified state and to keep the authority result non-positive until the policy and evidence checks pass.
+C5-UD-01 remains a project-configuration dependency: each deployment/project must supply an identity policy that identifies acceptable evidence and the actors authorised to verify, dispute, resolve or revoke bindings. Until that policy is configured and its checks are met, a binding remains Pending and no positive attribution may be asserted. The product must not infer that platform administration or account possession confers identity-verification authority.
 
-The project-specific dependencies are not product-model design defects. They are inputs to a project configuration and must be provided by the relevant authoritative instruments before a positive project-specific authority result can be asserted.
+The other dependencies (membership prerequisites, named designation, ambiguous validity, grant precedence, parent/child delegation effects, approval rules and segregation) are likewise supplied by authoritative project instruments. They do not require the product to invent universal rules. Where a missing rule is material, the result remains unknown, incomplete, ambiguous or unsupported.
 
 ### 6.3 Gate conclusion
 
-**C.5 is substantially design-complete but is not yet declared fully implementation-ready.**
+**C.5 is design-complete for the agreed MVP domain scope and sufficiently deterministic to proceed to a separately authorised implementation work package.**
 
-The authority model and historical reconstruction semantics are sufficiently deterministic to support:
-- finalisation of the design-level data contract;
-- preparation of a deterministic synthetic oracle, with explicit illustrative identity policy and authority instruments; and
-- implementation planning that preserves unknown/incomplete states.
+The design baseline now fixes:
+- stable individual identity and distinct account binding;
+- controlled identity-binding states and append-only status history;
+- membership and role occupancy distinct from permission and authority;
+- immutable authority grants, typed scope and dated lifecycle;
+- explicit source-dependent handling of conflicting grants and delegation effects;
+- single-step approval under AD-3;
+- frozen AuthorityExercise context within the decision snapshot;
+- both historical reconstruction views and explicit unknown/incomplete outcomes.
 
-However, the C.5 implementation gate remains **ON HOLD** until the Project Owner resolves C5-UD-01 or explicitly approves a controlled pending/unverified identity-binding operating model, including who may establish a binding and what evidence must be recorded. The matrix must then be reviewed and accepted as the final C.5 design baseline before a separate implementation authorisation.
+This is a design-gate conclusion only. It does not authorise implementation. A separate explicit Project Owner authorisation is still required before application models, migrations, APIs, tests or CI work begins. The implementation plan must include project-configurable identity policy and must default bindings to Pending when no policy/evidence basis is available.
 
 No project-specific authority grant or approval matrix is assumed. No real project may receive a positive authority result from synthetic fixtures.
 
 ---
+
+
+
+## 6.4 AD-4 identity-binding acceptance tests
+
+The following tests supplement C5-AT-01–20. They are design acceptance expectations and have not been executed in application code or CI.
+
+| Test | Setup | Expected result |
+|---|---|---|
+| C5-AT-21 | An account authenticates successfully but has no binding to an IndividualIdentity | Authentication is recorded as account use only; no individual attribution is inferred. |
+| C5-AT-22 | A binding is Pending because no applicable identity policy or sufficient evidence is available | Binding remains Pending; individual attribution and dependent authority verification remain unknown/unverified. |
+| C5-AT-23 | A binding is promoted to Verified | Promotion is refused unless an applicable identity policy, authorised verifier, sufficient evidence references and attributable verification decision are present. |
+| C5-AT-24 | A binding is Disputed | Positive attribution and dependent authority verification are blocked while the dispute remains unresolved. |
+| C5-AT-25 | A Verified binding is later Disputed or Revoked | New reliance is blocked as applicable; prior binding/status history and frozen decision snapshots remain unchanged. |
+| C5-AT-26 | A binding status changes | A separate event preserves prior/new status, actor, reason, evidence, policy basis, occurred_at, recorded_at and effective time where applicable. |
+| C5-AT-27 | A binding/status event occurred before T but was recorded after T | Excluded from As Known Then; included in As Now Understood only where occurrence is reliable, with later recorded_at displayed. |
+| C5-AT-28 | An account is later bound to a different individual | Earlier acts remain attributed only where the earlier binding is independently supported; no transfer to the later account holder. |
 
 ## 7. Governance and status
 
