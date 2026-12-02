@@ -20,7 +20,7 @@ No existing identity or authority data is backfilled.
 
 `create_pending_account_binding` creates the binding and its initial Pending event in one transaction.
 
-`record_binding_status_transition` locks the binding row and appends a validated transition. It refuses invalid transitions, cross-project policy references, missing reasons, unsupported time combinations and positive verification without a policy-designated account/identity pair and the policy's declared evidence types.
+`record_binding_status_transition` locks the binding row and appends a validated transition. It refuses invalid transitions, cross-project policy references, missing reasons, unsupported time combinations and positive verification without a policy-designated account/identity pair and the policy's declared evidence types. Each evidence reference must preserve its type, reference and provenance. Policy validity boundaries fail closed when their source precision, timezone and inclusive/exclusive interpretation are not represented.
 
 A Disputed binding remains non-positive until a separate, attributable transition resolves it. Revoked is terminal for that binding. A replacement/reassignment is represented by a separate binding record.
 
@@ -30,8 +30,8 @@ A Disputed binding remains non-positive until a separate, attributable transitio
 - Mutable usernames/display names are not used as account subject identifiers.
 - The policy's verifier account/identity pair is an explicit project-configured assertion; this implementation does not authenticate the underlying policy source or the authority of the person registering it.
 - No identity provider federation, project membership, role occupancy, approval authority, delegation, decision integration or public API is included.
-- Overlapping effective binding intervals are rejected by model validation. No PostgreSQL exclusion constraint or race-proof overlap guarantee is claimed in this stage.
-- Application-level immutability guards are not a database-tamper-proof guarantee.
+- Overlapping or merely touching effective binding intervals are rejected conservatively by model validation because boundary inclusivity is not yet represented. No PostgreSQL exclusion constraint or race-proof overlap guarantee is claimed in this stage.
+- Application-level immutability guards are not a database-tamper-proof guarantee. The binding exposes its latest recorded status; it does not claim that this is an effective-at-time historical projection.
 
 ## 4. Migration and tests
 
