@@ -274,6 +274,16 @@ class IdentityBindingStatusEvent(models.Model):
                 raise ValidationError("Verified binding requires an explicit project identity policy.")
             if not self.evidence_references:
                 raise ValidationError("Verified binding requires supporting evidence references.")
+            if any(
+                not isinstance(item, dict)
+                or not item.get("type")
+                or not item.get("reference")
+                or not item.get("provenance")
+                for item in self.evidence_references
+            ):
+                raise ValidationError(
+                    "Each verification evidence reference must preserve type, reference and provenance."
+                )
             if self.actor_identity_id is None:
                 raise ValidationError("Verified binding requires an attributable verifier identity.")
             content = self.identity_policy.policy_content
@@ -305,7 +315,10 @@ class IdentityBindingStatusEvent(models.Model):
             required_types = set(raw_required_types)
             supplied_types = {
                 item.get("type") for item in self.evidence_references
-                if isinstance(item, dict) and item.get("type") and item.get("reference")
+                if isinstance(item, dict)
+                and item.get("type")
+                and item.get("reference")
+                and item.get("provenance")
             }
             if not required_types or not required_types.issubset(supplied_types):
                 raise ValidationError("Evidence references do not satisfy the referenced policy's declared evidence types.")
