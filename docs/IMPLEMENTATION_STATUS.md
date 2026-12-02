@@ -127,3 +127,26 @@ Governance remains unchanged: WP-02 frozen; HIS-01 and HIS-02 NOT PASSED; P5-T01
 
 
 CI verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The initial C.2 run [46723204771](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/46723204771) exposed four test-construction TypeErrors from duplicate project_id keyword arguments; the corrected PR head was then verified successfully by run 46723409827. No HIS-01/HIS-02 acceptance or readiness change.
+
+
+## HIS-01.C.5 — implementation authorised; C5-IMPL-01 candidate
+
+The C.5 design baseline was merged through PR [#11](https://github.com/Seek-Techs/aec-workflow-engine/pull/11), merge commit `450b0095dac649d163dba03c0dc855b3ebfea0e2`. The owner-approved implementation plan and five supporting specifications were merged through PR [#12](https://github.com/Seek-Techs/aec-workflow-engine/pull/12), merge commit `259ed8202bef0e7783b6d4f6f461e9177dc787cf`.
+
+The Project Owner separately authorised implementation on 2 December 2026, beginning with C5-IMPL-01 — Identity Foundation.
+
+Candidate PR [#13](https://github.com/Seek-Techs/aec-workflow-engine/pull/13), branch `implementation/c5-impl-01-identity-foundation`, introduces:
+
+- `IndividualIdentity` — stable immutable person identity.
+- `IndividualAccountBinding` — project-scoped immutable account-subject binding with provider and time context.
+- `IdentityPolicyReference` — immutable project-specific identity policy revision.
+- `IdentityBindingStatusEvent` — append-only Pending, Verified, Disputed and Revoked lifecycle events.
+- Atomic Pending-binding creation and controlled status-transition services.
+- Migration `history.0007_identity_foundation`.
+- Focused identity foundation tests and an implementation record at `docs/implementation/C5-IMPL-01-IDENTITY-FOUNDATION-IMPLEMENTATION.md`.
+
+The candidate is not yet CI-verified or owner-accepted. GitHub Actions check-runs were not available for the candidate head at the time this status was updated; no tests are claimed as passed. The exact PR head must receive PostgreSQL migration, Django check, migration consistency, health smoke-test and full pytest evidence before merge/acceptance.
+
+Known stage limitations are documented in the PR: project identity policy source authenticity/registration authority is not authenticated by this stage; overlapping binding intervals are currently checked at application/model level rather than with a database exclusion constraint; ORM immutability is not database tamper-proofing. No membership, role, grant, delegation, decision integration or public API is included.
+
+C.5 implementation is authorised and underway, but C5-IMPL-01 verification/acceptance remains pending. WP-02 remains frozen; HIS-01/HIS-02 remain NOT PASSED; P5-T01 remains BLOCKED; acceptance criteria are unchanged and MVP readiness remains unestablished.
