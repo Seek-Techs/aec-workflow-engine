@@ -73,6 +73,14 @@ class IdentityPolicyReference(models.Model):
             raise ValidationError({"source_reference": "An authoritative policy source reference is required."})
         if not isinstance(self.policy_content, dict):
             raise ValidationError({"policy_content": "Policy content must be a structured object."})
+        if "authorised_verifiers" in self.policy_content and not isinstance(
+            self.policy_content["authorised_verifiers"], list
+        ):
+            raise ValidationError({"policy_content": "authorised_verifiers must be a list."})
+        if "required_evidence_types" in self.policy_content and not isinstance(
+            self.policy_content["required_evidence_types"], list
+        ):
+            raise ValidationError({"policy_content": "required_evidence_types must be a list."})
         if self.effective_from and self.effective_until and self.effective_until <= self.effective_from:
             raise ValidationError({"effective_until": "Policy end must be later than its start."})
 
@@ -161,7 +169,8 @@ class IndividualAccountBinding(models.Model):
                     )
 
     @property
-    def current_status(self):
+    def latest_recorded_status(self):
+        """Most recently recorded lifecycle outcome, not an effective-at-time projection."""
         event = self.status_events.order_by("-recorded_at", "-event_id").first()
         return event.to_status if event else None
 
@@ -269,6 +278,8 @@ class IdentityBindingStatusEvent(models.Model):
                 raise ValidationError("Verified binding requires an attributable verifier identity.")
             content = self.identity_policy.policy_content
             authorised = content.get("authorised_verifiers", [])
+            if not isinstance(authorised, list):
+                raise ValidationError("The identity policy has an invalid authorised_verifiers structure.")
             authorised_pair = any(
                 isinstance(item, dict)
                 and str(item.get("individual_id")) == str(self.actor_identity_id)
@@ -288,7 +299,10 @@ class IdentityBindingStatusEvent(models.Model):
                 policy_time is None or policy_time >= self.identity_policy.effective_until
             ):
                 raise ValidationError("The identity policy had expired at the verification time.")
-            required_types = set(content.get("required_evidence_types", []))
+            raw_required_types = content.get("required_evidence_types", [])
+            if not isinstance(raw_required_types, list):
+                raise ValidationError("The identity policy has an invalid required_evidence_types structure.")
+            required_types = set(raw_required_types)
             supplied_types = {
                 item.get("type") for item in self.evidence_references
                 if isinstance(item, dict) and item.get("type") and item.get("reference")
