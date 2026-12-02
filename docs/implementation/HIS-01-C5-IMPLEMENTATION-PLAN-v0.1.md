@@ -517,7 +517,7 @@ The following supporting documents may be prepared after this controlling plan i
 | Event and Validation Specification | `docs/implementation/HIS-01-C5-EVENT-AND-VALIDATION-SPECIFICATION-v0.1.md` | Event schemas, timestamp rules, state transitions, authority checks and structured outcomes. |
 | API and Service Specification | `docs/implementation/HIS-01-C5-API-SERVICE-SPECIFICATION-v0.1.md` | Service contracts, candidate endpoints, request/response/error semantics and permission boundaries. |
 | Migration and Test Plan | `docs/implementation/HIS-01-C5-MIGRATION-AND-TEST-PLAN-v0.1.md` | Staged migrations, legacy handling, test environments, transaction/concurrency tests and CI requirements. |
-| Test Traceability Matrix | `docs/validation/HIS-01-C5-TEST-TRACEABILITY-MATRIX-v0.1.md` | Exact C5-AT-01–28 oracle text, implementation mapping, fixtures, execution evidence and CI references. |
+| Test Traceability Matrix | `docs/validation/HIS-01-C5-TEST-TRACEABILITY-MATRIX-v0.1.md` | C5-AT-01–28 implementation mapping, fixture requirements, product-criterion links, execution evidence and CI references; the accepted matrix remains the authoritative oracle text. |
 
 The supporting specifications are implementation-planning artefacts. They do not authorise code changes.
 
@@ -525,20 +525,22 @@ The supporting specifications are implementation-planning artefacts. They do not
 
 This plan is ready for owner approval when technical review confirms:
 
-- [ ] The scope and exclusions match AD-3 and AD-4.
-- [ ] Existing implementation baseline and extension points are correctly identified.
-- [ ] Required domain records and relationships are covered without conceptual expansion.
-- [ ] Historical event and timestamp semantics match HIS-01.B.
-- [ ] Authority verification is a defined service responsibility.
-- [ ] Unknown, incomplete, ambiguous and unsupported outcomes are preserved.
-- [ ] Decision and authority context are recorded atomically.
-- [ ] Existing decision snapshots and legacy records are protected.
-- [ ] Migration stages and safeguards are implementable.
-- [ ] API/service boundaries preserve project scope and permission/authority separation.
-- [ ] C5-AT-01–28 are retained as the acceptance contract.
-- [ ] Reconstruction and export requirements support both historical views.
-- [ ] Project-specific dependencies remain source-dependent.
-- [ ] No multi-party approval or implicit authority precedence has been introduced.
+- [x] The scope and exclusions match AD-3 and AD-4.
+- [x] Existing implementation baseline and extension points are correctly identified.
+- [x] Required domain records and relationships are covered without conceptual expansion.
+- [x] Historical event and timestamp semantics match HIS-01.B.
+- [x] Authority verification is a defined service responsibility.
+- [x] Unknown, incomplete, ambiguous and unsupported outcomes are preserved.
+- [x] Decision and authority context are recorded atomically.
+- [x] Existing decision snapshots and legacy records are protected.
+- [x] Migration stages and safeguards are implementable.
+- [x] API/service boundaries preserve project scope and permission/authority separation.
+- [x] C5-AT-01–28 are retained as the acceptance contract.
+- [x] Reconstruction and export requirements support both historical views.
+- [x] Project-specific dependencies remain source-dependent.
+- [x] No multi-party approval or implicit authority precedence has been introduced.
+
+**Review disposition:** The Project Owner approved this controlling plan on 2 December 2026. The supporting specifications listed in §17 have been prepared and checked for consistency with this plan. This checklist records planning review only; it is not implementation verification.
 
 ## 19. Governance position
 
@@ -552,6 +554,7 @@ Unchanged:
 - MVP readiness remains unestablished.
 - C.5 design is complete for the agreed MVP scope.
 - C.5 implementation planning is authorised.
-- C.5 implementation remains separately unauthorised pending approval of the implementation plan and a distinct implementation authorisation.
+- C.5 implementation plan v0.1 is owner-approved.
+- C.5 implementation remains separately unauthorised pending a distinct implementation authorisation.
 
 **Plan conclusion:** This plan establishes the proposed controlled route from the accepted C.5 design to an implementable, testable authority-history capability. It is not evidence that the capability has been implemented, verified or accepted.
