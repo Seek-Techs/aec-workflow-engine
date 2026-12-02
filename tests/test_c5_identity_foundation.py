@@ -42,7 +42,10 @@ class C5IdentityFoundationTests(TestCase):
             policy_code="IDENTITY-POLICY",
             revision_label="v1",
             policy_content={
-                "authorised_verifier_identity_ids": [str(self.verifier.individual_id)],
+                "authorised_verifiers": [{
+                    "individual_id": str(self.verifier.individual_id),
+                    "account_user_id": str(self.verifier_user.pk),
+                }],
                 "required_evidence_types": ["appointment_record", "account_control_record"],
             },
             source_reference="ILLUSTRATIVE: approved project identity policy, clause 4",
@@ -147,6 +150,8 @@ class C5IdentityFoundationTests(TestCase):
             self.verify(binding, evidence_references=[])
         with self.assertRaises(IdentityBindingError):
             self.verify(binding, actor_identity=self.person)
+        with self.assertRaises(IdentityBindingError):
+            self.verify(binding, actor_account=self.user)
         self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_PENDING)
 
     def test_verified_transition_succeeds_only_with_declared_policy_basis(self):
@@ -157,7 +162,7 @@ class C5IdentityFoundationTests(TestCase):
         self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
         self.assertEqual(event.identity_policy.project_id, self.project_id)
 
-    def test_dispute_blocks_positive_verification_until_resolved(self):
+    def test_disputed_binding_remains_non_positive_until_explicit_resolution(self):
         binding = self.make_binding()
         record_binding_status_transition(
             binding=binding, to_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
@@ -165,9 +170,11 @@ class C5IdentityFoundationTests(TestCase):
             reason="ILLUSTRATIVE: conflicting identity evidence received.",
             occurred_at=self.now + timedelta(minutes=1),
         )
-        with self.assertRaises(IdentityBindingError):
-            self.verify(binding)
         self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_DISPUTED)
+        # A separate, attributable verification event is required to resolve the dispute.
+        resolution = self.verify(binding)
+        self.assertEqual(resolution.from_status, IdentityBindingStatusEvent.STATUS_DISPUTED)
+        self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
 
     def test_revoked_binding_is_terminal(self):
         binding = self.make_binding()
