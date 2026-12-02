@@ -268,9 +268,26 @@ class IdentityBindingStatusEvent(models.Model):
             if self.actor_identity_id is None:
                 raise ValidationError("Verified binding requires an attributable verifier identity.")
             content = self.identity_policy.policy_content
-            authorised = content.get("authorised_verifier_identity_ids", [])
-            if str(self.actor_identity_id) not in {str(value) for value in authorised}:
-                raise ValidationError("The verifier identity is not designated by the referenced policy.")
+            authorised = content.get("authorised_verifiers", [])
+            authorised_pair = any(
+                isinstance(item, dict)
+                and str(item.get("individual_id")) == str(self.actor_identity_id)
+                and str(item.get("account_user_id")) == str(self.actor_account_id)
+                for item in authorised
+            )
+            if not authorised_pair:
+                raise ValidationError(
+                    "The authenticated account and verifier identity are not paired by the referenced policy."
+                )
+            policy_time = self.effective_at or self.occurred_at
+            if self.identity_policy.effective_from and (
+                policy_time is None or policy_time < self.identity_policy.effective_from
+            ):
+                raise ValidationError("The identity policy was not yet effective at the verification time.")
+            if self.identity_policy.effective_until and (
+                policy_time is None or policy_time >= self.identity_policy.effective_until
+            ):
+                raise ValidationError("The identity policy had expired at the verification time.")
             required_types = set(content.get("required_evidence_types", []))
             supplied_types = {
                 item.get("type") for item in self.evidence_references
