@@ -56,7 +56,7 @@ C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The ini
 
 - PR [#13](https://github.com/Seek-Techs/aec-workflow-engine/pull/13), branch `implementation/c5-impl-01-identity-foundation`.
 - Candidate source currently includes stable IndividualIdentity, project-scoped IndividualAccountBinding, IdentityPolicyReference, AD-4 status events, controlled lifecycle services, migration `history.0007_identity_foundation`, focused tests and an implementation record.
-- Current PR head at this update: `e23cabb7eff8b8cdb28bcfb8d75ab02f02460e82`; verify the live PR head before treating this as final.
+- Current PR head at this update: `fbd9c376ffa30601871c0023f70b778c3f9f0219`; verify the live PR head before treating this as final.
 - CI check-runs were not returned for the candidate head at this time. No tests, migrations or CI runs are claimed as passed.
 - C5-IMPL-01 remains under review and is not accepted or merged.
 - Known limitations: policy source authenticity/registration authority not verified; overlapping interval enforcement is application/model-level only; ORM immutability is not database tamper-proofing.
