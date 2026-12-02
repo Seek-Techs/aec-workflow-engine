@@ -161,8 +161,10 @@ class IndividualAccountBinding(models.Model):
                 prior_end = prior.effective_until
                 new_start = self.effective_from
                 new_end = self.effective_until
-                if (prior_end is None or new_start is None or new_start < prior_end) and (
-                    new_end is None or prior_start is None or prior_start < new_end
+                # Without an explicit source boundary interpretation, touching
+                # effective endpoints are treated conservatively as overlapping.
+                if (prior_end is None or new_start is None or new_start <= prior_end) and (
+                    new_end is None or prior_start is None or prior_start <= new_end
                 ):
                     raise ValidationError(
                         "The same project account subject has an overlapping identity-binding interval."
@@ -300,15 +302,11 @@ class IdentityBindingStatusEvent(models.Model):
                 raise ValidationError(
                     "The authenticated account and verifier identity are not paired by the referenced policy."
                 )
-            policy_time = self.effective_at or self.occurred_at
-            if self.identity_policy.effective_from and (
-                policy_time is None or policy_time < self.identity_policy.effective_from
-            ):
-                raise ValidationError("The identity policy was not yet effective at the verification time.")
-            if self.identity_policy.effective_until and (
-                policy_time is None or policy_time >= self.identity_policy.effective_until
-            ):
-                raise ValidationError("The identity policy had expired at the verification time.")
+            if self.identity_policy.effective_from or self.identity_policy.effective_until:
+                raise ValidationError(
+                    "Policy effective boundaries cannot be positively evaluated until their source precision, "
+                    "timezone and inclusive/exclusive interpretation are explicitly represented."
+                )
             raw_required_types = content.get("required_evidence_types", [])
             if not isinstance(raw_required_types, list):
                 raise ValidationError("The identity policy has an invalid required_evidence_types structure.")
