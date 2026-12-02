@@ -95,7 +95,7 @@ class C5IdentityFoundationTests(TestCase):
 
     def test_account_binding_creation_starts_pending_atomically(self):
         binding = self.make_binding()
-        self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_PENDING)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_PENDING)
         self.assertEqual(binding.status_events.count(), 1)
         initial = binding.status_events.get()
         self.assertIsNone(initial.from_status)
@@ -139,8 +139,8 @@ class C5IdentityFoundationTests(TestCase):
             effective_until=None,
         )
         self.assertNotEqual(first.binding_id, second.binding_id)
-        self.assertEqual(first.current_status, IdentityBindingStatusEvent.STATUS_REVOKED)
-        self.assertEqual(second.current_status, IdentityBindingStatusEvent.STATUS_PENDING)
+        self.assertEqual(first.latest_recorded_status, IdentityBindingStatusEvent.STATUS_REVOKED)
+        self.assertEqual(second.latest_recorded_status, IdentityBindingStatusEvent.STATUS_PENDING)
 
     def test_verified_transition_requires_policy_evidence_and_authorised_verifier(self):
         binding = self.make_binding()
@@ -152,14 +152,14 @@ class C5IdentityFoundationTests(TestCase):
             self.verify(binding, actor_identity=self.person)
         with self.assertRaises(IdentityBindingError):
             self.verify(binding, actor_account=self.user)
-        self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_PENDING)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_PENDING)
 
     def test_verified_transition_succeeds_only_with_declared_policy_basis(self):
         binding = self.make_binding()
         event = self.verify(binding)
         self.assertEqual(event.from_status, IdentityBindingStatusEvent.STATUS_PENDING)
         self.assertEqual(event.to_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
-        self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
         self.assertEqual(event.identity_policy.project_id, self.project_id)
 
     def test_disputed_binding_remains_non_positive_until_explicit_resolution(self):
@@ -170,11 +170,11 @@ class C5IdentityFoundationTests(TestCase):
             reason="ILLUSTRATIVE: conflicting identity evidence received.",
             occurred_at=self.now + timedelta(minutes=1),
         )
-        self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_DISPUTED)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_DISPUTED)
         # A separate, attributable verification event is required to resolve the dispute.
         resolution = self.verify(binding)
         self.assertEqual(resolution.from_status, IdentityBindingStatusEvent.STATUS_DISPUTED)
-        self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
 
     def test_revoked_binding_is_terminal(self):
         binding = self.make_binding()
@@ -185,7 +185,7 @@ class C5IdentityFoundationTests(TestCase):
         )
         with self.assertRaises(IdentityBindingError):
             self.verify(binding)
-        self.assertEqual(binding.current_status, IdentityBindingStatusEvent.STATUS_REVOKED)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_REVOKED)
 
     def test_status_events_are_immutable(self):
         binding = self.make_binding()
