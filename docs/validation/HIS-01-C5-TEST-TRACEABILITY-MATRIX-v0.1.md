@@ -49,14 +49,14 @@ The exact test setup and expected outcome remain governed by the accepted C.5 De
 |---|---|---|
 | GOV-01 — Grant valid for matter, scope and date and recorded | C5-AT-01–05, 08–11, 18; grant/holder/scope/validity evaluator; decision snapshot | Decision refused when required grant checks fail; exact grant and context frozen. |
 | GOV-02 — Delegation dated, bounded and traceable | C5-AT-12–13; delegation evaluator and child grant history | Expired/out-of-scope or unsupported delegation refused; chain and sources preserved. |
-| GOV-03 — Configured segregation of duties enforced | C5-AT-14/15 where the source rule concerns distinct actors; configured segregation evaluation | Rule-specific refusal and preserved source; no universal separation rule invented. |
+| GOV-03 — Configured segregation of duties enforced | Separate integration test using an explicitly configured project segregation rule; permission/authority decision service | Rule-specific allow/refusal and preserved source/configuration; do not treat C5-AT-14/15 (approval cardinality) as segregation tests or invent a universal separation rule. |
 | GOV-04 — Operational permission does not confer approval authority | C5-AT-19–20; permission and authority services | Independent permission and authority outcomes. |
 | GOV-05 — Membership and authority history retrievable as at any date | C5-AT-06–07, 16–18, 27; event histories and reconstruction | Both historical views and exact membership/authority facts. |
 | GOV-06 — Configured contractor, consultant and client actions | C5-AT-14, 15, 19, 20 plus configured permission matrix | Expected allow/refuse for the eight configured actions; C.5 tests alone do not complete GOV-06. |
 
 ## 4. Integration and regression coverage
 
-In addition to the named design tests, implementation must cover atomic rollback of AuthorityExercise, ReviewDecision and DecisionBasisSnapshot; concurrency between decision recording and binding/grant lifecycle changes; project-scope and cross-project relationship rejection; immutable decision snapshot and export after later domain mutations; legacy decisions remain not_implemented/unknown; migration upgrade from latest accepted main schema and representative populated data; PostgreSQL constraints and migration consistency; offline reconstruction verifier and package digest checks.
+In addition to the named design tests, implementation must cover a GOV-03 integration test against an explicitly configured segregation rule; atomic rollback of AuthorityExercise, ReviewDecision and DecisionBasisSnapshot; concurrency between decision recording and binding/grant lifecycle changes; project-scope and cross-project relationship rejection; immutable decision snapshot and export after later domain mutations; legacy decisions remain not_implemented/unknown; migration upgrade from latest accepted main schema and representative populated data; PostgreSQL constraints and migration consistency; offline reconstruction verifier and package digest checks.
 
 These integration tests supplement, and do not replace, C5-AT-01–28.
 
