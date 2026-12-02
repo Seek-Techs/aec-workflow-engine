@@ -70,7 +70,7 @@ def record_binding_status_transition(
     event = IdentityBindingStatusEvent(
         project_id=locked.project_id,
         binding=locked,
-        from_status=locked.current_status,
+        from_status=locked.latest_recorded_status,
         to_status=to_status,
         actor_account=actor_account,
         actor_identity=actor_identity,
