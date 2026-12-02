@@ -145,7 +145,7 @@ Candidate PR [#13](https://github.com/Seek-Techs/aec-workflow-engine/pull/13), b
 - Migration `history.0007_identity_foundation`.
 - Focused identity foundation tests and an implementation record at `docs/implementation/C5-IMPL-01-IDENTITY-FOUNDATION-IMPLEMENTATION.md`.
 
-The candidate is not yet CI-verified or owner-accepted. GitHub Actions check-runs were not available for the candidate head at the time this status was updated; no tests are claimed as passed. The exact PR head must receive PostgreSQL migration, Django check, migration consistency, health smoke-test and full pytest evidence before merge/acceptance.
+The candidate is not yet CI-verified or owner-accepted. The latest candidate PR head at the time of this update is `fbd9c376ffa30601871c0023f70b778c3f9f0219`. GitHub Actions returned no workflow run, check-run or commit status for that head; no tests are claimed as passed. The exact PR head must receive PostgreSQL migration, Django check, migration consistency, health smoke-test and full pytest evidence before merge/acceptance.
 
 Known stage limitations are documented in the PR: project identity policy source authenticity/registration authority is not authenticated by this stage; overlapping binding intervals are currently checked at application/model level rather than with a database exclusion constraint; ORM immutability is not database tamper-proofing. No membership, role, grant, delegation, decision integration or public API is included.
 
