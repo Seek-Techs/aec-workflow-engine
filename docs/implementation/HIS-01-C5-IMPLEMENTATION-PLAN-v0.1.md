@@ -2,7 +2,7 @@
 
 **Work package:** HIS-01.C.5 — ProjectMembership and ApprovalAuthority History  
 **Repository:** `Seek-Techs/aec-workflow-engine`  
-**Status:** Proposed controlling implementation plan — for technical review and Project Owner approval  
+**Status:** OWNER-APPROVED CONTROLLING IMPLEMENTATION-PLANNING DOCUMENT — approved 2 December 2026  
 **Planning authority:** Project Owner approval of C.5 implementation planning, 2 December 2026  
 **Design baseline:** C.5 Design Acceptance Matrix v0.2; Design Resolution Register v0.3; owner decisions AD-3 and AD-4  
 **Implementation baseline:** `main` at `8a96a52cc42ca358eab61a5348246adab983e90e`, plus the C.5 design package currently presented in PR #11  
@@ -48,12 +48,12 @@ The following are accepted design constraints for this work package:
 |---|---|---|
 | C.5 design gate | Accepted domain semantics and safe outcomes | Complete |
 | C.5 implementation planning | Define implementation sequence, interfaces and tests | Authorised |
-| C.5 plan review | Technical review and owner approval of this plan | Pending |
+| C.5 plan review | Technical review and owner approval of this plan | Approved 2 December 2026 |
 | C.5 implementation authorisation | Separate permission to change application code, migrations, APIs and tests | Not granted |
 | C.5 implementation verification | Code, automated tests, CI and reconstruction evidence | Not started |
 | C.5 acceptance | Formal assessment against the accepted design and evidence | Not assessed |
 
-Approval of this plan will not itself pass HIS-01, HIS-02, P5-T01, the MVP acceptance criteria or overall MVP readiness.
+Approval of this plan authorises completion of the supporting planning package only. It does not authorise application-code, migration, API or implementation-test changes, and does not itself pass HIS-01, HIS-02, P5-T01, the MVP acceptance criteria or overall MVP readiness.
 
 ## 3. Governing sources and scope control
 
