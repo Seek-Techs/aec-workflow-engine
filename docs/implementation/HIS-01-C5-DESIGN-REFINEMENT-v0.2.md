@@ -84,6 +84,46 @@ Membership and authority records should reference the stable individual identity
 
 If an account cannot be reliably mapped to an individual identity at the relevant time, the system must return an explicit unknown/incomplete attribution state. It must not infer identity from a current username or display name.
 
+### 3.1 Owner-accepted identity foundation
+
+**Owner decision: accepted.** The separation between stable individual identity and authenticated system accounts is now an agreed C.5 design principle.
+
+The identity and authority relationship is:
+
+```text
+IndividualIdentity
+        |
+        v
+ProjectMembership
+        |
+        v
+ApprovalAuthority
+        |
+        v
+AuthorityExercise
+
+IndividualAccountBinding
+        |
+        v
+System Access
+```
+
+The two paths are related through attributable actions and preserved account-binding history. An account binding does not create membership, application permission or approval authority.
+
+The implementation-ready design must preserve, independently:
+
+- the individual identity to whom an act is attributed;
+- the account authenticated when the act was performed, where applicable;
+- the historical account-to-individual binding relied upon;
+- the project membership and role context;
+- the authority grant and any delegation chain;
+- the actual authority exercise linked to the decision.
+
+Membership and authority records reference `IndividualIdentity`, not a Django user as the permanent identity of the person. An account may be deactivated, replaced or unbound without deleting or reassigning the individual's historical acts. If the account-to-individual relationship cannot be established reliably for the relevant time, attribution remains explicitly unknown/incomplete.
+
+This owner decision accepts the **separation principle and the two-record identity foundation**. It does not yet decide the operational evidence required to establish or administer an account binding; that narrower question remains open in §11.8.
+
+
 ## 4. Project membership and role occupancy
 
 ### 4.1 Membership identity
@@ -393,6 +433,22 @@ C.5 design is ready for implementation review only when:
 - all unresolved governance matters are either answered from an authoritative source or explicitly retained as unresolved with safe system behaviour.
 
 Implementation remains a separate approval. This document is not evidence of application implementation, CI verification, oracle execution, HIS-01/HIS-02 acceptance or MVP readiness.
+
+
+## 15. Owner decision record — identity foundation
+
+The Project Owner has accepted the following C.5 design direction:
+
+1. `IndividualIdentity` is the stable domain identity of a person and is independent of any login account or authentication provider.
+2. `IndividualAccountBinding` separately records the time-aware association between an individual identity and an authenticated account.
+3. Project membership, approval authority and authority exercise are anchored to the individual identity, not defined by the login account.
+4. System access is provided through the account-binding path; account binding does not confer project membership or approval authority.
+5. Historical reconstruction must be able to identify the individual, their membership, their authority, the authority exercised and the account used for the action, where the preserved evidence supports those conclusions.
+6. Account deactivation, replacement or reassignment must not erase or silently transfer historical attribution.
+
+The owner has accepted the design principle, not a particular authentication provider, account-verification procedure, administrative permission model or database schema.
+
+**Decision effect:** the identity/account separation is part of the C.5 design baseline. The detailed account-binding evidence and administration rules remain an explicit design question. This acceptance does not authorise application implementation, migrations, APIs or CI work and does not change any programme-level acceptance status.
 
 ## 14. Governance status
 
