@@ -125,6 +125,11 @@ class C5IdentityFoundationTests(TestCase):
         with self.assertRaises(ValidationError):
             self.make_binding(individual=self.verifier, effective_from=self.now + timedelta(days=1))
 
+    def test_touching_binding_boundaries_are_not_assumed_non_overlapping(self):
+        self.make_binding(effective_until=self.now + timedelta(days=1))
+        with self.assertRaises(ValidationError):
+            self.make_binding(effective_from=self.now + timedelta(days=1))
+
     def test_non_overlapping_rebinding_is_preserved_as_a_separate_record(self):
         first = self.make_binding(effective_until=self.now + timedelta(days=1))
         record_binding_status_transition(
@@ -135,7 +140,7 @@ class C5IdentityFoundationTests(TestCase):
         )
         second = self.make_binding(
             individual=self.verifier,
-            effective_from=self.now + timedelta(days=1),
+            effective_from=self.now + timedelta(days=1, microseconds=1),
             effective_until=None,
         )
         self.assertNotEqual(first.binding_id, second.binding_id)
@@ -205,6 +210,23 @@ class C5IdentityFoundationTests(TestCase):
         binding = self.make_binding()
         with self.assertRaises(IdentityBindingError):
             self.verify(binding, identity_policy=self.make_policy(self.other_project_id))
+
+    def test_policy_with_unresolved_effective_boundaries_cannot_verify(self):
+        binding = self.make_binding()
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id, policy_code="DATED-POLICY", revision_label="v1",
+            policy_content={
+                "authorised_verifiers": [{
+                    "individual_id": str(self.verifier.individual_id),
+                    "account_user_id": str(self.verifier_user.pk),
+                }],
+                "required_evidence_types": ["appointment_record", "account_control_record"],
+            },
+            source_reference="ILLUSTRATIVE: policy with unresolved boundary wording",
+            effective_until=self.now + timedelta(days=10), created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            self.verify(binding, identity_policy=policy)
 
     def test_policy_revision_is_immutable(self):
         policy = self.make_policy()
