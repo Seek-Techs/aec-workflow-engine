@@ -37,7 +37,7 @@ A Disputed binding remains non-positive until a separate, attributable transitio
 
 Migration: `history.0007_identity_foundation`.
 
-Focused tests cover stable identity immutability, initial Pending creation, immutable account subject, unknown occurrence time, overlapping and non-overlapping rebinding, policy/evidence/verifier requirements, dispute resolution, terminal revocation, event immutability, project isolation and invalid transitions.
+Focused tests cover stable identity immutability, initial Pending creation, immutable account subject, unknown occurrence time, overlapping/touching/non-overlapping rebinding, policy/evidence/verifier requirements, evidence provenance, dispute resolution, terminal revocation, event immutability, project isolation, unresolved policy boundaries and invalid transitions (17 test methods).
 
 All fixtures are synthetic and labelled ILLUSTRATIVE.
 
