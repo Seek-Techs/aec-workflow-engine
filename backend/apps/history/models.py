@@ -784,3 +784,13 @@ class VerificationAttempt(HistoricalEventMixin):
 
 # Import the related model after VerificationAttempt is defined to avoid a circular import.
 from .verification import VerificationAttemptEvidence  # noqa: E402
+
+
+# C5-IMPL-01 identity records are defined separately to keep the historical
+# domain module readable; import them here so Django registers them normally.
+from .identity import (  # noqa: E402,F401
+    IdentityBindingStatusEvent,
+    IdentityPolicyReference,
+    IndividualAccountBinding,
+    IndividualIdentity,
+)
