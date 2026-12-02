@@ -149,6 +149,11 @@ class C5IdentityFoundationTests(TestCase):
         with self.assertRaises(IdentityBindingError):
             self.verify(binding, evidence_references=[])
         with self.assertRaises(IdentityBindingError):
+            self.verify(binding, evidence_references=[
+                {"type": "appointment_record", "reference": "ILLUSTRATIVE: APPT-01"},
+                {"type": "account_control_record", "reference": "ILLUSTRATIVE: ACCOUNT-01", "provenance": "test fixture"},
+            ])
+        with self.assertRaises(IdentityBindingError):
             self.verify(binding, actor_identity=self.person)
         with self.assertRaises(IdentityBindingError):
             self.verify(binding, actor_account=self.user)
