@@ -77,12 +77,15 @@ class C5IdentityFoundationTests(TestCase):
             "actor_display_name": "Verifier A",
             "reason": "ILLUSTRATIVE: evidence checked against the configured policy.",
             "occurred_at": self.now + timedelta(minutes=1),
-            "identity_policy": self.make_policy(),
             "evidence_references": [
                 {"type": "appointment_record", "reference": "ILLUSTRATIVE: APPT-01", "provenance": "test fixture"},
                 {"type": "account_control_record", "reference": "ILLUSTRATIVE: ACCOUNT-01", "provenance": "test fixture"},
             ],
         }
+        if "identity_policy" not in overrides:
+            if not hasattr(self, "_verification_policy"):
+                self._verification_policy = self.make_policy()
+            values["identity_policy"] = self._verification_policy
         values.update(overrides)
         return record_binding_status_transition(**values)
 
