@@ -694,6 +694,16 @@ def _reconstruct_lifecycle(events, at, view):
             })
             continue
 
+        if chronology_blocked:
+            incomplete = True
+            unresolved.append({
+                "event_id": str(event.event_id),
+                "event_sequence": event.event_sequence,
+                "event_type": event.event_type,
+                "reason": "predecessor_chronology_unresolved",
+                "recorded_at": event.recorded_at,
+            })
+            continue
         current_occurrence_interval = _time_interval(
             event.occurred_at,
             event.time_quality,
@@ -751,16 +761,6 @@ def _reconstruct_lifecycle(events, at, view):
             })
             continue
 
-        if chronology_blocked:
-            incomplete = True
-            unresolved.append({
-                "event_id": str(event.event_id),
-                "event_sequence": event.event_sequence,
-                "event_type": event.event_type,
-                "reason": "predecessor_chronology_unresolved",
-                "recorded_at": event.recorded_at,
-            })
-            continue
         state = event.to_status
 
     result_status = state if state is not None else (
