@@ -378,6 +378,12 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
             _validate_source_time_bounds(
                 self.source_time_context, "effective_at_bounds", self.effective_time_quality, "Effective time"
             )
+        if self.actor_kind == self.ACTOR_SYSTEM and self.actor_attribution_status != "system":
+            raise ValidationError("System actor kind must retain system attribution status.")
+        if self.actor_kind == self.ACTOR_IMPORTED and self.actor_attribution_status != "imported_source":
+            raise ValidationError("Imported actor kind must retain imported-source attribution status.")
+        if self.actor_kind == self.ACTOR_INDIVIDUAL and self.actor_attribution_status in {"system", "imported_source"}:
+            raise ValidationError("Individual actor kind cannot be classified as system or imported-source attribution.")
         if self.actor_attribution_status == "verified_individual":
             if not self.actor_id or not self.actor_identity_id or not self.actor_account_binding_id:
                 raise ValidationError("Verified individual event attribution requires account, stable identity and account-binding record.")
