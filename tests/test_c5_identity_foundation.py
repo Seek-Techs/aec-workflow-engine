@@ -758,6 +758,21 @@ class C5TrustBootstrapTests(TestCase):
         with self.assertRaises(IdentityBindingError):
             self.bootstrap(account_user=self.operator)
 
+    def test_bootstrap_record_remains_historically_valid_after_later_status_change_and_manifest_removal(self):
+        record, binding, _ = self.bootstrap()
+        record_binding_status_transition(
+            binding=binding,
+            to_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
+            actor_account=self.operator,
+            actor_display_name="Bootstrap operator",
+            reason="ILLUSTRATIVE: later identity dispute received.",
+            occurred_at=self.now + timedelta(days=1),
+        )
+        with self.settings(AEC_TRUST_BOOTSTRAP_MANIFESTS={}):
+            record.full_clean()
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_DISPUTED)
+        self.assertEqual(record.account_subject, "immutable-root-subject-01")
+
     def test_bootstrap_record_is_immutable_and_preserves_identity_and_authority_basis(self):
         record, binding, _ = self.bootstrap()
         original_recorded_at = record.recorded_at

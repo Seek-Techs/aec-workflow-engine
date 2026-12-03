@@ -218,6 +218,8 @@ The deployment manifest provides an out-of-band allow-list gate for the exact pr
 
 ### 9.5 Historical preservation
 
+Creation-time manifest and root-eligibility checks are not re-applied as current-state requirements when the immutable record is later read or validated. A later dispute, revocation, removal of the deployment manifest or subsequent policy change does not invalidate or rewrite the original bootstrap assertion.
+
 The bootstrap record and linked status event preserve the answer basis for:
 
 > Why was this individual trusted as the initial verifier?
@@ -281,6 +283,7 @@ The setting defaults to an empty object. An absent project entry or any mismatch
 **Implementation status:** Follow-up candidate pending CI.  
 **Exact deployment-manifest match tests:** Authored; execution pending.  
 **No-manifest fail-closed test:** Authored; execution pending.  
+**Historical validity after later status change and manifest removal:** Regression test authored; execution pending.  
 **Concurrency-test connection cleanup:** Updated; execution pending.  
 **Full CI:** Pending.  
 **Independent technical reassessment:** Pending.  

@@ -417,27 +417,9 @@ class IdentityTrustBootstrap(models.Model):
 
     def clean(self):
         super().clean()
-        # A deployment-controlled, out-of-band manifest is required before
-        # any application actor can invoke the one-time root-establishment path.
-        manifests = getattr(settings, "AEC_TRUST_BOOTSTRAP_MANIFESTS", {})
-        manifest = manifests.get(str(self.project_id)) if isinstance(manifests, dict) else None
-        if not isinstance(manifest, dict):
-            raise ValidationError("No deployment-authorised trust-bootstrap manifest is configured for this project.")
-        if self.binding_id:
-            binding = self.binding
-            expected = {
-                "bootstrap_actor_account_id": str(self.bootstrap_actor_account_id),
-                "target_account_user_id": str(binding.account_user_id),
-                "bootstrap_actor_provider": self.bootstrap_actor_provider,
-                "bootstrap_actor_subject": self.bootstrap_actor_subject,
-                "account_provider": self.account_provider,
-                "account_subject": self.account_subject,
-                "authority_basis_reference": self.authority_basis_reference,
-                "bootstrap_provenance_reference": self.bootstrap_provenance_reference,
-                "identity_source_reference": self.bootstrap_identity.identity_source_reference,
-            }
-            if any(manifest.get(key) != value for key, value in expected.items()):
-                raise ValidationError("Trust-bootstrap details do not match the pre-authorised deployment manifest.")
+        creating = self._state.adding
+        binding = self.binding if self.binding_id else None
+        if binding:
             if binding.project_id != self.project_id:
                 raise ValidationError("Trust bootstrap and account binding must share one project.")
             if binding.individual_id != self.bootstrap_identity_id:
@@ -446,8 +428,6 @@ class IdentityTrustBootstrap(models.Model):
                 raise ValidationError("Trust bootstrap must preserve the exact immutable account provider and subject.")
             if binding.account_user_id is None:
                 raise ValidationError("The initial trusted account must be linked to its authenticated account.")
-            if binding.latest_recorded_status != IdentityBindingStatusEvent.STATUS_PENDING:
-                raise ValidationError("Trust bootstrap must start from a newly Pending account binding.")
         if not self.authority_basis_reference.strip() or not self.bootstrap_provenance_reference.strip():
             raise ValidationError("Trust bootstrap requires an external authority basis and provenance reference.")
         if not self.account_provider.strip() or not self.account_subject.strip():
@@ -456,31 +436,32 @@ class IdentityTrustBootstrap(models.Model):
             raise ValidationError("Trust bootstrap must preserve the bootstrap actor's immutable account issuer and subject.")
         if self.bootstrap_actor_account_id is None:
             raise ValidationError("Trust bootstrap requires an attributable authenticated bootstrap actor.")
-        if self.binding_id and self.bootstrap_actor_account_id == self.binding.account_user_id:
+        if binding and self.bootstrap_actor_account_id == binding.account_user_id:
             raise ValidationError("The bootstrap actor cannot attest their own account as the initial trust root.")
         if self.bootstrap_actor_identity_id:
             if self.bootstrap_actor_identity_id == self.bootstrap_identity_id:
                 raise ValidationError("The bootstrap actor cannot be asserted as the initial trust-root individual.")
-            actor_bindings = IndividualAccountBinding.objects.filter(
-                project_id=self.project_id,
-                individual_id=self.bootstrap_actor_identity_id,
-                account_user_id=self.bootstrap_actor_account_id,
-            )
-            actor_verified_at_occurrence = False
-            for actor_binding in actor_bindings:
-                latest_actor_event = actor_binding.status_events.order_by("-event_sequence").first()
-                if (
-                    latest_actor_event is not None
-                    and latest_actor_event.to_status == IdentityBindingStatusEvent.STATUS_VERIFIED
-                    and latest_actor_event.occurred_at is not None
-                    and latest_actor_event.occurred_at <= self.occurred_at
-                    and (actor_binding.effective_from is None or self.occurred_at >= actor_binding.effective_from)
-                    and (actor_binding.effective_until is None or self.occurred_at <= actor_binding.effective_until)
-                ):
-                    actor_verified_at_occurrence = True
-                    break
-            if not actor_verified_at_occurrence:
-                raise ValidationError("A named bootstrap actor identity requires a separately Verified binding applicable at bootstrap occurrence time.")
+            if creating:
+                actor_bindings = IndividualAccountBinding.objects.filter(
+                    project_id=self.project_id,
+                    individual_id=self.bootstrap_actor_identity_id,
+                    account_user_id=self.bootstrap_actor_account_id,
+                )
+                actor_verified_at_occurrence = False
+                for actor_binding in actor_bindings:
+                    latest_actor_event = actor_binding.status_events.order_by("-event_sequence").first()
+                    if (
+                        latest_actor_event is not None
+                        and latest_actor_event.to_status == IdentityBindingStatusEvent.STATUS_VERIFIED
+                        and latest_actor_event.occurred_at is not None
+                        and latest_actor_event.occurred_at <= self.occurred_at
+                        and (actor_binding.effective_from is None or self.occurred_at >= actor_binding.effective_from)
+                        and (actor_binding.effective_until is None or self.occurred_at <= actor_binding.effective_until)
+                    ):
+                        actor_verified_at_occurrence = True
+                        break
+                if not actor_verified_at_occurrence:
+                    raise ValidationError("A named bootstrap actor identity requires a separately Verified binding applicable at bootstrap occurrence time.")
         if not isinstance(self.evidence_basis, list):
             raise ValidationError("Trust-bootstrap evidence basis must be a list.")
         required_types = {
@@ -496,20 +477,41 @@ class IdentityTrustBootstrap(models.Model):
         }
         if not required_types.issubset(supplied_types):
             raise ValidationError(
-                "Trust bootstrap requires target identity, account control, authority instrument and bootstrap actor authorisation evidence."
+                "Trust bootstrap requires target identity, target account control, authority instrument, bootstrap actor account and actor authorisation evidence."
             )
         if self.effective_from and self.effective_until and self.effective_until <= self.effective_from:
             raise ValidationError("Trust-bootstrap effective end must be later than its start.")
         if self.occurred_at is None:
             raise ValidationError("Trust bootstrap requires an explicit occurrence time.")
-        if IdentityTrustBootstrap.objects.filter(project_id=self.project_id).exclude(pk=self.pk).exists():
-            raise ValidationError("A project may have only one initial trust-bootstrap record.")
-        if IndividualAccountBinding.objects.filter(
-            project_id=self.project_id,
-            status_events__to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
-        ).exclude(pk=self.binding_id).exists():
-            raise ValidationError("A trust bootstrap cannot create a second root after a project binding is already Verified.")
 
+        # Creation-time controls must not invalidate this immutable record later.
+        if creating:
+            manifests = getattr(settings, "AEC_TRUST_BOOTSTRAP_MANIFESTS", {})
+            manifest = manifests.get(str(self.project_id)) if isinstance(manifests, dict) else None
+            if not isinstance(manifest, dict):
+                raise ValidationError("No deployment-authorised trust-bootstrap manifest is configured for this project.")
+            expected = {
+                "bootstrap_actor_account_id": str(self.bootstrap_actor_account_id),
+                "target_account_user_id": str(binding.account_user_id),
+                "bootstrap_actor_provider": self.bootstrap_actor_provider,
+                "bootstrap_actor_subject": self.bootstrap_actor_subject,
+                "account_provider": self.account_provider,
+                "account_subject": self.account_subject,
+                "authority_basis_reference": self.authority_basis_reference,
+                "bootstrap_provenance_reference": self.bootstrap_provenance_reference,
+                "identity_source_reference": self.bootstrap_identity.identity_source_reference,
+            }
+            if any(manifest.get(key) != value for key, value in expected.items()):
+                raise ValidationError("Trust-bootstrap details do not match the pre-authorised deployment manifest.")
+            if binding.latest_recorded_status != IdentityBindingStatusEvent.STATUS_PENDING:
+                raise ValidationError("Trust bootstrap must start from a newly Pending account binding.")
+            if IdentityTrustBootstrap.objects.filter(project_id=self.project_id).exists():
+                raise ValidationError("A project may have only one initial trust-bootstrap record.")
+            if IndividualAccountBinding.objects.filter(
+                project_id=self.project_id,
+                status_events__to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+            ).exclude(pk=self.binding_id).exists():
+                raise ValidationError("A trust bootstrap cannot create a second root after a project binding is already Verified.")
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("Trust-bootstrap records are immutable; corrections require a separate governed record.")
