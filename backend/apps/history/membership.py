@@ -8,7 +8,7 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.db import connection, models, transaction
 from django.utils import timezone
 
 from .identity import IndividualAccountBinding, IndividualIdentity, _binding_is_verified_at
@@ -186,8 +186,12 @@ class ProjectMembershipSupersession(models.Model):
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("Membership supersession relationships are immutable.")
-        self.full_clean()
-        return super().save(*args, **kwargs)
+        with transaction.atomic():
+            if connection.vendor == "postgresql":
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [str(self.project_id)])
+            self.full_clean()
+            return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Membership supersession relationships cannot be deleted.")
@@ -257,8 +261,12 @@ class RoleOccupancySupersession(models.Model):
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("Role supersession relationships are immutable.")
-        self.full_clean()
-        return super().save(*args, **kwargs)
+        with transaction.atomic():
+            if connection.vendor == "postgresql":
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [str(self.project_id)])
+            self.full_clean()
+            return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Role supersession relationships cannot be deleted.")
