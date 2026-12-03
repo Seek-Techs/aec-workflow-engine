@@ -63,7 +63,17 @@ class IdentityPolicyReference(models.Model):
         (REGISTRATION_DISPUTED, "Disputed"),
         (REGISTRATION_WITHDRAWN, "Withdrawn"),
     ]
+    REGISTRATION_ORIGIN_CONTROLLED = "controlled_event"
+    REGISTRATION_ORIGIN_IMPORTED = "imported_historical"
+    REGISTRATION_ORIGIN_CHOICES = [
+        (REGISTRATION_ORIGIN_CONTROLLED, "Controlled application event"),
+        (REGISTRATION_ORIGIN_IMPORTED, "Imported historical approval"),
+    ]
     registration_status = models.CharField(max_length=16, choices=REGISTRATION_CHOICES, default=REGISTRATION_PENDING)
+    registration_origin = models.CharField(
+        max_length=32, choices=REGISTRATION_ORIGIN_CHOICES, default=REGISTRATION_ORIGIN_CONTROLLED
+    )
+    registration_import_provenance = models.TextField(blank=True)
     registration_authority_reference = models.TextField(blank=True)
     registration_approval_reference = models.TextField(blank=True)
     registration_evidence_references = models.JSONField(default=list, blank=True)
@@ -112,6 +122,13 @@ class IdentityPolicyReference(models.Model):
         if not isinstance(self.registration_evidence_references, list):
             raise ValidationError({"registration_evidence_references": "Registration evidence must be a list."})
         if self.registration_status == self.REGISTRATION_APPROVED:
+            if self.registration_origin != self.REGISTRATION_ORIGIN_IMPORTED:
+                raise ValidationError(
+                    "An initially approved policy must be explicitly designated as an imported historical approval; "
+                    "new approvals must use the controlled registration-event path."
+                )
+            if not self.registration_import_provenance.strip():
+                raise ValidationError("Imported historical policy approval requires import provenance.")
             required = [
                 self.registration_authority_reference,
                 self.registration_approval_reference,
@@ -327,6 +344,8 @@ class IdentityPolicyRegistrationEvent(models.Model):
         if not isinstance(self.evidence_references, list):
             raise ValidationError("Policy registration evidence must be a list.")
         if self.to_status == self.STATUS_APPROVED:
+            if self.actor_account_id == self.policy.created_by_id:
+                raise ValidationError("The policy creator cannot approve their own policy through a registration event.")
             if not self.actor_identity_id or not self.authority_reference.strip() or not self.approval_reference.strip():
                 raise ValidationError("Policy approval requires an attributable individual and authority/approval references.")
             if not self.evidence_references or not all(
@@ -351,13 +370,31 @@ class IdentityPolicyRegistrationEvent(models.Model):
             ):
                 raise ValidationError("Policy approver must have an applicable Verified project account binding.")
         elif self.actor_identity_id is not None:
+            if self.occurred_at is None:
+                raise ValidationError("An individual policy-event actor requires an explicit occurrence time.")
             bindings = IndividualAccountBinding.objects.filter(
                 project_id=self.policy.project_id,
                 account_user_id=self.actor_account_id,
                 individual_id=self.actor_identity_id,
             )
-            if not any(binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED for binding in bindings):
-                raise ValidationError("An unverified individual cannot be asserted as the policy event actor.")
+            applicable = False
+            for binding in bindings:
+                latest = binding.status_events.order_by("-event_sequence").first()
+                if (
+                    binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
+                    and latest is not None
+                    and latest.to_status == IdentityBindingStatusEvent.STATUS_VERIFIED
+                    and latest.occurred_at is not None
+                    and latest.occurred_at <= self.occurred_at
+                    and (binding.effective_from is None or self.occurred_at >= binding.effective_from)
+                    and (binding.effective_until is None or self.occurred_at <= binding.effective_until)
+                ):
+                    applicable = True
+                    break
+            if not applicable:
+                raise ValidationError(
+                    "Policy lifecycle actor requires a Verified project account binding applicable at event occurrence time."
+                )
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
@@ -438,30 +475,15 @@ class IdentityTrustBootstrap(models.Model):
             raise ValidationError("Trust bootstrap requires an attributable authenticated bootstrap actor.")
         if binding and self.bootstrap_actor_account_id == binding.account_user_id:
             raise ValidationError("The bootstrap actor cannot attest their own account as the initial trust root.")
-        if self.bootstrap_actor_identity_id:
-            if self.bootstrap_actor_identity_id == self.bootstrap_identity_id:
-                raise ValidationError("The bootstrap actor cannot be asserted as the initial trust-root individual.")
-            if creating:
-                actor_bindings = IndividualAccountBinding.objects.filter(
-                    project_id=self.project_id,
-                    individual_id=self.bootstrap_actor_identity_id,
-                    account_user_id=self.bootstrap_actor_account_id,
-                )
-                actor_verified_at_occurrence = False
-                for actor_binding in actor_bindings:
-                    latest_actor_event = actor_binding.status_events.order_by("-event_sequence").first()
-                    if (
-                        latest_actor_event is not None
-                        and latest_actor_event.to_status == IdentityBindingStatusEvent.STATUS_VERIFIED
-                        and latest_actor_event.occurred_at is not None
-                        and latest_actor_event.occurred_at <= self.occurred_at
-                        and (actor_binding.effective_from is None or self.occurred_at >= actor_binding.effective_from)
-                        and (actor_binding.effective_until is None or self.occurred_at <= actor_binding.effective_until)
-                    ):
-                        actor_verified_at_occurrence = True
-                        break
-                if not actor_verified_at_occurrence:
-                    raise ValidationError("A named bootstrap actor identity requires a separately Verified binding applicable at bootstrap occurrence time.")
+        # The one-time bootstrap is permitted only before any project binding is
+        # Verified. It therefore cannot use a project-Verified actor identity as
+        # evidence for the bootstrap actor. Preserve the exact provider/subject
+        # and external actor evidence, but classify the actor as account-only.
+        if self.bootstrap_actor_identity_id is not None:
+            raise ValidationError(
+                "The initial bootstrap actor must remain account-only; no project-Verified individual binding "
+                "can exist before the one-time trust root is established."
+            )
         if not isinstance(self.evidence_basis, list):
             raise ValidationError("Trust-bootstrap evidence basis must be a list.")
         required_types = {
