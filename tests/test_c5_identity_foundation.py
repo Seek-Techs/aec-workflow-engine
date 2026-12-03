@@ -934,6 +934,15 @@ class C5TrustBootstrapTests(TestCase):
             self.bootstrap(manifest_overrides={"bootstrap_actor_account_id": "not-the-authorised-operator"})
         self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 0)
 
+    def test_bootstrap_actor_provider_and_subject_must_match_deployment_manifest(self):
+        for mismatch in (
+            {"bootstrap_actor_subject": "different-immutable-subject"},
+            {"bootstrap_actor_provider": "different-provider"},
+        ):
+            with self.assertRaises(IdentityBindingError):
+                self.bootstrap(manifest_overrides=mismatch)
+            self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 0)
+
     def test_bootstrap_requires_all_four_external_evidence_categories(self):
         before = IndividualIdentity.objects.count()
         incomplete = [item for item in self.evidence if item["type"] != "bootstrap_actor_authorisation"]
