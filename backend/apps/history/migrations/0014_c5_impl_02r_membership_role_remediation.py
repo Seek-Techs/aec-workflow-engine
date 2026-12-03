@@ -1,0 +1,215 @@
+# C5-IMPL-02.R — time precision, actor context, supersession and DB integrity.
+import django.db.models.deletion
+from django.conf import settings
+from django.db import migrations, models
+import uuid
+
+
+FORWARD_SQL = r"""
+CREATE OR REPLACE FUNCTION history_c5_role_occupancy_integrity() RETURNS trigger AS $$
+DECLARE m_project uuid; m_individual uuid;
+BEGIN
+  IF NEW.membership_id IS NOT NULL THEN
+    SELECT project_id, individual_id INTO m_project, m_individual
+      FROM history_projectmembership WHERE membership_id = NEW.membership_id;
+    IF NOT FOUND OR m_project <> NEW.project_id OR m_individual <> NEW.individual_id THEN
+      RAISE EXCEPTION 'RoleOccupancy membership must match project and individual';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER history_c5_role_occupancy_integrity_trg
+BEFORE INSERT OR UPDATE ON history_roleoccupancy
+FOR EACH ROW EXECUTE FUNCTION history_c5_role_occupancy_integrity();
+
+CREATE OR REPLACE FUNCTION history_c5_membership_event_integrity() RETURNS trigger AS $$
+DECLARE p_project uuid;
+BEGIN
+  SELECT project_id INTO p_project FROM history_projectmembership WHERE membership_id = NEW.membership_id;
+  IF NOT FOUND OR p_project <> NEW.project_id THEN
+    RAISE EXCEPTION 'ProjectMembershipEvent must share its parent project';
+  END IF;
+  IF NEW.actor_account_binding_id IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM history_individualaccountbinding b
+      WHERE b.binding_id = NEW.actor_account_binding_id
+        AND b.project_id = NEW.project_id
+        AND b.individual_id = NEW.actor_identity_id
+        AND b.account_user_id = NEW.actor_id
+    ) THEN
+      RAISE EXCEPTION 'Membership event actor binding must match project, account and individual';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER history_c5_membership_event_integrity_trg
+BEFORE INSERT OR UPDATE ON history_projectmembershipevent
+FOR EACH ROW EXECUTE FUNCTION history_c5_membership_event_integrity();
+
+CREATE OR REPLACE FUNCTION history_c5_role_event_integrity() RETURNS trigger AS $$
+DECLARE p_project uuid;
+BEGIN
+  SELECT project_id INTO p_project FROM history_roleoccupancy WHERE role_occupancy_id = NEW.role_occupancy_id;
+  IF NOT FOUND OR p_project <> NEW.project_id THEN
+    RAISE EXCEPTION 'RoleOccupancyEvent must share its parent project';
+  END IF;
+  IF NEW.actor_account_binding_id IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM history_individualaccountbinding b
+      WHERE b.binding_id = NEW.actor_account_binding_id
+        AND b.project_id = NEW.project_id
+        AND b.individual_id = NEW.actor_identity_id
+        AND b.account_user_id = NEW.actor_id
+    ) THEN
+      RAISE EXCEPTION 'Role event actor binding must match project, account and individual';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER history_c5_role_event_integrity_trg
+BEFORE INSERT OR UPDATE ON history_roleoccupancyevent
+FOR EACH ROW EXECUTE FUNCTION history_c5_role_event_integrity();
+
+CREATE OR REPLACE FUNCTION history_c5_membership_supersession_integrity() RETURNS trigger AS $$
+DECLARE p_project uuid; p_individual uuid; s_project uuid; s_individual uuid;
+BEGIN
+  SELECT project_id, individual_id INTO p_project, p_individual
+    FROM history_projectmembership WHERE membership_id = NEW.predecessor_id;
+  SELECT project_id, individual_id INTO s_project, s_individual
+    FROM history_projectmembership WHERE membership_id = NEW.successor_id;
+  IF NOT FOUND OR p_project <> NEW.project_id OR s_project <> NEW.project_id OR p_individual <> s_individual THEN
+    RAISE EXCEPTION 'Membership supersession must preserve project and individual';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER history_c5_membership_supersession_integrity_trg
+BEFORE INSERT OR UPDATE ON history_projectmembershipsupersession
+FOR EACH ROW EXECUTE FUNCTION history_c5_membership_supersession_integrity();
+
+CREATE OR REPLACE FUNCTION history_c5_role_supersession_integrity() RETURNS trigger AS $$
+DECLARE p_project uuid; p_individual uuid; s_project uuid; s_individual uuid;
+BEGIN
+  SELECT project_id, individual_id INTO p_project, p_individual
+    FROM history_roleoccupancy WHERE role_occupancy_id = NEW.predecessor_id;
+  SELECT project_id, individual_id INTO s_project, s_individual
+    FROM history_roleoccupancy WHERE role_occupancy_id = NEW.successor_id;
+  IF NOT FOUND OR p_project <> NEW.project_id OR s_project <> NEW.project_id OR p_individual <> s_individual THEN
+    RAISE EXCEPTION 'Role supersession must preserve project and individual';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER history_c5_role_supersession_integrity_trg
+BEFORE INSERT OR UPDATE ON history_roleoccupancysupersession
+FOR EACH ROW EXECUTE FUNCTION history_c5_role_supersession_integrity();
+"""
+
+REVERSE_SQL = r"""
+DROP TRIGGER IF EXISTS history_c5_role_supersession_integrity_trg ON history_roleoccupancysupersession;
+DROP FUNCTION IF EXISTS history_c5_role_supersession_integrity();
+DROP TRIGGER IF EXISTS history_c5_membership_supersession_integrity_trg ON history_projectmembershipsupersession;
+DROP FUNCTION IF EXISTS history_c5_membership_supersession_integrity();
+DROP TRIGGER IF EXISTS history_c5_role_event_integrity_trg ON history_roleoccupancyevent;
+DROP FUNCTION IF EXISTS history_c5_role_event_integrity();
+DROP TRIGGER IF EXISTS history_c5_membership_event_integrity_trg ON history_projectmembershipevent;
+DROP FUNCTION IF EXISTS history_c5_membership_event_integrity();
+DROP TRIGGER IF EXISTS history_c5_role_occupancy_integrity_trg ON history_roleoccupancy;
+DROP FUNCTION IF EXISTS history_c5_role_occupancy_integrity();
+"""
+
+
+class Migration(migrations.Migration):
+    dependencies = [
+        ("history", "0013_c5_membership_role_history"),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+    ]
+
+    operations = [
+        migrations.CreateModel(
+            name="ProjectMembershipSupersession",
+            fields=[
+                ("supersession_id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ("project_id", models.UUIDField(db_index=True)),
+                ("reason", models.TextField()),
+                ("source_reference", models.TextField(blank=True)),
+                ("source_reuse_declaration", models.TextField(blank=True)),
+                ("occurred_at", models.DateTimeField(blank=True, null=True)),
+                ("recorded_at", models.DateTimeField(auto_now_add=True)),
+                ("time_quality", models.CharField(choices=[("exact", "Exact"), ("approximate", "Approximate"), ("date_only", "Date only"), ("unknown", "Unknown")], default="exact", max_length=16)),
+                ("actor", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to=settings.AUTH_USER_MODEL)),
+                ("actor_identity", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to="history.individualidentity")),
+                ("predecessor", models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name="supersession_as_predecessor", to="history.projectmembership")),
+                ("successor", models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name="supersession_as_successor", to="history.projectmembership")),
+            ],
+        ),
+        migrations.CreateModel(
+            name="RoleOccupancySupersession",
+            fields=[
+                ("supersession_id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ("project_id", models.UUIDField(db_index=True)),
+                ("reason", models.TextField()),
+                ("source_reference", models.TextField(blank=True)),
+                ("source_reuse_declaration", models.TextField(blank=True)),
+                ("occurred_at", models.DateTimeField(blank=True, null=True)),
+                ("recorded_at", models.DateTimeField(auto_now_add=True)),
+                ("time_quality", models.CharField(choices=[("exact", "Exact"), ("approximate", "Approximate"), ("date_only", "Date only"), ("unknown", "Unknown")], default="exact", max_length=16)),
+                ("actor", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to=settings.AUTH_USER_MODEL)),
+                ("actor_identity", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to="history.individualidentity")),
+                ("predecessor", models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name="supersession_as_predecessor", to="history.roleoccupancy")),
+                ("successor", models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name="supersession_as_successor", to="history.roleoccupancy")),
+            ],
+        ),
+        migrations.AddField(
+            model_name="projectmembershipevent", name="effective_time_quality",
+            field=models.CharField(blank=True, default="", max_length=16, choices=[("exact", "Exact"), ("approximate", "Approximate"), ("date_only", "Date only"), ("unknown", "Unknown")]),
+        ),
+        migrations.AddField(
+            model_name="roleoccupancyevent", name="effective_time_quality",
+            field=models.CharField(blank=True, default="", max_length=16, choices=[("exact", "Exact"), ("approximate", "Approximate"), ("date_only", "Date only"), ("unknown", "Unknown")]),
+        ),
+        migrations.AddField(
+            model_name="projectmembershipevent", name="actor_identity",
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to="history.individualidentity"),
+        ),
+        migrations.AddField(
+            model_name="roleoccupancyevent", name="actor_identity",
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to="history.individualidentity"),
+        ),
+        migrations.AddField(
+            model_name="projectmembershipevent", name="actor_account_binding",
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to="history.individualaccountbinding"),
+        ),
+        migrations.AddField(
+            model_name="roleoccupancyevent", name="actor_account_binding",
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="+", to="history.individualaccountbinding"),
+        ),
+        migrations.AddField(
+            model_name="projectmembershipevent", name="actor_attribution_status",
+            field=models.CharField(default="account_only_unverified", max_length=32, choices=[("verified_individual", "Verified individual"), ("account_only_unverified", "Account only; individual unverified"), ("unknown", "Unknown"), ("disputed", "Disputed"), ("system", "System"), ("imported_source", "Imported source")]),
+        ),
+        migrations.AddField(
+            model_name="roleoccupancyevent", name="actor_attribution_status",
+            field=models.CharField(default="account_only_unverified", max_length=32, choices=[("verified_individual", "Verified individual"), ("account_only_unverified", "Account only; individual unverified"), ("unknown", "Unknown"), ("disputed", "Disputed"), ("system", "System"), ("imported_source", "Imported source")]),
+        ),
+        migrations.AddField(
+            model_name="projectmembershipevent", name="source_reuse_declaration",
+            field=models.TextField(blank=True, default=""),
+        ),
+        migrations.AddField(
+            model_name="roleoccupancyevent", name="source_reuse_declaration",
+            field=models.TextField(blank=True, default=""),
+        ),
+        migrations.AddField(
+            model_name="projectmembershipevent", name="supersession",
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="lifecycle_events", to="history.projectmembershipsupersession"),
+        ),
+        migrations.AddField(
+            model_name="roleoccupancyevent", name="supersession",
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="lifecycle_events", to="history.roleoccupancysupersession"),
+        ),
+        migrations.RunSQL(FORWARD_SQL, REVERSE_SQL),
+    ]
