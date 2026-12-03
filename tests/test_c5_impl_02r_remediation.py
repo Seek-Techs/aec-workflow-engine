@@ -213,6 +213,20 @@ class C5Impl02RemediationTests(TestCase):
                 occurred_at=self.now + timedelta(days=2),
             )
 
+    def test_superseded_status_without_established_replacement_is_rejected(self):
+        membership, _ = self.membership()
+        with self.assertRaises(ValidationError):
+            record_project_membership_transition(
+                membership=membership,
+                to_status=ProjectMembershipEvent.STATUS_SUPERSEDED,
+                actor=self.user,
+                actor_display_name="Registrar",
+                occurred_at=self.now + timedelta(days=1),
+                effective_at=self.now + timedelta(days=1),
+                reason="Replacement not established",
+                source_reference="ILLUSTRATIVE: unsupported replacement source",
+            )
+
     def test_role_supersession_is_explicit_and_same_individual(self):
         predecessor, _ = self.role()
         successor, _ = self.role(
@@ -542,3 +556,49 @@ class C5Impl02RemediationConcurrencyTests(TransactionTestCase):
             ProjectMembershipEvent.STATUS_SUSPENDED,
             ProjectMembershipEvent.STATUS_ENDED,
         })
+
+    def test_concurrent_role_lifecycle_transitions_are_serialised(self):
+        role, _ = start_role_occupancy(
+            project_id=self.project_id,
+            individual=self.individual,
+            role_code="SITE_ENGINEER",
+            role_label="Site Engineer",
+            created_by=self.user,
+            source_reference="ILLUSTRATIVE: concurrent role appointment",
+            actor=self.user,
+            actor_display_name="Concurrent registrar",
+            occurred_at=self.now,
+            effective_at=self.now,
+        )
+        barrier = Barrier(2)
+
+        def transition(target):
+            close_old_connections()
+            try:
+                barrier.wait(timeout=10)
+                return record_role_occupancy_transition(
+                    role_occupancy=role,
+                    to_status=target,
+                    actor=self.user,
+                    actor_display_name="Concurrent registrar",
+                    occurred_at=self.now + timedelta(minutes=1),
+                    effective_at=self.now + timedelta(minutes=1),
+                    reason="ILLUSTRATIVE: concurrent role transition",
+                    source_reference="ILLUSTRATIVE: concurrent role transition record",
+                ).event_sequence
+            except ValidationError:
+                return "rejected_stale_transition"
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(transition, [
+                RoleOccupancyEvent.STATUS_SUSPENDED,
+                RoleOccupancyEvent.STATUS_ENDED,
+            ]))
+        events = list(RoleOccupancyEvent.objects.filter(role_occupancy=role).order_by("event_sequence"))
+        sequences = [event.event_sequence for event in events]
+        self.assertEqual(sequences, list(range(1, len(sequences) + 1)))
+        self.assertEqual(len(sequences), len(set(sequences)))
+        self.assertEqual(len(outcomes), 2)
+        self.assertGreaterEqual(len(events), 2)
