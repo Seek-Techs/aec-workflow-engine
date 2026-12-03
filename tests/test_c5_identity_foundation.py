@@ -360,6 +360,20 @@ class C5IdentityFoundationTests(TestCase):
                 created_by=self.user,
             )
 
+    def test_imported_historical_policy_without_required_provenance_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            IdentityPolicyReference.objects.create(
+                project_id=self.project_id,
+                policy_code="IMPORT-WITHOUT-PROVENANCE",
+                revision_label="v1",
+                policy_content={"required_evidence_types": ["identity_record"]},
+                source_reference="ILLUSTRATIVE: source policy",
+                registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+                registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
+                registration_import_complete=False,
+                created_by=self.user,
+            )
+
     def test_imported_historical_policy_requires_import_provenance_and_preserves_record_time(self):
         policy = self.make_policy()
         self.assertEqual(policy.registration_origin, IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED)
@@ -820,6 +834,26 @@ class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
         )
         with self.assertRaises(IdentityBindingError):
             self.verify(self.make_binding(), identity_policy=policy)
+
+    def test_individual_policy_lifecycle_actor_requires_explicit_occurrence_time(self):
+        self.ensure_verified_policy_approver_binding()
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="MISSING-EVENT-TIME",
+            revision_label="v1",
+            policy_content={"required_evidence_types": ["identity_record"]},
+            source_reference="ILLUSTRATIVE: policy source",
+            created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            record_identity_policy_registration_event(
+                policy=policy,
+                to_status=IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+                actor_account=self.policy_approver_user,
+                actor_identity=self.policy_approver_identity,
+                reason="ILLUSTRATIVE: no source occurrence time supplied.",
+            )
+        self.assertEqual(policy.registration_events.count(), 0)
 
     def test_future_verified_binding_cannot_attribute_earlier_policy_dispute_or_withdrawal(self):
         verifier_binding = self.ensure_verified_policy_approver_binding()
