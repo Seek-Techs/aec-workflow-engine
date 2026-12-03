@@ -230,11 +230,11 @@ The preserved record is independent of current usernames, current administrator 
 
 The dedicated test group covers:
 - successful one-time root establishment and Pending-to-Verified event linkage;
-- one bootstrap per project;
+- one bootstrap per project and refusal where a project already has a Verified binding;
 - all required evidence categories;
 - prohibition on self-attestation of the target account by the bootstrap actor;
-- immutable historical record preservation;
-- refusal to bootstrap over an existing Verified project binding;
+- fail-closed behaviour when the deployment manifest is absent or any pinned value differs;
+- immutable historical record preservation after later dispute and removal of the deployment manifest;
 - normal policy registration and subsequent identity verification after bootstrap;
 - no policy approval or ordinary verification bypass.
 
@@ -280,14 +280,41 @@ The setting defaults to an empty object. An absent project entry or any mismatch
 
 ## 13. Verification status for deployment-manifest hardening
 
-**Implementation status:** Follow-up candidate pending CI.  
-**Exact deployment-manifest match tests:** Authored; execution pending.  
-**No-manifest fail-closed test:** Authored; execution pending.  
-**Historical validity after later status change and manifest removal:** Regression test authored; execution pending.  
-**Concurrency-test connection cleanup:** Updated; execution pending.  
-**Full CI:** Pending.  
-**Independent technical reassessment:** Pending.  
-**Owner acceptance:** Not granted.
+**Latest verified code candidate:** a11d8723e1d9a0006b60d3ea9cf2ef77ddfbabe1.
+
+### Push workflow — exact branch head
+
+- Workflow run: 47097829631
+- Job: 144223406775
+- Checked-out source SHA: a11d8723e1d9a0006b60d3ea9cf2ef77ddfbabe1
+- Django system check: passed; no issues.
+- Migration consistency: passed; no changes detected.
+- PostgreSQL 17 migration: passed, including `history.0010_identity_trust_bootstrap`.
+- Database health: passed; status ok and database connected.
+- Pytest: 191 collected, 191 passed in 19.07 seconds.
+- No test-database teardown warning was reported after worker-thread connection cleanup.
+
+### Pull-request workflow — merge candidate
+
+- Workflow run: 47097837760
+- Job: 144223434424
+- Tested merge candidate: `e4c1aae` (a11d8723e1d9a0006b60d3ea9cf2ef77ddfbabe1 merged into base 259ed8202bef0e7783b6d4f6f461e9177dc787cf).
+- Django system check: passed; no issues.
+- Migration consistency: passed; no changes detected.
+- PostgreSQL 17 migration: passed, including `history.0010_identity_trust_bootstrap`.
+- Database health: passed; status ok and database connected.
+- Pytest: 191 collected, 191 passed in 19.89 seconds.
+
+A further regression has since been added to explicitly simulate a project with a pre-existing Verified binding and confirm bootstrap refusal. The current PR head has therefore moved beyond the code SHA above; that additional test is pending execution on the next candidate.
+
+### Acceptance status
+
+Execution verification: SATISFIED for code candidate a11d8723e1d9a0006b60d3ea9cf2ef77ddfbabe1.  
+Deployment-manifest hardening: verified.  
+Historical record validity independent of current status/manifest: verified.  
+Pre-existing Verified binding refusal test: authored; execution pending.  
+Independent technical reassessment: completed at implementation-review level; external project-authority/source validation remains a deployment responsibility.  
+Owner acceptance: Not granted.
 
 ## 14. Governance
 

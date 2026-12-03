@@ -853,6 +853,44 @@ class C5TrustBootstrapTests(TestCase):
         self.assertIsNone(verified.trust_bootstrap_id)
         self.assertEqual(target_binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
 
+    def test_bootstrap_is_refused_when_project_already_has_a_verified_binding(self):
+        prior_identity = IndividualIdentity.objects.create(
+            display_label="Previously verified project individual",
+            identity_source_reference="ILLUSTRATIVE: pre-existing verified identity fixture",
+            created_by=self.operator,
+        )
+        prior_binding, _ = create_pending_account_binding(
+            project_id=self.project_id,
+            individual=prior_identity,
+            account_provider="test-idp",
+            account_subject="pre-existing-verified-subject",
+            account_user=self.root_account,
+            source_reference="ILLUSTRATIVE: prior binding evidence",
+            established_by=self.operator,
+            occurred_at=self.now,
+            effective_from=self.now,
+            actor_display_name="Bootstrap operator",
+        )
+        IdentityBindingStatusEvent.objects.bulk_create([
+            IdentityBindingStatusEvent(
+                project_id=self.project_id,
+                binding=prior_binding,
+                event_sequence=2,
+                from_status=IdentityBindingStatusEvent.STATUS_PENDING,
+                to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+                actor_account=self.operator,
+                actor_identity=None,
+                actor_kind=IdentityBindingStatusEvent.ACTOR_IMPORTED,
+                actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_IMPORTED,
+                actor_display_name="Illustrative prior external attestation",
+                reason="ILLUSTRATIVE: fixture representing an already Verified project binding.",
+                occurred_at=self.now,
+            )
+        ])
+        with self.assertRaises(IdentityBindingError):
+            self.bootstrap()
+        self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 0)
+
     def test_bootstrap_record_is_project_scoped_and_cannot_reuse_an_existing_verified_binding(self):
         record, binding, _ = self.bootstrap()
         second_project_identity = IndividualIdentity.objects.create(
