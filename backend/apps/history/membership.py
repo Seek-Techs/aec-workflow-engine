@@ -279,7 +279,7 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
     event_data = models.JSONField(default=dict, blank=True)
     source_time_context = models.JSONField(default=dict, blank=True)
     effective_time_quality = models.CharField(
-        max_length=16, choices=HistoricalEventMixin.TIME_QUALITY_CHOICES, default=HistoricalEventMixin.TIME_EXACT
+        max_length=16, choices=HistoricalEventMixin.TIME_QUALITY_CHOICES, blank=True, default=""
     )
     actor_identity = models.ForeignKey(
         "history.IndividualIdentity", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
@@ -376,6 +376,8 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("Membership and role lifecycle events are immutable; record a new event.")
+        if not self.effective_time_quality:
+            self.effective_time_quality = self.TIME_EXACT if self.effective_at is not None else self.TIME_UNKNOWN
         parent_field = self.parent_fk_name
         parent_id = getattr(self, f"{parent_field}_id")
         parent_model = self._meta.get_field(parent_field).remote_field.model
@@ -464,6 +466,40 @@ class RoleOccupancyEvent(_MembershipRoleEventMixin):
         self.validate_transition(latest, self.EVENT_APPOINTED)
 
 
+def _parse_time_bound(value):
+    from datetime import datetime
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if not timezone.is_aware(parsed):
+        raise ValueError("Historical time bounds must include an explicit timezone.")
+    return parsed
+
+
+def _time_relation(value, quality, bounds, at):
+    """Return before, after or unresolved without coercing imprecise dates to instants."""
+    if quality == HistoricalEventMixin.TIME_UNKNOWN:
+        return "unresolved"
+    if quality == HistoricalEventMixin.TIME_EXACT:
+        if value is None or not timezone.is_aware(value):
+            return "unresolved"
+        return "before" if value <= at else "after"
+    if quality not in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
+        return "unresolved"
+    if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
+        return "unresolved"
+    try:
+        lower = _parse_time_bound(bounds["lower"])
+        upper = _parse_time_bound(bounds["upper"])
+    except (TypeError, ValueError):
+        return "unresolved"
+    if upper < lower:
+        return "unresolved"
+    if upper <= at:
+        return "before"
+    if lower > at:
+        return "after"
+    return "unresolved"
+
+
 def _reconstruct_lifecycle(events, at, view):
     if not timezone.is_aware(at):
         raise ValueError("Historical query time must be offset-aware.")
@@ -476,53 +512,74 @@ def _reconstruct_lifecycle(events, at, view):
     incomplete = False
     state = None
     future_only = False
+    chronology_blocked = False
     for event in ordered:
-        occurrence_known = (
-            event.occurred_at is not None
-            and event.time_quality != HistoricalEventMixin.TIME_UNKNOWN
+        recorded_visible = event.recorded_at <= at
+        occurrence = _time_relation(
+            event.occurred_at,
+            event.time_quality,
+            event.source_time_context.get("occurred_at_bounds"),
+            at,
         )
-        if not occurrence_known:
+        if view == "as_known_then":
+            include = recorded_visible
+        else:
+            include = occurrence != "after"
+        if not include:
+            continue
+        visible.append(event)
+
+        if occurrence == "after":
+            future_only = True
+            continue
+        if occurrence == "unresolved":
+            incomplete = True
+            chronology_blocked = True
             unresolved.append({
                 "event_id": str(event.event_id),
                 "event_sequence": event.event_sequence,
                 "event_type": event.event_type,
-                "reason": "occurrence_time_unknown",
+                "reason": "occurrence_time_imprecise_or_unknown",
+                "time_quality": event.time_quality,
                 "occurred_at": event.occurred_at,
+                "source_time_context": event.source_time_context,
                 "recorded_at": event.recorded_at,
             })
-            if view == "as_known_then":
-                if event.recorded_at <= at:
-                    visible.append(event)
-                    incomplete = True
-            else:
-                # An event with no reliable occurrence time could belong before T.
-                incomplete = True
             continue
 
-        include = (
-            event.recorded_at <= at
-            if view == "as_known_then"
-            else event.occurred_at <= at
+        effective = _time_relation(
+            event.effective_at,
+            event.effective_time_quality,
+            event.source_time_context.get("effective_at_bounds"),
+            at,
         )
-        if not include:
+        if effective == "after":
+            future_only = True
             continue
-        visible.append(event)
-        if event.effective_at is None:
+        if effective == "unresolved":
+            incomplete = True
+            chronology_blocked = True
+            unresolved.append({
+                "event_id": str(event.event_id),
+                "event_sequence": event.event_sequence,
+                "event_type": event.event_type,
+                "reason": "effective_time_imprecise_or_unknown",
+                "effective_time_quality": event.effective_time_quality,
+                "effective_at": event.effective_at,
+                "source_time_context": event.source_time_context,
+                "recorded_at": event.recorded_at,
+            })
+            continue
+
+        if chronology_blocked:
             incomplete = True
             unresolved.append({
                 "event_id": str(event.event_id),
                 "event_sequence": event.event_sequence,
                 "event_type": event.event_type,
-                "reason": "effective_time_unknown",
-                "occurred_at": event.occurred_at,
+                "reason": "predecessor_chronology_unresolved",
                 "recorded_at": event.recorded_at,
             })
-            continue
-        # A fact may be recorded before T but describe an event that has not
-        # yet occurred. It is visible in As Known Then, but cannot change the
-        # state at T until both occurrence and effective time have arrived.
-        if event.occurred_at > at or event.effective_at > at:
-            future_only = True
             continue
         state = event.to_status
 
@@ -564,7 +621,6 @@ def _reconstruct_lifecycle(events, at, view):
             for event in visible
         ],
     }
-
 
 def reconstruct_project_membership(membership, at, view):
     """Reconstruct one membership's lifecycle; this is not the HIS-01 project query."""
