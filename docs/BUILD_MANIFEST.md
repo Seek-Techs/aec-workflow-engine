@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Product | AEC Workflow Intelligence Engine |
-| Last merged implementation increment | HIS-01.C.1 |
-| Next work package | HIS-01.C.2 — Observation and Corrective-Action History (PR #8 open; PR-head CI passed; owner review pending) |
+| Last accepted/integrated implementation increment | C5-IMPL-01.R — Identity Foundation remediation (Project Owner accepted and integrated following AD-5 to AD-7) |
+| Next work package | C5-IMPL-02.R follow-up technical review and Project Owner acceptance assessment (PR #17 remains open, draft and unmerged) |
 | Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
@@ -58,6 +58,43 @@ C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The ini
 - Candidate source currently includes stable IndividualIdentity, project-scoped IndividualAccountBinding, IdentityPolicyReference, AD-4 status events, controlled lifecycle services, migration `history.0007_identity_foundation`, focused tests and an implementation record.
 - The exact candidate source SHA is tracked by the live PR #13 head. No CI run or check result is currently associated with the candidate.
 - CI check-runs were not returned for the candidate head at this time. No tests, migrations or CI runs are claimed as passed.
-- C5-IMPL-01 remains under review and is not accepted or merged.
+- C5-IMPL-01 and C5-IMPL-01.R were subsequently accepted by the Project Owner and integrated under AD-5, AD-6 and AD-7. The earlier candidate-status text in this historical section is superseded by the current status section below.
 - Known limitations: policy source authenticity/registration authority not verified; overlapping interval enforcement is application/model-level only; ORM immutability is not database tamper-proofing.
 - Governance unchanged: WP-02 frozen; HIS-01/HIS-02 NOT PASSED; P5-T01 BLOCKED; acceptance criteria unchanged; MVP readiness unestablished.
+
+
+## Current implementation status — 3 December 2026
+
+### C5-IMPL-01 and C5-IMPL-01.R
+
+- Identity Foundation and its bounded remediation were accepted by the Project Owner and integrated following AD-5, AD-6 and AD-7.
+- The independent-review waiver under AD-5 applied only to C5-IMPL-01.R. It does not extend to later work.
+
+### C5-IMPL-02 — Membership and Role History
+
+- PR [#17](https://github.com/Seek-Techs/aec-workflow-engine/pull/17), branch `implementation/c5-impl-02-membership-role-history`.
+- Implemented and CI-verified at the original candidate head `7c03dd79a68b8228ab7277668a4ef1278f5fee47`: 259 passed in both push and pull-request workflows.
+- Project Owner accepted the implementation/verification report but explicitly withheld technical acceptance and merge authorisation.
+- Follow-up technical review identified C5-TR-01 through C5-TR-06; all six were accepted for remediation under AD-8.
+
+### C5-IMPL-02.R — Membership and Role History Remediation
+
+- Remediation definition approved under AD-8; scope strictly C5-TR-01 through C5-TR-06 and combined scenarios C5R-X01 through C5R-X08.
+- Implemented on the PR #17 branch with migration `history.0014_c5_impl_02r_membership_role_remediation`.
+- Tested source head: `1e6fce24201af9d23cddaee0aeaf0e670f277981`.
+- Push CI run [47171376584](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47171376584), run #299: 287/287 tests passed.
+- Pull-request CI run [47171385870](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47171385870), run #300: 287/287 tests passed.
+- Both runs passed Django checks, migration consistency, PostgreSQL 17 migrations and Django/database health smoke tests.
+- Implementation record: `docs/implementation/C5-IMPL-02R-MEMBERSHIP-ROLE-REMEDIATION-IMPLEMENTATION.md`.
+- CI verification record: `docs/validation/C5-IMPL-02R-CI-VERIFICATION.md`.
+- Follow-up technical review and Project Owner acceptance assessment remain separate gates. PR #17 remains open, draft and unmerged; merge authorisation has not been granted.
+
+### Governance status
+
+- HIS-01: NOT PASSED.
+- HIS-02: NOT PASSED.
+- P5-T01: BLOCKED.
+- MVP acceptance criteria: unchanged.
+- MVP readiness: UNESTABLISHED.
+
+Passing CI does not automatically grant technical acceptance, Project Owner acceptance, HIS-01/HIS-02 acceptance or merge authority.
