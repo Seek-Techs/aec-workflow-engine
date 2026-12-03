@@ -207,19 +207,19 @@ CREATE TRIGGER history_c5_role_supersession_integrity_trg
 BEFORE INSERT OR UPDATE ON history_roleoccupancysupersession
 FOR EACH ROW EXECUTE FUNCTION history_c5_role_supersession_integrity();
 
-CREATE OR REPLACE FUNCTION history_c5_membership_identity_guard() RETURNS trigger AS $
+CREATE OR REPLACE FUNCTION history_c5_membership_identity_guard() RETURNS trigger AS $$
 BEGIN
   IF NEW.project_id IS DISTINCT FROM OLD.project_id OR NEW.individual_id IS DISTINCT FROM OLD.individual_id THEN
     RAISE EXCEPTION 'ProjectMembership project and individual identity are immutable';
   END IF;
   RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 CREATE TRIGGER history_c5_membership_identity_guard_trg
 BEFORE UPDATE OF project_id, individual_id ON history_projectmembership
 FOR EACH ROW EXECUTE FUNCTION history_c5_membership_identity_guard();
 
-CREATE OR REPLACE FUNCTION history_c5_role_identity_guard() RETURNS trigger AS $
+CREATE OR REPLACE FUNCTION history_c5_role_identity_guard() RETURNS trigger AS $$
 BEGIN
   IF NEW.project_id IS DISTINCT FROM OLD.project_id
      OR NEW.individual_id IS DISTINCT FROM OLD.individual_id
@@ -228,12 +228,12 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 CREATE TRIGGER history_c5_role_identity_guard_trg
 BEFORE UPDATE OF project_id, individual_id, membership_id ON history_roleoccupancy
 FOR EACH ROW EXECUTE FUNCTION history_c5_role_identity_guard();
 
-CREATE OR REPLACE FUNCTION history_c5_account_binding_identity_guard() RETURNS trigger AS $
+CREATE OR REPLACE FUNCTION history_c5_account_binding_identity_guard() RETURNS trigger AS $$
 BEGIN
   IF NEW.project_id IS DISTINCT FROM OLD.project_id
      OR NEW.individual_id IS DISTINCT FROM OLD.individual_id
@@ -244,7 +244,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 CREATE TRIGGER history_c5_account_binding_identity_guard_trg
 BEFORE UPDATE OF project_id, individual_id, account_user_id, account_provider, account_subject
 ON history_individualaccountbinding
