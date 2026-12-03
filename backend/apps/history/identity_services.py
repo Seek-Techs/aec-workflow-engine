@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from .identity import (
     IdentityBindingStatusEvent,
+    IdentityTrustBootstrap,
     IdentityPolicyRegistrationEvent,
     IdentityPolicyReference,
     IndividualAccountBinding,
@@ -128,3 +129,109 @@ def record_identity_policy_registration_event(
     except ValidationError as exc:
         raise IdentityBindingError(str(exc)) from exc
     return event
+
+
+
+@transaction.atomic
+def bootstrap_project_trust_root(
+    *,
+    project_id,
+    identity_display_label,
+    identity_source_reference,
+    account_provider,
+    account_subject,
+    account_user,
+    bootstrap_actor_account,
+    bootstrap_actor_provider,
+    bootstrap_actor_subject,
+    authority_basis_reference,
+    bootstrap_provenance_reference,
+    evidence_basis,
+    occurred_at,
+    effective_from=None,
+    effective_until=None,
+    bootstrap_actor_identity=None,
+):
+    """Establish exactly one initial project trust root from external evidence.
+
+    This is a narrowly scoped root-establishment operation, not a general
+    verification override. It creates an immutable bootstrap record and a
+    linked Pending -> Verified event in one transaction. It does not create,
+    approve or bypass registration of an identity policy.
+    """
+    from .identity import IndividualIdentity
+
+    if account_user is None or bootstrap_actor_account is None:
+        raise IdentityBindingError("The initial account and bootstrap actor must both be authenticated accounts.")
+    if account_user.pk == bootstrap_actor_account.pk:
+        raise IdentityBindingError("The bootstrap actor cannot attest their own account as the initial trust root.")
+    if IdentityTrustBootstrap.objects.filter(project_id=project_id).exists():
+        raise IdentityBindingError("This project already has its one-time trust-bootstrap record.")
+    if IndividualAccountBinding.objects.filter(
+        project_id=project_id,
+        status_events__to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+    ).exists():
+        raise IdentityBindingError("A project with an already Verified binding cannot establish another bootstrap root.")
+    try:
+        identity = IndividualIdentity.objects.create(
+            display_label=identity_display_label,
+            identity_source_reference=identity_source_reference,
+            created_by=bootstrap_actor_account,
+        )
+        binding, _pending_event = create_pending_account_binding(
+            project_id=project_id,
+            individual=identity,
+            account_provider=account_provider,
+            account_subject=account_subject,
+            account_user=account_user,
+            source_reference=bootstrap_provenance_reference,
+            established_by=bootstrap_actor_account,
+            evidence_references=evidence_basis,
+            occurred_at=occurred_at,
+            effective_from=effective_from if effective_from is not None else occurred_at,
+            effective_until=effective_until,
+            actor_display_name=bootstrap_actor_account.get_username(),
+        )
+        bootstrap = IdentityTrustBootstrap(
+            project_id=project_id,
+            bootstrap_identity=identity,
+            binding=binding,
+            account_provider=account_provider,
+            account_subject=account_subject,
+            bootstrap_actor_account=bootstrap_actor_account,
+            bootstrap_actor_identity=bootstrap_actor_identity,
+            bootstrap_actor_provider=bootstrap_actor_provider,
+            bootstrap_actor_subject=bootstrap_actor_subject,
+            authority_basis_reference=authority_basis_reference,
+            bootstrap_provenance_reference=bootstrap_provenance_reference,
+            evidence_basis=evidence_basis,
+            occurred_at=occurred_at,
+            effective_from=effective_from if effective_from is not None else occurred_at,
+            effective_until=effective_until,
+        )
+        bootstrap.save()
+        event = IdentityBindingStatusEvent(
+            project_id=project_id,
+            binding=binding,
+            from_status=IdentityBindingStatusEvent.STATUS_PENDING,
+            to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+            actor_account=bootstrap_actor_account,
+            actor_identity=bootstrap_actor_identity,
+            actor_kind=IdentityBindingStatusEvent.ACTOR_INDIVIDUAL,
+            actor_attribution_status=(
+                IdentityBindingStatusEvent.ATTRIBUTION_VERIFIED_INDIVIDUAL
+                if bootstrap_actor_identity is not None
+                else IdentityBindingStatusEvent.ATTRIBUTION_ACCOUNT_ONLY
+            ),
+            actor_display_name=bootstrap_actor_account.get_username(),
+            reason=f"Initial project trust root established under external authority basis; bootstrap {bootstrap.bootstrap_id}.",
+            trust_bootstrap=bootstrap,
+            evidence_references=evidence_basis,
+            occurred_at=occurred_at,
+            effective_at=effective_from if effective_from is not None else occurred_at,
+            time_quality=IndividualAccountBinding.TIME_EXACT,
+        )
+        event.save()
+        return bootstrap, binding, event
+    except ValidationError as exc:
+        raise IdentityBindingError(str(exc)) from exc

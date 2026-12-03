@@ -13,11 +13,13 @@ from apps.history.identity import (
     IdentityBindingStatusEvent,
     IdentityPolicyReference,
     IdentityPolicyRegistrationEvent,
+    IdentityTrustBootstrap,
     IndividualAccountBinding,
     IndividualIdentity,
 )
 from apps.history.identity_services import (
     IdentityBindingError,
+    bootstrap_project_trust_root,
     create_pending_account_binding,
     record_binding_status_transition,
     record_identity_policy_registration_event,
@@ -653,3 +655,181 @@ class C5VerifierTemporalBoundaryTests(C5IdentityFoundationTests):
         with self.assertRaises(IdentityBindingError):
             self.verify(binding)
         self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_PENDING)
+
+
+
+class C5TrustBootstrapTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.operator = User.objects.create_user(username="bootstrap-operator")
+        self.root_account = User.objects.create_user(username="initial-trust-root")
+        self.project_id = uuid.uuid4()
+        self.now = timezone.now()
+        self.evidence = [
+            {"type": "target_identity_evidence", "reference": "ILLUSTRATIVE: identity document ID-01", "provenance": "test fixture; source register"},
+            {"type": "account_control_evidence", "reference": "ILLUSTRATIVE: account-control attestation AC-01", "provenance": "test fixture; identity provider"},
+            {"type": "authority_instrument", "reference": "ILLUSTRATIVE: project constitution clause 2", "provenance": "test fixture; signed project instrument"},
+            {"type": "bootstrap_actor_account_evidence", "reference": "ILLUSTRATIVE: operator account subject attestation OA-01", "provenance": "test fixture; identity provider"},
+            {"type": "bootstrap_actor_authorisation", "reference": "ILLUSTRATIVE: appointment of bootstrap operator BO-01", "provenance": "test fixture; signed appointment"},
+        ]
+
+    def bootstrap(self, **overrides):
+        values = {
+            "project_id": self.project_id,
+            "identity_display_label": "Initial Project Trust Root",
+            "identity_source_reference": "ILLUSTRATIVE: independently checked identity dossier ID-01",
+            "account_provider": "test-idp",
+            "account_subject": "immutable-root-subject-01",
+            "account_user": self.root_account,
+            "bootstrap_actor_account": self.operator,
+            "bootstrap_actor_provider": "test-idp",
+            "bootstrap_actor_subject": "immutable-operator-subject-01",
+            "authority_basis_reference": "ILLUSTRATIVE: signed project constitution clause 2 authorises initial trust establishment",
+            "bootstrap_provenance_reference": "ILLUSTRATIVE: controlled bootstrap register entry BOOT-001",
+            "evidence_basis": self.evidence,
+            "occurred_at": self.now,
+            "effective_from": self.now,
+        }
+        values.update(overrides)
+        return bootstrap_project_trust_root(**values)
+
+    def test_bootstrap_creates_one_immutable_root_and_linked_verified_event(self):
+        record, binding, verified_event = self.bootstrap()
+        self.assertEqual(record.project_id, self.project_id)
+        self.assertEqual(record.bootstrap_identity_id, binding.individual_id)
+        self.assertEqual(record.account_provider, "test-idp")
+        self.assertEqual(record.account_subject, "immutable-root-subject-01")
+        self.assertEqual(record.bootstrap_actor_account_id, self.operator.pk)
+        self.assertEqual(record.bootstrap_actor_provider, "test-idp")
+        self.assertEqual(record.bootstrap_actor_subject, "immutable-operator-subject-01")
+        self.assertEqual(record.evidence_basis, self.evidence)
+        self.assertEqual(record.occurred_at, self.now)
+        self.assertIsNotNone(record.recorded_at)
+        self.assertEqual(verified_event.trust_bootstrap_id, record.bootstrap_id)
+        self.assertEqual(verified_event.from_status, IdentityBindingStatusEvent.STATUS_PENDING)
+        self.assertEqual(verified_event.to_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
+        self.assertEqual(verified_event.actor_attribution_status, IdentityBindingStatusEvent.ATTRIBUTION_ACCOUNT_ONLY)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
+        self.assertEqual(binding.status_events.count(), 2)
+
+    def test_project_cannot_create_a_second_bootstrap_root(self):
+        self.bootstrap()
+        with self.assertRaises(IdentityBindingError):
+            self.bootstrap(identity_display_label="Second Root", account_subject="second-root-subject")
+
+    def test_bootstrap_requires_all_four_external_evidence_categories(self):
+        before = IndividualIdentity.objects.count()
+        incomplete = [item for item in self.evidence if item["type"] != "bootstrap_actor_authorisation"]
+        with self.assertRaises(IdentityBindingError):
+            self.bootstrap(evidence_basis=incomplete)
+        self.assertEqual(IndividualIdentity.objects.count(), before)
+        self.assertEqual(IndividualAccountBinding.objects.filter(project_id=self.project_id).count(), 0)
+        self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 0)
+
+    def test_bootstrap_actor_cannot_attest_their_own_account_as_root(self):
+        with self.assertRaises(IdentityBindingError):
+            self.bootstrap(account_user=self.operator)
+
+    def test_bootstrap_record_is_immutable_and_preserves_identity_and_authority_basis(self):
+        record, binding, _ = self.bootstrap()
+        original_recorded_at = record.recorded_at
+        record.account_subject = "changed-subject"
+        with self.assertRaises(ValidationError):
+            record.save()
+        with self.assertRaises(ValidationError):
+            record.delete()
+        record.refresh_from_db()
+        self.assertEqual(record.account_subject, "immutable-root-subject-01")
+        self.assertEqual(record.authority_basis_reference, "ILLUSTRATIVE: signed project constitution clause 2 authorises initial trust establishment")
+        self.assertEqual(record.recorded_at, original_recorded_at)
+        self.assertEqual(record.bootstrap_identity_id, binding.individual_id)
+
+    def test_bootstrap_does_not_bypass_normal_policy_registration_or_later_verification(self):
+        record, binding, _ = self.bootstrap()
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="BOOTSTRAP-FOLLOW-ON-POLICY",
+            revision_label="v1",
+            policy_content={
+                "authorised_verifiers": [{
+                    "individual_id": str(record.bootstrap_identity_id),
+                    "account_provider": "test-idp",
+                    "account_subject": "immutable-root-subject-01",
+                }],
+                "required_evidence_types": ["identity_record", "account_control_record"],
+            },
+            source_reference="ILLUSTRATIVE: project identity policy instrument IP-01",
+            created_by=self.operator,
+        )
+        approval = record_identity_policy_registration_event(
+            policy=policy,
+            to_status=IdentityPolicyRegistrationEvent.STATUS_APPROVED,
+            actor_account=self.root_account,
+            actor_identity=record.bootstrap_identity,
+            reason="ILLUSTRATIVE: initial root approves the policy under the cited project authority.",
+            occurred_at=self.now + timedelta(minutes=1),
+            authority_reference="ILLUSTRATIVE: project constitution clause 2",
+            approval_reference="ILLUSTRATIVE: policy approval minute PA-01",
+            evidence_references=[{"reference": "ILLUSTRATIVE: signed approval PA-01", "provenance": "test fixture; project records"}],
+        )
+        self.assertEqual(approval.to_status, IdentityPolicyRegistrationEvent.STATUS_APPROVED)
+        self.assertEqual(policy.current_registration_status, IdentityPolicyReference.REGISTRATION_APPROVED)
+
+        target = IndividualIdentity.objects.create(
+            display_label="Second Project Individual",
+            identity_source_reference="ILLUSTRATIVE: identity dossier ID-02",
+            created_by=self.operator,
+        )
+        target_binding, _ = create_pending_account_binding(
+            project_id=self.project_id,
+            individual=target,
+            account_provider="test-idp",
+            account_subject="immutable-second-subject-02",
+            account_user=self.operator,
+            source_reference="ILLUSTRATIVE: account assertion AA-02",
+            established_by=self.operator,
+            occurred_at=self.now + timedelta(minutes=2),
+            effective_from=self.now + timedelta(minutes=2),
+            actor_display_name="Bootstrap operator",
+        )
+        verified = record_binding_status_transition(
+            binding=target_binding,
+            to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+            actor_account=self.root_account,
+            actor_identity=record.bootstrap_identity,
+            actor_display_name="Initial Project Trust Root",
+            reason="ILLUSTRATIVE: second identity verified under the normally registered policy.",
+            occurred_at=self.now + timedelta(minutes=3),
+            identity_policy=policy,
+            evidence_references=[
+                {"type": "identity_record", "reference": "ILLUSTRATIVE: ID-02", "provenance": "test fixture"},
+                {"type": "account_control_record", "reference": "ILLUSTRATIVE: AA-02", "provenance": "test fixture"},
+            ],
+        )
+        self.assertEqual(verified.to_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
+        self.assertIsNone(verified.trust_bootstrap_id)
+        self.assertEqual(target_binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
+
+    def test_bootstrap_record_is_project_scoped_and_cannot_reuse_an_existing_verified_binding(self):
+        record, binding, _ = self.bootstrap()
+        second_project_identity = IndividualIdentity.objects.create(
+            display_label="Other project person",
+            identity_source_reference="ILLUSTRATIVE: other project identity",
+            created_by=self.operator,
+        )
+        other_project = uuid.uuid4()
+        other_binding, _ = create_pending_account_binding(
+            project_id=other_project,
+            individual=second_project_identity,
+            account_provider="test-idp",
+            account_subject="other-project-subject",
+            account_user=self.root_account,
+            source_reference="ILLUSTRATIVE: other project account evidence",
+            established_by=self.operator,
+            occurred_at=self.now,
+            effective_from=self.now,
+            actor_display_name="Bootstrap operator",
+        )
+        self.assertEqual(other_binding.project_id, other_project)
+        self.assertEqual(record.project_id, self.project_id)
+        self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 1)

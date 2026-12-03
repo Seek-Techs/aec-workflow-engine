@@ -377,6 +377,130 @@ class IndividualAccountBindingStatus:
     VERIFIED = "verified"
 
 
+
+
+class IdentityTrustBootstrap(models.Model):
+    """One externally evidenced, project-scoped establishment of the initial trust root."""
+
+    bootstrap_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    bootstrap_identity = models.ForeignKey(
+        IndividualIdentity, on_delete=models.PROTECT, related_name="trust_bootstrap_records"
+    )
+    binding = models.OneToOneField(
+        IndividualAccountBinding, on_delete=models.PROTECT, related_name="trust_bootstrap_record"
+    )
+    account_provider = models.CharField(max_length=80)
+    account_subject = models.CharField(max_length=255)
+    bootstrap_actor_account = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="performed_identity_trust_bootstraps"
+    )
+    bootstrap_actor_identity = models.ForeignKey(
+        IndividualIdentity, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="performed_identity_trust_bootstraps",
+    )
+    bootstrap_actor_provider = models.CharField(max_length=80)
+    bootstrap_actor_subject = models.CharField(max_length=255)
+    authority_basis_reference = models.TextField()
+    bootstrap_provenance_reference = models.TextField()
+    evidence_basis = models.JSONField()
+    occurred_at = models.DateTimeField()
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    effective_from = models.DateTimeField(null=True, blank=True)
+    effective_until = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["recorded_at", "bootstrap_id"]
+        constraints = [
+            models.UniqueConstraint(fields=["project_id"], name="identity_trust_bootstrap_project_uniq"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.binding_id:
+            binding = self.binding
+            if binding.project_id != self.project_id:
+                raise ValidationError("Trust bootstrap and account binding must share one project.")
+            if binding.individual_id != self.bootstrap_identity_id:
+                raise ValidationError("Trust bootstrap identity must match the bound individual.")
+            if binding.account_provider != self.account_provider or binding.account_subject != self.account_subject:
+                raise ValidationError("Trust bootstrap must preserve the exact immutable account provider and subject.")
+            if binding.account_user_id is None:
+                raise ValidationError("The initial trusted account must be linked to its authenticated account.")
+            if binding.latest_recorded_status != IdentityBindingStatusEvent.STATUS_PENDING:
+                raise ValidationError("Trust bootstrap must start from a newly Pending account binding.")
+        if not self.authority_basis_reference.strip() or not self.bootstrap_provenance_reference.strip():
+            raise ValidationError("Trust bootstrap requires an external authority basis and provenance reference.")
+        if not self.account_provider.strip() or not self.account_subject.strip():
+            raise ValidationError("Trust bootstrap requires the initial immutable account provider and subject.")
+        if not self.bootstrap_actor_provider.strip() or not self.bootstrap_actor_subject.strip():
+            raise ValidationError("Trust bootstrap must preserve the bootstrap actor's immutable account issuer and subject.")
+        if self.bootstrap_actor_account_id is None:
+            raise ValidationError("Trust bootstrap requires an attributable authenticated bootstrap actor.")
+        if self.binding_id and self.bootstrap_actor_account_id == self.binding.account_user_id:
+            raise ValidationError("The bootstrap actor cannot attest their own account as the initial trust root.")
+        if self.bootstrap_actor_identity_id:
+            if self.bootstrap_actor_identity_id == self.bootstrap_identity_id:
+                raise ValidationError("The bootstrap actor cannot be asserted as the initial trust-root individual.")
+            actor_bindings = IndividualAccountBinding.objects.filter(
+                project_id=self.project_id,
+                individual_id=self.bootstrap_actor_identity_id,
+                account_user_id=self.bootstrap_actor_account_id,
+            )
+            actor_verified_at_occurrence = False
+            for actor_binding in actor_bindings:
+                latest_actor_event = actor_binding.status_events.order_by("-event_sequence").first()
+                if (
+                    latest_actor_event is not None
+                    and latest_actor_event.to_status == IdentityBindingStatusEvent.STATUS_VERIFIED
+                    and latest_actor_event.occurred_at is not None
+                    and latest_actor_event.occurred_at <= self.occurred_at
+                    and (actor_binding.effective_from is None or self.occurred_at >= actor_binding.effective_from)
+                    and (actor_binding.effective_until is None or self.occurred_at <= actor_binding.effective_until)
+                ):
+                    actor_verified_at_occurrence = True
+                    break
+            if not actor_verified_at_occurrence:
+                raise ValidationError("A named bootstrap actor identity requires a separately Verified binding applicable at bootstrap occurrence time.")
+        if not isinstance(self.evidence_basis, list):
+            raise ValidationError("Trust-bootstrap evidence basis must be a list.")
+        required_types = {
+            "target_identity_evidence",
+            "account_control_evidence",
+            "authority_instrument",
+            "bootstrap_actor_account_evidence",
+            "bootstrap_actor_authorisation",
+        }
+        supplied_types = {
+            item.get("type") for item in self.evidence_basis
+            if isinstance(item, dict) and item.get("type") and item.get("reference") and item.get("provenance")
+        }
+        if not required_types.issubset(supplied_types):
+            raise ValidationError(
+                "Trust bootstrap requires target identity, account control, authority instrument and bootstrap actor authorisation evidence."
+            )
+        if self.effective_from and self.effective_until and self.effective_until <= self.effective_from:
+            raise ValidationError("Trust-bootstrap effective end must be later than its start.")
+        if self.occurred_at is None:
+            raise ValidationError("Trust bootstrap requires an explicit occurrence time.")
+        if IdentityTrustBootstrap.objects.filter(project_id=self.project_id).exclude(pk=self.pk).exists():
+            raise ValidationError("A project may have only one initial trust-bootstrap record.")
+        if IndividualAccountBinding.objects.filter(
+            project_id=self.project_id,
+            status_events__to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+        ).exclude(pk=self.binding_id).exists():
+            raise ValidationError("A trust bootstrap cannot create a second root after a project binding is already Verified.")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Trust-bootstrap records are immutable; corrections require a separate governed record.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Trust-bootstrap records cannot be deleted through the application.")
+
+
 class IdentityBindingStatusEvent(models.Model):
     STATUS_PENDING = "pending"
     STATUS_VERIFIED = "verified"
@@ -433,6 +557,10 @@ class IdentityBindingStatusEvent(models.Model):
         IdentityPolicyReference, on_delete=models.PROTECT, null=True, blank=True,
         related_name="binding_status_events",
     )
+    trust_bootstrap = models.OneToOneField(
+        IdentityTrustBootstrap, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="verification_event",
+    )
     evidence_references = models.JSONField(default=list, blank=True)
     occurred_at = models.DateTimeField(null=True, blank=True)
     recorded_at = models.DateTimeField(auto_now_add=True)
@@ -463,7 +591,27 @@ class IdentityBindingStatusEvent(models.Model):
             raise ValidationError("Every binding status event requires actor attribution and a reason.")
         if self.actor_kind == self.ACTOR_INDIVIDUAL and self.actor_account_id is None:
             raise ValidationError({"actor_account": "Individual event attribution requires an authenticated account."})
-        if self.actor_attribution_status == self.ATTRIBUTION_VERIFIED_INDIVIDUAL:
+        if self.trust_bootstrap_id:
+            bootstrap = self.trust_bootstrap
+            if self.to_status != self.STATUS_VERIFIED or self.identity_policy_id:
+                raise ValidationError("A trust-bootstrap reference is valid only for the initial Verified event and cannot replace policy registration.")
+            if bootstrap.project_id != self.project_id or bootstrap.binding_id != self.binding_id:
+                raise ValidationError("Trust-bootstrap event must match its exact project and initial account binding.")
+            if self.actor_account_id != bootstrap.bootstrap_actor_account_id:
+                raise ValidationError("Trust-bootstrap event actor must match the preserved bootstrap actor account.")
+            if self.actor_identity_id != bootstrap.bootstrap_actor_identity_id:
+                raise ValidationError("Trust-bootstrap event actor identity must match the bootstrap record.")
+            expected_attribution = (
+                self.ATTRIBUTION_VERIFIED_INDIVIDUAL if bootstrap.bootstrap_actor_identity_id
+                else self.ATTRIBUTION_ACCOUNT_ONLY
+            )
+            if self.actor_attribution_status != expected_attribution:
+                raise ValidationError("Trust-bootstrap event actor attribution must reflect the evidence actually preserved.")
+            if self.occurred_at != bootstrap.occurred_at or self.evidence_references != bootstrap.evidence_basis:
+                raise ValidationError("Trust-bootstrap event must preserve the bootstrap occurrence time and exact evidence basis.")
+            if self.from_status != self.STATUS_PENDING:
+                raise ValidationError("Trust bootstrap may only establish the initial Pending-to-Verified transition.")
+        elif self.actor_attribution_status == self.ATTRIBUTION_VERIFIED_INDIVIDUAL:
             if self.actor_account_id is None or self.actor_identity_id is None:
                 raise ValidationError("Verified individual attribution requires both account and individual identity.")
             if not self._has_verified_verifier_binding():
@@ -491,7 +639,11 @@ class IdentityBindingStatusEvent(models.Model):
             if self.to_status not in allowed[previous.to_status]:
                 raise ValidationError("The requested identity-binding status transition is not permitted.")
 
-        if self.to_status == self.STATUS_VERIFIED:
+        if self.to_status == self.STATUS_VERIFIED and self.trust_bootstrap_id:
+            # The dedicated, one-per-project bootstrap is the only root-establishment path.
+            # It is not a general verifier override and it does not register or approve a policy.
+            self.trust_bootstrap.clean()
+        elif self.to_status == self.STATUS_VERIFIED:
             if self.actor_attribution_status != self.ATTRIBUTION_VERIFIED_INDIVIDUAL:
                 raise ValidationError("Verified transition requires independently verified individual attribution for its actor.")
             if self.identity_policy_id is None:

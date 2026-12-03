@@ -151,3 +151,104 @@ Successful CI does not itself establish implementation acceptance or close proje
 ## 8. Governance
 
 WP-02 remains frozen. HIS-01 and HIS-02 remain NOT PASSED. P5-T01 remains BLOCKED. Acceptance criteria remain unchanged and MVP readiness remains unestablished. This implementation record does not authorise merge or deployment.
+
+
+## 9. Owner-approved one-time trust bootstrap
+
+**Owner approval:** 3 December 2026.  
+**Scope:** Narrow corrective extension to C5R-01 and C5R-02.  
+**Purpose:** Establish one externally evidenced initial project trust root without creating a general administrator verification route.
+
+### 9.1 Immutable bootstrap record
+
+The new `IdentityTrustBootstrap` record preserves:
+- project scope;
+- bootstrap IndividualIdentity;
+- exact account binding;
+- immutable account provider and subject;
+- bootstrap actor's authenticated account;
+- bootstrap actor's immutable provider and account subject;
+- optional bootstrap actor IndividualIdentity only where independently Verified at bootstrap occurrence;
+- external authority-basis reference;
+- bootstrap provenance reference;
+- structured evidence basis;
+- occurred_at, server-assigned recorded_at and effective interval.
+
+The bootstrap record is immutable and protected from deletion. A database uniqueness constraint permits only one bootstrap record per project. Bootstrap is refused if the project already has a Verified account binding.
+
+### 9.2 Controlled bootstrap sequence
+
+The service `bootstrap_project_trust_root` performs the following in one transaction:
+
+1. Requires distinct authenticated bootstrap-actor and target accounts.
+2. Creates the stable IndividualIdentity.
+3. Creates the target account binding and its initial Pending event.
+4. Validates the external authority basis and evidence basis.
+5. Creates the immutable, project-scoped IdentityTrustBootstrap record.
+6. Appends the linked Pending-to-Verified event.
+7. Rolls back all records if any step fails.
+
+The evidence basis must contain provenance-backed references for:
+- target identity evidence;
+- target account-control evidence;
+- the authority instrument;
+- bootstrap actor account evidence;
+- bootstrap actor authorisation.
+
+The bootstrap event preserves the actual bootstrap actor account. Unless the actor's own identity is independently established, attribution remains account-only/unverified. The target is the individual established by the external authority and evidence basis.
+
+### 9.3 Boundary with normal controls
+
+The bootstrap is a dedicated initial-root establishment path, not a reusable verifier override.
+
+- It cannot be invoked for a second root in the same project.
+- It cannot be used after another project binding is Verified.
+- It cannot attest the bootstrap actor's own account as the root account.
+- It cannot approve, create or register an identity policy.
+- The bootstrap event is linked one-to-one to its immutable bootstrap record and exact initial binding.
+- The bootstrap event cannot be used for a later binding or a non-initial status transition.
+- Every subsequent identity verification must use the ordinary approved-policy, verifier-binding, immutable account-subject and evidence checks.
+- Identity-policy registration remains a separate normal lifecycle operation. The initial root must approve a Pending policy through the existing policy-registration event controls, with authority and provenance references and a Verified binding.
+
+There is no public bootstrap API or general administrator bypass in this increment. The service is an internal controlled operation. Production invocation must be governed by an approved project bootstrap procedure and independently checked source instruments.
+
+### 9.4 External authority limitation
+
+The application preserves the supplied authority, actor, source and evidence references. It does not cryptographically authenticate external documents or independently adjudicate the legal/contractual authority of the issuer or bootstrap operator. That remains a project-governance and source-validation responsibility. Missing or disputed external evidence must prevent bootstrap.
+
+### 9.5 Historical preservation
+
+The bootstrap record and linked status event preserve the answer basis for:
+
+> Why was this individual trusted as the initial verifier?
+
+The preserved record is independent of current usernames, current administrator status or mutable application state. It includes project, identity, account subject, evidence basis, authority basis, bootstrap actor, occurrence time, record time and provenance. A later HIS-01 reconstruction increment may expose this record through its project history query/export; no project-wide reconstruction endpoint is added here.
+
+### 9.6 Bootstrap regression tests
+
+The dedicated test group covers:
+- successful one-time root establishment and Pending-to-Verified event linkage;
+- one bootstrap per project;
+- all required evidence categories;
+- prohibition on self-attestation of the target account by the bootstrap actor;
+- immutable historical record preservation;
+- refusal to bootstrap over an existing Verified project binding;
+- normal policy registration and subsequent identity verification after bootstrap;
+- no policy approval or ordinary verification bypass.
+
+Test evidence uses explicitly ILLUSTRATIVE records and does not constitute real project authority.
+
+## 10. Verification status for bootstrap increment
+
+**Implementation status:** Committed candidate pending CI.  
+**Migration:** Pending execution.  
+**Bootstrap regression tests:** Authored; execution pending.  
+**Full regression suite:** Pending.  
+**Independent technical reassessment:** Pending.  
+**Owner acceptance:** Not granted.
+
+The earlier 181/181 CI result verifies the pre-bootstrap C5-IMPL-01.R candidate only. It does not verify this bootstrap increment.
+
+## 11. Governance
+
+WP-02 remains frozen. HIS-01 and HIS-02 remain NOT PASSED. P5-T01 remains BLOCKED. Acceptance criteria remain unchanged and MVP readiness remains unestablished. PR #13 remains open and unmerged.

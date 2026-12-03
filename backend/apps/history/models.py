@@ -790,6 +790,7 @@ from .verification import VerificationAttemptEvidence  # noqa: E402
 # domain module readable; import them here so Django registers them normally.
 from .identity import (  # noqa: E402,F401
     IdentityBindingStatusEvent,
+    IdentityTrustBootstrap,
     IdentityPolicyRegistrationEvent,
     IdentityPolicyReference,
     IndividualAccountBinding,
