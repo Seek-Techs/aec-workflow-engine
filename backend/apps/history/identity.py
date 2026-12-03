@@ -136,6 +136,9 @@ class IdentityPolicyReference(models.Model):
             )
             if not any(
                 binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
+                and (latest := binding.status_events.order_by("-event_sequence").first()) is not None
+                and latest.occurred_at is not None
+                and latest.occurred_at <= self.registration_approved_at
                 and (binding.effective_from is None or self.registration_approved_at >= binding.effective_from)
                 and (binding.effective_until is None or self.registration_approved_at <= binding.effective_until)
                 for binding in approver_bindings
@@ -338,8 +341,12 @@ class IdentityPolicyRegistrationEvent(models.Model):
             )
             if not any(
                 binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
-                and (binding.effective_from is None or (self.occurred_at and self.occurred_at >= binding.effective_from))
-                and (binding.effective_until is None or (self.occurred_at and self.occurred_at <= binding.effective_until))
+                and (latest := binding.status_events.order_by("-event_sequence").first()) is not None
+                and latest.occurred_at is not None
+                and self.occurred_at is not None
+                and latest.occurred_at <= self.occurred_at
+                and (binding.effective_from is None or self.occurred_at >= binding.effective_from)
+                and (binding.effective_until is None or self.occurred_at <= binding.effective_until)
                 for binding in bindings
             ):
                 raise ValidationError("Policy approver must have an applicable Verified project account binding.")
@@ -568,6 +575,11 @@ class IdentityBindingStatusEvent(models.Model):
             )
             for binding in matches:
                 if binding.latest_recorded_status != IndividualAccountBindingStatus.VERIFIED:
+                    continue
+                latest_status_event = binding.status_events.order_by("-event_sequence").first()
+                if latest_status_event is None or latest_status_event.occurred_at is None:
+                    continue
+                if latest_status_event.occurred_at > self.occurred_at:
                     continue
                 if binding.effective_from and self.occurred_at < binding.effective_from:
                     continue

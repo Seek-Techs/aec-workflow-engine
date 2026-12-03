@@ -641,3 +641,15 @@ class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
         )
         self.assertEqual(approved.to_status, IdentityPolicyRegistrationEvent.STATUS_APPROVED)
         self.assertEqual(pending.current_registration_status, IdentityPolicyReference.REGISTRATION_APPROVED)
+
+
+class C5VerifierTemporalBoundaryTests(C5IdentityFoundationTests):
+    def test_future_verified_binding_event_cannot_authorise_earlier_verification(self):
+        verifier_binding = self.ensure_verified_verifier_binding()
+        binding = self.make_binding()
+        verifier_binding.status_events.filter(
+            to_status=IdentityBindingStatusEvent.STATUS_VERIFIED
+        ).update(occurred_at=self.now + timedelta(minutes=2))
+        with self.assertRaises(IdentityBindingError):
+            self.verify(binding)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_PENDING)
