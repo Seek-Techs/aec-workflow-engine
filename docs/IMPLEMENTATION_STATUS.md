@@ -156,7 +156,7 @@ C5-IMPL-01 and its bounded remediation C5-IMPL-01.R were accepted by the Project
 
 ### Follow-up review and acceptance gates
 
-- Follow-up technical review: pending.
+- Follow-up technical review: completed; recommendation to proceed to Project Owner acceptance assessment.
 - Project Owner acceptance assessment: pending.
 - Merge assessment: pending.
 - PR #17: open, draft and unmerged.
