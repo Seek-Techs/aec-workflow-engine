@@ -5,7 +5,7 @@ from threading import Barrier
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import DatabaseError, connection, transaction, close_old_connections
+from django.db import DatabaseError, connection, connections, transaction, close_old_connections
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
@@ -77,13 +77,13 @@ class C5Impl02RemediationTests(TestCase):
             effective_at=lower,
             source_time_context={
                 "source_representation": "ILLUSTRATIVE: original source date/time wording",
+                "source_timezone": "Africa/Lagos",
                 "occurred_at_bounds": {
                     "lower": lower.isoformat(),
                     "upper": upper.isoformat(),
                     "lower_inclusive": True,
                     "upper_inclusive": True,
                     "source_precision": "date_only",
-                    "source_timezone": "Africa/Lagos",
                 }
             },
         )
@@ -387,7 +387,6 @@ class C5Impl02RemediationTests(TestCase):
                     "lower_inclusive": True,
                     "upper_inclusive": True,
                     "source_precision": "date_only",
-                    "source_timezone": "Africa/Lagos",
                 }
             },
             reason="ILLUSTRATIVE: uncertain suspension chronology",
@@ -598,8 +597,14 @@ class C5Impl02RemediationTests(TestCase):
     def test_lower_boundary_inclusive_and_exclusive_semantics_are_distinct(self):
         lower = self.now + timedelta(days=1)
         upper = self.now + timedelta(days=2)
-        membership, _ = self.membership(
+        membership, _ = self.membership()
+        record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Registrar",
             occurred_at=None,
+            effective_at=lower,
             time_quality=HistoricalEventMixin.TIME_APPROXIMATE,
             source_time_context={
                 "source_representation": "ILLUSTRATIVE: approximately from 4 December",
@@ -610,11 +615,14 @@ class C5Impl02RemediationTests(TestCase):
                     "upper_inclusive": True,
                 },
             },
+            reason="ILLUSTRATIVE: approximate suspension interval",
+            source_reference="ILLUSTRATIVE: source with approximate date",
         )
         at_lower = reconstruct_project_membership(membership, lower, "as_now_understood")
         after_lower = reconstruct_project_membership(membership, lower + timedelta(seconds=1), "as_now_understood")
         self.assertEqual(at_lower["status"], "active")
         self.assertEqual(at_lower["coverage"], "complete")
+        self.assertEqual(after_lower["status"], "active")
         self.assertEqual(after_lower["coverage"], "incomplete")
 
     def test_approximate_occurrence_without_bounds_is_rejected(self):
@@ -668,13 +676,14 @@ class C5Impl02RemediationConcurrencyTests(TransactionTestCase):
             except ValidationError:
                 return "rejected_stale_transition"
             finally:
-                close_old_connections()
+                connections.close_all()
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             outcomes = list(pool.map(transition, [
                 ProjectMembershipEvent.STATUS_SUSPENDED,
                 ProjectMembershipEvent.STATUS_ENDED,
             ]))
+        connections.close_all()
         events = list(ProjectMembershipEvent.objects.filter(membership=self.membership).order_by("event_sequence"))
         sequences = [event.event_sequence for event in events]
         self.assertEqual(sequences, list(range(1, len(sequences) + 1)))
@@ -718,13 +727,14 @@ class C5Impl02RemediationConcurrencyTests(TransactionTestCase):
             except ValidationError:
                 return "rejected_stale_transition"
             finally:
-                close_old_connections()
+                connections.close_all()
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             outcomes = list(pool.map(transition, [
                 RoleOccupancyEvent.STATUS_SUSPENDED,
                 RoleOccupancyEvent.STATUS_ENDED,
             ]))
+        connections.close_all()
         events = list(RoleOccupancyEvent.objects.filter(role_occupancy=role).order_by("event_sequence"))
         sequences = [event.event_sequence for event in events]
         self.assertEqual(sequences, list(range(1, len(sequences) + 1)))
