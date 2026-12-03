@@ -6,7 +6,7 @@
 **Parent pull request:** [#17 — Implement C5-IMPL-02 membership and role history](https://github.com/Seek-Techs/aec-workflow-engine/pull/17)  
 **Implementation branch:** `implementation/c5-impl-02-membership-role-history`  
 **Current candidate head at this record revision:** `1e6fce24201af9d23cddaee0aeaf0e670f277981`  
-**Status:** Corrective implementation and latest-head CI verification complete; follow-up technical review pending  
+**Status:** Corrective implementation and CI verification complete; follow-up technical review recommends Project Owner acceptance assessment  
 **Technical acceptance:** Not granted  
 **Merge authorisation:** Not granted
 
