@@ -436,7 +436,7 @@ class C5Impl02RemediationTests(TestCase):
     def test_c5r_x08_unresolved_predecessor_blocks_later_definite_status(self):
         membership, _ = self.membership()
         lower = self.now + timedelta(days=1)
-        upper = self.now + timedelta(days=3)
+        upper = self.now + timedelta(days=6)
         record_project_membership_transition(
             membership=membership,
             to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
