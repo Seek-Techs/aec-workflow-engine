@@ -544,7 +544,13 @@ def _time_relation(value, quality, bounds, at):
         return "before" if value <= at else "after"
     if quality not in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
         return "unresolved"
-    if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
+    if (
+        not isinstance(bounds, dict)
+        or not bounds.get("lower")
+        or not bounds.get("upper")
+        or not isinstance(bounds.get("lower_inclusive"), bool)
+        or not isinstance(bounds.get("upper_inclusive"), bool)
+    ):
         return "unresolved"
     try:
         lower = _parse_time_bound(bounds["lower"])
@@ -553,9 +559,12 @@ def _time_relation(value, quality, bounds, at):
         return "unresolved"
     if upper < lower:
         return "unresolved"
+    # A closed/open upper boundary at T is wholly at or before T. A lower
+    # boundary at T is after T only when it is explicitly exclusive; if
+    # inclusive, the interval may include T and later values, so it is unresolved.
     if upper <= at:
         return "before"
-    if lower > at:
+    if lower > at or (lower == at and not bounds["lower_inclusive"]):
         return "after"
     return "unresolved"
 
