@@ -370,8 +370,13 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
                 raise ValidationError("Actor account binding must match the event project, account and stable individual.")
             if self.time_quality != self.TIME_EXACT or not _binding_is_verified_at(binding, self.occurred_at):
                 raise ValidationError("Actor binding must prove Verified status at the exact event occurrence time.")
-        elif self.actor_identity_id is not None or self.actor_account_binding_id is not None:
-            raise ValidationError("Unverified, disputed, unknown, system or imported attribution cannot assert an individual identity.")
+        else:
+            if self.actor_identity_id is not None:
+                raise ValidationError("Unverified, disputed, unknown, system or imported attribution cannot assert an individual identity.")
+            if self.actor_account_binding_id:
+                binding = self.actor_account_binding
+                if binding.project_id != self.project_id or binding.account_user_id != self.actor_id:
+                    raise ValidationError("Unverified actor binding context must match the event project and authenticated account.")
         if not isinstance(self.event_data, dict):
             raise ValidationError({"event_data": "Event data must be a structured object."})
         if latest is None:
