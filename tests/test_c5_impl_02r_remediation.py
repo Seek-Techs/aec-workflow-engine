@@ -213,6 +213,22 @@ class C5Impl02RemediationTests(TestCase):
                 occurred_at=self.now + timedelta(days=2),
             )
 
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO history_projectmembershipsupersession
+                        (supersession_id, project_id, reason, source_reference, source_reuse_declaration,
+                         occurred_at, recorded_at, time_quality, actor_id, actor_identity_id,
+                         actor_account_binding_id, actor_attribution_status, source_time_context,
+                         predecessor_id, successor_id)
+                        VALUES (%s, %s, %s, %s, %s, %s, NOW(), %s, %s, NULL, NULL, %s, '{}'::jsonb, %s, %s)""",
+                        [str(uuid.uuid4()), str(self.project_id), "direct SQL cycle",
+                         "ILLUSTRATIVE: cycle instrument", "", self.now + timedelta(days=2),
+                         "exact", self.user.pk, "account_only_unverified",
+                         str(successor.membership_id), str(predecessor.membership_id)],
+                    )
+
     def test_superseded_status_without_established_replacement_is_rejected(self):
         membership, _ = self.membership()
         with self.assertRaises(ValidationError):
