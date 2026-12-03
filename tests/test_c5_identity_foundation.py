@@ -640,6 +640,84 @@ class C5BindingConcurrencyTests(TransactionTestCase):
         )
 
 
+    def test_concurrent_identity_lifecycle_transitions_preserve_unique_sequence(self):
+        binding, _ = create_pending_account_binding(
+            project_id=self.project_id,
+            individual=self.individual,
+            account_provider="concurrency-test",
+            account_subject="lifecycle-subject",
+            account_user=self.user,
+            source_reference="ILLUSTRATIVE: concurrent lifecycle binding",
+            established_by=self.user,
+            occurred_at=timezone.now(),
+            effective_from=timezone.now(),
+            actor_display_name="Concurrency actor",
+        )
+        barrier = Barrier(2)
+
+        def transition():
+            connections.close_all()
+            try:
+                barrier.wait(timeout=10)
+                record_binding_status_transition(
+                    binding=binding,
+                    to_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
+                    actor_account=self.user,
+                    actor_display_name="Concurrency actor",
+                    reason="ILLUSTRATIVE: concurrent dispute transition.",
+                    occurred_at=timezone.now(),
+                )
+                return "created"
+            except (IdentityBindingError, ValidationError):
+                return "rejected"
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            outcomes = list(executor.map(lambda _: transition(), range(2)))
+        self.assertCountEqual(outcomes, ["created", "rejected"])
+        events = list(binding.status_events.order_by("event_sequence"))
+        self.assertEqual([event.event_sequence for event in events], [1, 2])
+        self.assertEqual(events[1].from_status, IdentityBindingStatusEvent.STATUS_PENDING)
+        self.assertEqual(events[1].to_status, IdentityBindingStatusEvent.STATUS_DISPUTED)
+
+    def test_concurrent_policy_lifecycle_events_preserve_unique_sequence(self):
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="CONCURRENT-POLICY",
+            revision_label="v1",
+            policy_content={"required_evidence_types": ["identity_record"]},
+            source_reference="ILLUSTRATIVE: concurrent policy source",
+            created_by=self.user,
+        )
+        barrier = Barrier(2)
+
+        def transition():
+            connections.close_all()
+            try:
+                barrier.wait(timeout=10)
+                record_identity_policy_registration_event(
+                    policy=policy,
+                    to_status=IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+                    actor_account=self.user,
+                    reason="ILLUSTRATIVE: concurrent policy dispute.",
+                    occurred_at=timezone.now(),
+                )
+                return "created"
+            except (IdentityBindingError, ValidationError):
+                return "rejected"
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            outcomes = list(executor.map(lambda _: transition(), range(2)))
+        self.assertCountEqual(outcomes, ["created", "rejected"])
+        events = list(policy.registration_events.order_by("event_sequence"))
+        self.assertEqual([event.event_sequence for event in events], [1])
+        self.assertEqual(events[0].from_status, IdentityPolicyReference.REGISTRATION_PENDING)
+        self.assertEqual(events[0].to_status, IdentityPolicyRegistrationEvent.STATUS_DISPUTED)
+
+
 class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
     def test_withdrawn_policy_cannot_support_new_identity_verification(self):
         self.ensure_verified_verifier_binding()
