@@ -588,16 +588,23 @@ class IdentityBindingStatusEvent(models.Model):
                 return True
         # For actor-attribution validation outside a target verification, the
         # project binding itself is the evidence; policy matching is checked below.
-        if self.actor_attribution_status == self.ATTRIBUTION_VERIFIED_INDIVIDUAL:
+        if self.actor_attribution_status == self.ATTRIBUTION_VERIFIED_INDIVIDUAL and not self.identity_policy_id:
             candidates = IndividualAccountBinding.objects.filter(
                 project_id=self.project_id,
                 individual_id=self.actor_identity_id,
                 account_user_id=self.actor_account_id,
             )
-            return any(
-                binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
-                for binding in candidates
-            )
+            for binding in candidates:
+                latest_status_event = binding.status_events.order_by("-event_sequence").first()
+                if latest_status_event is None or latest_status_event.to_status != IndividualAccountBindingStatus.VERIFIED:
+                    continue
+                if latest_status_event.occurred_at is None or latest_status_event.occurred_at > self.occurred_at:
+                    continue
+                if binding.effective_from and self.occurred_at < binding.effective_from:
+                    continue
+                if binding.effective_until and self.occurred_at > binding.effective_until:
+                    continue
+                return True
         return False
 
     def save(self, *args, **kwargs):
