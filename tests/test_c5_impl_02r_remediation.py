@@ -9,7 +9,7 @@ from django.db import DatabaseError, connection, transaction, close_old_connecti
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
-from apps.history.identity import IndividualIdentity
+from apps.history.identity import IndividualAccountBinding, IdentityBindingStatusEvent, IndividualIdentity
 from apps.history.membership import (
     ProjectMembership,
     ProjectMembershipEvent,
@@ -285,6 +285,202 @@ class C5Impl02RemediationTests(TestCase):
                          str(predecessor.membership_id), str(successor.membership_id)],
                     )
 
+
+    def test_c5r_x01_date_only_suspension_and_account_only_actor_remain_uncertain(self):
+        membership, _ = self.membership(occurred_at=self.now - timedelta(days=10), effective_at=self.now - timedelta(days=10))
+        lower = self.now - timedelta(days=2)
+        upper = self.now + timedelta(days=2)
+        record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Account-only registrar",
+            occurred_at=None,
+            effective_at=self.now - timedelta(days=1),
+            time_quality=HistoricalEventMixin.TIME_DATE_ONLY,
+            source_time_context={
+                "occurred_at_bounds": {
+                    "lower": lower.isoformat(),
+                    "upper": upper.isoformat(),
+                    "lower_inclusive": True,
+                    "upper_inclusive": True,
+                    "source_precision": "date_only",
+                    "source_timezone": "Africa/Lagos",
+                }
+            },
+            reason="ILLUSTRATIVE: uncertain suspension chronology",
+            source_reference="ILLUSTRATIVE: dated register",
+        )
+        result = reconstruct_project_membership(membership, self.now, "as_now_understood")
+        self.assertEqual(result["status"], "active")
+        self.assertEqual(result["coverage"], "incomplete")
+        self.assertEqual(result["events"][-1]["actor_attribution_status"], "account_only_unverified")
+
+    def test_c5r_x05_postgresql_rejects_cross_project_role_supersession(self):
+        predecessor, _ = self.role()
+        successor, _ = self.role(role_code="REPLACEMENT", role_label="Replacement Role")
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO history_roleoccupancysupersession
+                        (supersession_id, project_id, reason, source_reference, source_reuse_declaration,
+                         occurred_at, recorded_at, time_quality, actor_id, actor_identity_id,
+                         actor_account_binding_id, actor_attribution_status, source_time_context,
+                         predecessor_id, successor_id)
+                        VALUES (%s, %s, %s, %s, %s, %s, NOW(), %s, %s, NULL, NULL, %s, '{}'::jsonb, %s, %s)""",
+                        [str(uuid.uuid4()), str(uuid.uuid4()), "cross-project role supersession",
+                         "source", "", self.now, "exact", self.user.pk, "account_only_unverified",
+                         str(predecessor.role_occupancy_id), str(successor.role_occupancy_id)],
+                    )
+
+    def test_c5r_x06_disputed_account_binding_does_not_become_person_identity(self):
+        binding = IndividualAccountBinding.objects.create(
+            project_id=self.project_id,
+            individual=self.individual,
+            account_provider="github",
+            account_subject="immutable-account-subject-001",
+            account_user=self.user,
+            source_reference="ILLUSTRATIVE: disputed account binding source",
+            evidence_references=[{"reference": "ILLUSTRATIVE: evidence", "provenance": "ILLUSTRATIVE: imported"}],
+            established_by=self.user,
+            occurred_at=self.now,
+            effective_from=self.now,
+        )
+        IdentityBindingStatusEvent.objects.create(
+            project_id=self.project_id,
+            binding=binding,
+            from_status=None,
+            to_status=IdentityBindingStatusEvent.STATUS_PENDING,
+            actor_account=self.user,
+            actor_kind=IdentityBindingStatusEvent.ACTOR_INDIVIDUAL,
+            actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_ACCOUNT_ONLY,
+            actor_display_name="Binding registrar",
+            reason="ILLUSTRATIVE: binding pending",
+            occurred_at=self.now,
+            effective_at=self.now,
+            time_quality="exact",
+        )
+        IdentityBindingStatusEvent.objects.create(
+            project_id=self.project_id,
+            binding=binding,
+            from_status=IdentityBindingStatusEvent.STATUS_PENDING,
+            to_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
+            actor_account=self.user,
+            actor_kind=IdentityBindingStatusEvent.ACTOR_INDIVIDUAL,
+            actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_ACCOUNT_ONLY,
+            actor_display_name="Dispute registrar",
+            reason="ILLUSTRATIVE: binding disputed",
+            occurred_at=self.now + timedelta(minutes=1),
+            effective_at=self.now + timedelta(minutes=1),
+            time_quality="exact",
+        )
+        membership, _ = self.membership()
+        event = record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Account holder; identity disputed",
+            actor_account_binding=binding,
+            actor_attribution_status="disputed",
+            occurred_at=self.now + timedelta(hours=1),
+            effective_at=self.now + timedelta(hours=1),
+            reason="ILLUSTRATIVE: action by disputed account holder",
+            source_reference="ILLUSTRATIVE: event source",
+        )
+        IdentityBindingStatusEvent.objects.create(
+            project_id=self.project_id,
+            binding=binding,
+            from_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
+            to_status=IdentityBindingStatusEvent.STATUS_REVOKED,
+            actor_account=self.user,
+            actor_kind=IdentityBindingStatusEvent.ACTOR_INDIVIDUAL,
+            actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_ACCOUNT_ONLY,
+            actor_display_name="Revocation registrar",
+            reason="ILLUSTRATIVE: later binding revocation",
+            occurred_at=self.now + timedelta(days=1),
+            effective_at=self.now + timedelta(days=1),
+            time_quality="exact",
+        )
+        result = reconstruct_project_membership(membership, self.now + timedelta(days=2), "as_known_then")
+        self.assertEqual(event.actor_attribution_status, "disputed")
+        self.assertEqual(event.actor_account_binding_id, binding.binding_id)
+        self.assertIsNone(event.actor_identity_id)
+        self.assertEqual(result["events"][-1]["actor_attribution_status"], "disputed")
+
+    def test_c5r_x07_as_now_understood_includes_late_recorded_earlier_event(self):
+        membership, commenced = self.membership()
+        query_time = self.now + timedelta(days=2)
+        ProjectMembershipEvent.objects.filter(pk=commenced.pk).update(
+            recorded_at=query_time - timedelta(days=1)
+        )
+        late = record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Imported registrar",
+            occurred_at=self.now + timedelta(days=1),
+            effective_at=self.now + timedelta(days=1),
+            reason="ILLUSTRATIVE: late-recorded suspension",
+            source_reference="ILLUSTRATIVE: historic register",
+        )
+        ProjectMembershipEvent.objects.filter(pk=late.pk).update(
+            recorded_at=query_time + timedelta(days=1)
+        )
+        known = reconstruct_project_membership(membership, query_time, "as_known_then")
+        understood = reconstruct_project_membership(membership, query_time, "as_now_understood")
+        self.assertEqual(known["status"], "active")
+        self.assertEqual(understood["status"], "suspended")
+        self.assertTrue(understood["events"][-1]["recorded_after_query_time"])
+
+    def test_c5r_x08_unresolved_predecessor_blocks_later_definite_status(self):
+        membership, _ = self.membership()
+        lower = self.now + timedelta(days=1)
+        upper = self.now + timedelta(days=3)
+        record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Registrar",
+            occurred_at=None,
+            effective_at=self.now + timedelta(days=1),
+            time_quality=HistoricalEventMixin.TIME_APPROXIMATE,
+            source_time_context={
+                "occurred_at_bounds": {
+                    "lower": lower.isoformat(),
+                    "upper": upper.isoformat(),
+                    "lower_inclusive": True,
+                    "upper_inclusive": True,
+                }
+            },
+            reason="ILLUSTRATIVE: approximate suspension date",
+            source_reference="ILLUSTRATIVE: source with approximate date",
+        )
+        record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_ENDED,
+            actor=self.user,
+            actor_display_name="Registrar",
+            occurred_at=self.now + timedelta(days=4),
+            effective_at=self.now + timedelta(days=4),
+            reason="ILLUSTRATIVE: later end event",
+            source_reference="ILLUSTRATIVE: later end instrument",
+        )
+        result = reconstruct_project_membership(membership, self.now + timedelta(days=5), "as_now_understood")
+        self.assertEqual(result["coverage"], "incomplete")
+        self.assertEqual(result["status"], "active")
+        self.assertTrue(any(
+            item["reason"] == "predecessor_chronology_unresolved"
+            for item in result["unresolved_events"]
+        ))
+
+    def test_approximate_occurrence_without_bounds_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.membership(
+                occurred_at=None,
+                time_quality=HistoricalEventMixin.TIME_APPROXIMATE,
+                source_time_context={},
+            )
 
 class C5Impl02RemediationConcurrencyTests(TransactionTestCase):
     reset_sequences = True
