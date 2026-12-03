@@ -815,16 +815,41 @@ def _binding_is_verified_at(binding, at):
 
     status_at_time = None
     previous_effective_time = None
+    previous_status = None
+    allowed_transitions = {
+        IdentityBindingStatusEvent.STATUS_PENDING: {
+            IdentityBindingStatusEvent.STATUS_VERIFIED,
+            IdentityBindingStatusEvent.STATUS_DISPUTED,
+            IdentityBindingStatusEvent.STATUS_REVOKED,
+        },
+        IdentityBindingStatusEvent.STATUS_VERIFIED: {
+            IdentityBindingStatusEvent.STATUS_DISPUTED,
+            IdentityBindingStatusEvent.STATUS_REVOKED,
+        },
+        IdentityBindingStatusEvent.STATUS_DISPUTED: {
+            IdentityBindingStatusEvent.STATUS_VERIFIED,
+            IdentityBindingStatusEvent.STATUS_REVOKED,
+        },
+        IdentityBindingStatusEvent.STATUS_REVOKED: set(),
+    }
     for event in events:
         if (
             event.time_quality != IndividualAccountBinding.TIME_EXACT
             or event.occurred_at is None
+            or event.from_status != previous_status
         ):
             return False
+        if previous_status is None:
+            if event.to_status != IdentityBindingStatusEvent.STATUS_PENDING:
+                return False
+        elif event.to_status not in allowed_transitions.get(previous_status, set()):
+            return False
+
         effective_time = event.effective_at or event.occurred_at
         if previous_effective_time is not None and effective_time < previous_effective_time:
             return False
         previous_effective_time = effective_time
+        previous_status = event.to_status
         if effective_time <= at:
             status_at_time = event.to_status
 
