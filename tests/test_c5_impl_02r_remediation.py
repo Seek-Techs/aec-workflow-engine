@@ -10,6 +10,7 @@ from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from apps.history.identity import IndividualAccountBinding, IdentityBindingStatusEvent, IndividualIdentity
+from apps.history.identity_services import create_pending_account_binding
 from apps.history.membership import (
     ProjectMembership,
     ProjectMembershipEvent,
@@ -149,6 +150,79 @@ class C5Impl02RemediationTests(TestCase):
                 effective_at=self.now + timedelta(days=2),
                 reason="Unsupported identity assertion",
             )
+
+    def test_verified_actor_binding_is_checked_at_event_time_and_snapshot_survives_later_revocation(self):
+        binding, _ = create_pending_account_binding(
+            project_id=self.project_id,
+            individual=self.individual,
+            account_provider="local-test",
+            account_subject="verified-actor-subject-001",
+            account_user=self.user,
+            source_reference="ILLUSTRATIVE: verified actor binding source",
+            established_by=self.user,
+            occurred_at=self.now,
+            effective_from=self.now,
+            actor_display_name="Identity Registrar",
+        )
+        IdentityBindingStatusEvent.objects.bulk_create([
+            IdentityBindingStatusEvent(
+                project_id=self.project_id,
+                binding=binding,
+                event_sequence=2,
+                from_status=IdentityBindingStatusEvent.STATUS_PENDING,
+                to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+                actor_account=self.user,
+                actor_identity=None,
+                actor_kind=IdentityBindingStatusEvent.ACTOR_IMPORTED,
+                actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_IMPORTED,
+                actor_display_name="External trust bootstrap",
+                reason="ILLUSTRATIVE: verified binding evidence imported",
+                occurred_at=self.now + timedelta(minutes=1),
+                effective_at=self.now + timedelta(minutes=1),
+                time_quality=IndividualAccountBinding.TIME_EXACT,
+            )
+        ])
+        membership, _ = self.membership()
+        event_time = self.now + timedelta(minutes=2)
+        event = record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Verified actor snapshot",
+            actor_identity=self.individual,
+            actor_account_binding=binding,
+            actor_attribution_status="verified_individual",
+            occurred_at=event_time,
+            effective_at=event_time,
+            reason="ILLUSTRATIVE: verified actor transition",
+            source_reference="ILLUSTRATIVE: verified actor event source",
+        )
+        IdentityBindingStatusEvent.objects.bulk_create([
+            IdentityBindingStatusEvent(
+                project_id=self.project_id,
+                binding=binding,
+                event_sequence=3,
+                from_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+                to_status=IdentityBindingStatusEvent.STATUS_REVOKED,
+                actor_account=self.user,
+                actor_identity=None,
+                actor_kind=IdentityBindingStatusEvent.ACTOR_IMPORTED,
+                actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_IMPORTED,
+                actor_display_name="External revocation record",
+                reason="ILLUSTRATIVE: later account-binding revocation",
+                occurred_at=self.now + timedelta(days=1),
+                effective_at=self.now + timedelta(days=1),
+                time_quality=IndividualAccountBinding.TIME_EXACT,
+            )
+        ])
+        result = reconstruct_project_membership(
+            membership, self.now + timedelta(days=2), "as_known_then"
+        )
+        self.assertEqual(event.actor_attribution_status, "verified_individual")
+        self.assertEqual(event.actor_identity_id, self.individual.individual_id)
+        self.assertEqual(event.actor_account_binding_id, binding.binding_id)
+        self.assertEqual(result["events"][-1]["actor_attribution_status"], "verified_individual")
+        self.assertEqual(result["events"][-1]["actor_identity_id"], str(self.individual.individual_id))
 
     def test_lifecycle_source_is_not_silently_inherited(self):
         membership, _ = self.membership()
