@@ -688,7 +688,7 @@ def start_project_membership(*, project_id, individual, created_by, organisation
                              membership_reference="", source_reference, actor, actor_display_name,
                              occurred_at, effective_at, reason="Membership commenced",
                              actor_kind=HistoricalEventMixin.ACTOR_INDIVIDUAL, time_quality=HistoricalEventMixin.TIME_EXACT,
-                             source_time_context=None):
+                             source_time_context=None, effective_time_quality=None):
     with transaction.atomic():
         membership = ProjectMembership.objects.create(
             project_id=project_id,
@@ -714,6 +714,7 @@ def start_project_membership(*, project_id, individual, created_by, organisation
             time_quality=time_quality,
             source_reference=source_reference,
             source_time_context=source_time_context or {},
+            effective_time_quality=effective_time_quality or ("exact" if effective_at is not None else "unknown"),
         )
         event.save()
         return membership, event
@@ -768,7 +769,8 @@ def start_role_occupancy(*, project_id, individual, role_code, role_label, creat
                          source_reference, actor, actor_display_name, occurred_at, effective_at,
                          organisation_id=None, membership=None, reason="Role appointed",
                          actor_kind=HistoricalEventMixin.ACTOR_INDIVIDUAL,
-                         time_quality=HistoricalEventMixin.TIME_EXACT, source_time_context=None):
+                         time_quality=HistoricalEventMixin.TIME_EXACT, source_time_context=None,
+                         effective_time_quality=None):
     with transaction.atomic():
         role = RoleOccupancy.objects.create(
             project_id=project_id,
@@ -796,6 +798,7 @@ def start_role_occupancy(*, project_id, individual, role_code, role_label, creat
             time_quality=time_quality,
             source_reference=source_reference,
             source_time_context=source_time_context or {},
+            effective_time_quality=effective_time_quality or ("exact" if effective_at is not None else "unknown"),
         )
         event.save()
         return role, event
