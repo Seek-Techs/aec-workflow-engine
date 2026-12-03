@@ -1,6 +1,6 @@
 """Controlled creation and lifecycle services for C5-IMPL-01 identity records."""
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import transaction, connection
 from django.utils import timezone
 
 from .identity import (
@@ -14,6 +14,21 @@ from .identity import (
 
 class IdentityBindingError(ValueError):
     """Raised when an identity binding cannot be safely recorded."""
+
+
+def _lock_project_identity_trust(project_id):
+    """Serialise bootstrap and ordinary Verified transitions for one project.
+
+    PostgreSQL transaction-scoped advisory locks are shared across workers and
+    released automatically on commit/rollback. Other database backends retain
+    the documented prototype limitation and do not claim equivalent locking.
+    """
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                [str(project_id)],
+            )
 
 
 @transaction.atomic
@@ -70,6 +85,8 @@ def record_binding_status_transition(
     actor_kind=IdentityBindingStatusEvent.ACTOR_INDIVIDUAL,
 ):
     """Append one validated status event; never edits the binding or prior events."""
+    if to_status == IdentityBindingStatusEvent.STATUS_VERIFIED:
+        _lock_project_identity_trust(binding.project_id)
     locked = IndividualAccountBinding.objects.select_for_update().get(pk=binding.pk)
     event = IdentityBindingStatusEvent(
         project_id=locked.project_id,
@@ -111,6 +128,10 @@ def record_identity_policy_registration_event(
     evidence_references=None,
 ):
     """Append a controlled policy registration approval/dispute/withdrawal event."""
+    if actor_identity is not None and occurred_at is None:
+        raise IdentityBindingError(
+            "An individual policy lifecycle actor requires an explicit source occurrence time."
+        )
     locked = IdentityPolicyReference.objects.select_for_update().get(pk=policy.pk)
     event = IdentityPolicyRegistrationEvent(
         policy=locked,
@@ -163,6 +184,12 @@ def bootstrap_project_trust_root(
 
     if account_user is None or bootstrap_actor_account is None:
         raise IdentityBindingError("The initial account and bootstrap actor must both be authenticated accounts.")
+    _lock_project_identity_trust(project_id)
+    if bootstrap_actor_identity is not None:
+        raise IdentityBindingError(
+            "The bootstrap actor is recorded as account-only; individual attribution cannot be established "
+            "from a project-Verified binding before the one-time trust root exists."
+        )
     if account_user.pk == bootstrap_actor_account.pk:
         raise IdentityBindingError("The bootstrap actor cannot attest their own account as the initial trust root.")
     if IdentityTrustBootstrap.objects.filter(project_id=project_id).exists():
