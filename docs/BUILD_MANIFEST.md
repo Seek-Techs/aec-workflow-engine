@@ -4,7 +4,7 @@
 |---|---|
 | Product | AEC Workflow Intelligence Engine |
 | Last accepted/integrated implementation increment | C5-IMPL-01.R — Identity Foundation remediation (Project Owner accepted and integrated following AD-5 to AD-7) |
-| Next work package | C5-IMPL-02.R follow-up technical review and Project Owner acceptance assessment (PR #17 remains open, draft and unmerged) |
+| Next work package | Project Owner acceptance assessment for C5-IMPL-02.R, followed by a separate merge assessment (PR #17 remains open, draft and unmerged) |
 | Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
