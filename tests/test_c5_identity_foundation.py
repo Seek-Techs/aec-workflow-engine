@@ -97,6 +97,7 @@ class C5IdentityFoundationTests(TestCase):
             registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
             registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
             registration_import_provenance="ILLUSTRATIVE: imported historical approval fixture; source register entry IH-01",
+            registration_import_complete=True,
             registration_authority_reference="ILLUSTRATIVE: project owner identity-policy authority clause",
             registration_approval_reference="ILLUSTRATIVE: policy approval record PA-01",
             registration_evidence_references=[{"reference": "ILLUSTRATIVE: signed policy approval", "provenance": "test fixture"}],
@@ -329,6 +330,7 @@ class C5IdentityFoundationTests(TestCase):
             registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
             registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
             registration_import_provenance="ILLUSTRATIVE: imported historical approval fixture; source register entry IH-02",
+            registration_import_complete=True,
             registration_authority_reference="ILLUSTRATIVE: project owner identity-policy authority clause",
             registration_approval_reference="ILLUSTRATIVE: policy approval record PA-02",
             registration_evidence_references=[{"reference": "ILLUSTRATIVE: signed policy approval", "provenance": "test fixture"}],
@@ -365,6 +367,32 @@ class C5IdentityFoundationTests(TestCase):
         self.assertIsNotNone(policy.registration_approved_at)
         self.assertIsNotNone(policy.recorded_at)
         self.assertNotEqual(policy.registration_approved_at, policy.recorded_at)
+
+    def test_incomplete_imported_historical_approval_is_preserved_but_not_usable(self):
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="INCOMPLETE-HISTORICAL-IMPORT",
+            revision_label="v1",
+            policy_content={
+                "authorised_verifiers": [{
+                    "individual_id": str(self.verifier.individual_id),
+                    "account_provider": "local-test",
+                    "account_subject": "verifier-subject-001",
+                }],
+                "required_evidence_types": ["appointment_record", "account_control_record"],
+            },
+            source_reference="ILLUSTRATIVE: imported policy source; original approval record incomplete",
+            registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+            registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
+            registration_import_provenance="ILLUSTRATIVE: imported from legacy register; actor and approval time not evidenced",
+            registration_import_complete=False,
+            created_by=self.user,
+        )
+        self.assertEqual(policy.current_registration_status, "incomplete_import")
+        self.assertIsNone(policy.registration_approved_by_id)
+        self.assertIsNone(policy.registration_approved_at)
+        with self.assertRaises(IdentityBindingError):
+            self.verify(self.make_binding(), identity_policy=policy)
 
     def test_policy_revision_is_immutable(self):
         policy = self.make_policy()
@@ -517,6 +545,7 @@ class C5IdentityRemediationRegressionTests(C5IdentityFoundationTests):
             registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
             registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
             registration_import_provenance="ILLUSTRATIVE: imported historical approval fixture; source register entry IH-03",
+            registration_import_complete=True,
             registration_authority_reference="ILLUSTRATIVE: authority source",
             registration_approval_reference="ILLUSTRATIVE: approval record",
             registration_evidence_references=[{"reference": "ILLUSTRATIVE: approval", "provenance": "test"}],
