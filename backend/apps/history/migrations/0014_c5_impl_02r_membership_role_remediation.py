@@ -269,11 +269,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name="projectmembershipevent", name="supersession",
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="lifecycle_events", to="history.projectmembershipsupersession"),
+            field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="lifecycle_event", to="history.projectmembershipsupersession"),
         ),
         migrations.AddField(
             model_name="roleoccupancyevent", name="supersession",
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="lifecycle_events", to="history.roleoccupancysupersession"),
+            field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="lifecycle_event", to="history.roleoccupancysupersession"),
         ),
         migrations.RunSQL(FORWARD_SQL, REVERSE_SQL),
     ]
