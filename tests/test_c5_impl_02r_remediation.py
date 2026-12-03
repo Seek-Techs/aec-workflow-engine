@@ -76,6 +76,7 @@ class C5Impl02RemediationTests(TestCase):
             time_quality=HistoricalEventMixin.TIME_DATE_ONLY,
             effective_at=lower,
             source_time_context={
+                "source_representation": "ILLUSTRATIVE: original source date/time wording",
                 "occurred_at_bounds": {
                     "lower": lower.isoformat(),
                     "upper": upper.isoformat(),
@@ -103,6 +104,7 @@ class C5Impl02RemediationTests(TestCase):
             effective_at=None,
             effective_time_quality=HistoricalEventMixin.TIME_APPROXIMATE,
             source_time_context={
+                "source_representation": "ILLUSTRATIVE: approximate effective date wording",
                 "effective_at_bounds": {
                     "lower": lower.isoformat(),
                     "upper": upper.isoformat(),
@@ -368,6 +370,7 @@ class C5Impl02RemediationTests(TestCase):
             effective_at=self.now - timedelta(days=1),
             time_quality=HistoricalEventMixin.TIME_DATE_ONLY,
             source_time_context={
+                "source_representation": "ILLUSTRATIVE: original source date/time wording",
                 "occurred_at_bounds": {
                     "lower": lower.isoformat(),
                     "upper": upper.isoformat(),
@@ -515,6 +518,7 @@ class C5Impl02RemediationTests(TestCase):
             effective_at=self.now + timedelta(days=1),
             time_quality=HistoricalEventMixin.TIME_APPROXIMATE,
             source_time_context={
+                "source_representation": "ILLUSTRATIVE: original source date/time wording",
                 "occurred_at_bounds": {
                     "lower": lower.isoformat(),
                     "upper": upper.isoformat(),
