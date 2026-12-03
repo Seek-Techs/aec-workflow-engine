@@ -193,12 +193,29 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
         if latest.effective_at and self.effective_at and self.effective_at < latest.effective_at:
             raise ValidationError({"effective_at": "Lifecycle effective times cannot move backwards in event sequence."})
 
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Membership and role lifecycle events are immutable; record a new event.")
+        parent_field = self.parent_fk_name
+        parent_id = getattr(self, f"{parent_field}_id")
+        parent_model = self._meta.get_field(parent_field).remote_field.model
+        with transaction.atomic():
+            parent_model.objects.select_for_update().get(pk=parent_id)
+            latest = self.__class__.objects.filter(
+                **{f"{parent_field}_id": parent_id}
+            ).order_by("-event_sequence").first()
+            self.event_sequence = (latest.event_sequence + 1) if latest else 1
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
     def delete(self, *args, **kwargs):
         raise ValidationError("Membership and role lifecycle events cannot be deleted through the application.")
 
 
 class ProjectMembershipEvent(_MembershipRoleEventMixin):
     """Append-only membership commencement, suspension, reinstatement or end."""
+
+    parent_fk_name = "membership"
 
     membership = models.ForeignKey(
         ProjectMembership,
@@ -234,6 +251,8 @@ class ProjectMembershipEvent(_MembershipRoleEventMixin):
 class RoleOccupancyEvent(_MembershipRoleEventMixin):
     """Append-only role appointment, suspension, reinstatement or end."""
 
+    parent_fk_name = "role_occupancy"
+
     role_occupancy = models.ForeignKey(
         RoleOccupancy,
         on_delete=models.PROTECT,
@@ -265,18 +284,6 @@ class RoleOccupancyEvent(_MembershipRoleEventMixin):
         self.validate_transition(latest, self.EVENT_APPOINTED)
 
 
-def _save_lifecycle_event(event, parent_model, parent_id, related_name):
-    """Lock the parent and allocate a deterministic, per-parent event sequence."""
-    with transaction.atomic():
-        parent_model.objects.select_for_update().get(pk=parent_id)
-        latest = event.__class__.objects.filter(
-            **{f"{related_name}_id": parent_id}
-        ).order_by("-event_sequence").first()
-        event.event_sequence = (latest.event_sequence + 1) if latest else 1
-        event.full_clean()
-        return super(event.__class__, event).save()
-
-
 def _reconstruct_lifecycle(events, at, view):
     if not timezone.is_aware(at):
         raise ValueError("Historical query time must be offset-aware.")
@@ -293,9 +300,13 @@ def _reconstruct_lifecycle(events, at, view):
             and event.time_quality != HistoricalEventMixin.TIME_UNKNOWN
         )
         if not occurrence_known:
-            incomplete = True
-            if view == "as_known_then" and event.recorded_at <= at:
-                visible.append(event)
+            if view == "as_known_then":
+                if event.recorded_at <= at:
+                    visible.append(event)
+                    incomplete = True
+            else:
+                # An event with no reliable occurrence time could belong before T.
+                incomplete = True
             continue
 
         include = (
