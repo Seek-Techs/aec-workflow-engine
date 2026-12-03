@@ -108,17 +108,45 @@ The test suite uses clearly labelled illustrative fixtures to represent an exter
 
 ## 7. Verification status
 
-Execution verification: PENDING for this remediation candidate.  
-Targeted regression tests: Authored; execution result pending.  
-Django checks: Pending.  
-Migration consistency: Pending.  
-PostgreSQL migration: Pending.  
-Database health: Pending.  
-Full CI: Pending.  
+**Latest verified candidate:** eaf083419872249bb31f8179027bfd6ff9ffc192.
+
+### Push workflow — exact branch head
+
+- Workflow run: 47057945343
+- Job: 144085937656
+- Checked-out source SHA: eaf083419872249bb31f8179027bfd6ff9ffc192
+- Django system check: passed; no issues.
+- Migration consistency: passed; no changes detected.
+- PostgreSQL 17 migration: passed, including 0008 and 0009.
+- Database health: passed; status ok and database connected.
+- Pytest: 181 collected, 181 passed.
+
+### Pull-request workflow — merge candidate
+
+- Workflow run: 47057951052
+- Job: 144085958695
+- Tested merge candidate: 61fbd7a (eaf083419872249bb31f8179027bfd6ff9ffc192 merged into base 259ed8202bef0e7783b6d4f6f461e9177dc787cf).
+- Django system check: passed; no issues.
+- Migration consistency: passed; no changes detected.
+- PostgreSQL 17 migration: passed, including 0008 and 0009.
+- Database health: passed; status ok and database connected.
+- Pytest: 181 collected, 181 passed.
+
+An earlier remediation candidate had three failures in the inherited account-subject immutability assertion after the test fixture's target subject was renamed. The fixture assertion was corrected; the later exact-head push and PR workflows above passed. A subsequent regression also verifies that a verifier's Verified status event cannot post-date the verification it is used to support.
+
+### Acceptance status
+
+Execution verification: SATISFIED for the identified candidate.  
+Targeted regression tests: Executed as part of the full suite; 181 passed.  
+Django checks: Passed.  
+Migration consistency: Passed.  
+PostgreSQL migration: Passed.  
+Database health: Passed.  
+Full CI: Passed on exact branch head and PR merge candidate.  
 Independent technical reassessment: Pending.  
 Owner acceptance: Not granted.
 
-The PR #13 baseline CI results for daeb573 do not verify this remediation candidate.
+Successful CI does not itself establish implementation acceptance or close project-governance limitations.
 
 ## 8. Governance
 
