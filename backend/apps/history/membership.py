@@ -172,16 +172,28 @@ class ProjectMembershipSupersession(models.Model):
             raise ValidationError("Approximate, date-only or unknown supersession time cannot be stored as an exact instant.")
         if self.time_quality in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
             bounds = self.source_time_context.get("occurred_at_bounds") if isinstance(self.source_time_context, dict) else None
-            if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
-                raise ValidationError("Imprecise membership supersession time requires explicit bounds.")
+            if (
+                not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper")
+                or not isinstance(bounds.get("lower_inclusive"), bool)
+                or not isinstance(bounds.get("upper_inclusive"), bool)
+            ):
+                raise ValidationError("Imprecise membership supersession time requires explicit bounded and inclusive/exclusive semantics.")
+            lower, upper = _parse_time_bound(bounds["lower"]), _parse_time_bound(bounds["upper"])
+            if upper < lower:
+                raise ValidationError("Membership supersession time bounds are contradictory.")
         if self.actor_attribution_status == "verified_individual":
             if not self.actor_id or not self.actor_identity_id or not self.actor_account_binding_id or self.time_quality != HistoricalEventMixin.TIME_EXACT:
                 raise ValidationError("Verified supersession actor requires account, stable identity, binding and exact occurrence time.")
             binding = self.actor_account_binding
             if binding.project_id != self.project_id or binding.individual_id != self.actor_identity_id or binding.account_user_id != self.actor_id or not _binding_is_verified_at(binding, self.occurred_at):
                 raise ValidationError("Supersession actor binding does not verify the actor at the event time.")
-        elif self.actor_identity_id is not None or self.actor_account_binding_id is not None:
-            raise ValidationError("Unverified supersession attribution cannot assert an individual identity.")
+        else:
+            if self.actor_identity_id is not None:
+                raise ValidationError("Unverified supersession attribution cannot assert an individual identity.")
+            if self.actor_account_binding_id:
+                binding = self.actor_account_binding
+                if binding.project_id != self.project_id or binding.account_user_id != self.actor_id:
+                    raise ValidationError("Unverified supersession binding context must match project and account.")
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
@@ -247,16 +259,28 @@ class RoleOccupancySupersession(models.Model):
             raise ValidationError("Approximate, date-only or unknown supersession time cannot be stored as an exact instant.")
         if self.time_quality in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
             bounds = self.source_time_context.get("occurred_at_bounds") if isinstance(self.source_time_context, dict) else None
-            if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
-                raise ValidationError("Imprecise role supersession time requires explicit bounds.")
+            if (
+                not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper")
+                or not isinstance(bounds.get("lower_inclusive"), bool)
+                or not isinstance(bounds.get("upper_inclusive"), bool)
+            ):
+                raise ValidationError("Imprecise role supersession time requires explicit bounded and inclusive/exclusive semantics.")
+            lower, upper = _parse_time_bound(bounds["lower"]), _parse_time_bound(bounds["upper"])
+            if upper < lower:
+                raise ValidationError("Role supersession time bounds are contradictory.")
         if self.actor_attribution_status == "verified_individual":
             if not self.actor_id or not self.actor_identity_id or not self.actor_account_binding_id or self.time_quality != HistoricalEventMixin.TIME_EXACT:
                 raise ValidationError("Verified supersession actor requires account, stable identity, binding and exact occurrence time.")
             binding = self.actor_account_binding
             if binding.project_id != self.project_id or binding.individual_id != self.actor_identity_id or binding.account_user_id != self.actor_id or not _binding_is_verified_at(binding, self.occurred_at):
                 raise ValidationError("Supersession actor binding does not verify the actor at the event time.")
-        elif self.actor_identity_id is not None or self.actor_account_binding_id is not None:
-            raise ValidationError("Unverified supersession attribution cannot assert an individual identity.")
+        else:
+            if self.actor_identity_id is not None:
+                raise ValidationError("Unverified supersession attribution cannot assert an individual identity.")
+            if self.actor_account_binding_id:
+                binding = self.actor_account_binding
+                if binding.project_id != self.project_id or binding.account_user_id != self.actor_id:
+                    raise ValidationError("Unverified supersession binding context must match project and account.")
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
