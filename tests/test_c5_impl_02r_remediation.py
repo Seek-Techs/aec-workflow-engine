@@ -74,6 +74,7 @@ class C5Impl02RemediationTests(TestCase):
         membership, event = self.membership(
             occurred_at=None,
             time_quality=HistoricalEventMixin.TIME_DATE_ONLY,
+            effective_at=lower,
             source_time_context={
                 "occurred_at_bounds": {
                     "lower": lower.isoformat(),
@@ -243,7 +244,7 @@ class C5Impl02RemediationTests(TestCase):
         self.assertEqual(reconstruct_role_occupancy(predecessor, self.now + timedelta(days=2), "as_known_then")["status"], "superseded")
 
     def test_postgresql_trigger_rejects_cross_project_role_membership_link(self):
-        membership, _ = self.membership()
+        membership, _ = self.membership(project_id=uuid.uuid4())
         role, _ = self.role()
         with self.assertRaises(DatabaseError):
             with transaction.atomic():
