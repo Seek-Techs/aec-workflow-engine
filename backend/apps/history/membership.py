@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
+from .identity import IndividualAccountBinding, IndividualIdentity, _binding_is_verified_at
 from .models import HistoricalEventMixin
 
 
@@ -121,6 +122,128 @@ class RoleOccupancy(models.Model):
         raise ValidationError("RoleOccupancy identities cannot be deleted through the application.")
 
 
+class ProjectMembershipSupersession(models.Model):
+    """Explicit, sourced replacement relationship between two membership identities."""
+
+    supersession_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    predecessor = models.OneToOneField(
+        ProjectMembership, on_delete=models.PROTECT, related_name="supersession_as_predecessor"
+    )
+    successor = models.OneToOneField(
+        ProjectMembership, on_delete=models.PROTECT, related_name="supersession_as_successor"
+    )
+    reason = models.TextField()
+    source_reference = models.TextField(blank=True)
+    source_reuse_declaration = models.TextField(blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    actor_identity = models.ForeignKey("history.IndividualIdentity", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    occurred_at = models.DateTimeField(null=True, blank=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    time_quality = models.CharField(max_length=16, choices=HistoricalEventMixin.TIME_QUALITY_CHOICES, default=HistoricalEventMixin.TIME_EXACT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["project_id", "supersession_id"], name="hist_member_succ_project_uniq"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.predecessor_id == self.successor_id:
+            raise ValidationError("A membership cannot supersede itself.")
+        if self.predecessor_id and self.successor_id:
+            if self.predecessor.project_id != self.project_id or self.successor.project_id != self.project_id:
+                raise ValidationError("Membership supersession must remain within one project.")
+            if self.predecessor.individual_id != self.successor.individual_id:
+                raise ValidationError("Membership supersession must preserve the same individual.")
+            cursor = self.successor
+            visited = {self.predecessor_id}
+            while cursor:
+                if cursor.pk in visited:
+                    raise ValidationError("Membership supersession cannot create a cycle.")
+                visited.add(cursor.pk)
+                next_link = ProjectMembershipSupersession.objects.filter(predecessor=cursor).exclude(pk=self.pk).select_related("successor").first()
+                cursor = next_link.successor if next_link else None
+        if not self.reason.strip():
+            raise ValidationError("Membership supersession requires a reason.")
+        if not (self.source_reference.strip() or self.source_reuse_declaration.strip()):
+            raise ValidationError("Membership supersession requires its own source or an explicit source-reuse declaration.")
+        if self.time_quality == HistoricalEventMixin.TIME_EXACT and self.occurred_at is None:
+            raise ValidationError("Exact membership supersession time requires an occurrence timestamp.")
+        if self.time_quality != HistoricalEventMixin.TIME_EXACT and self.occurred_at is not None:
+            raise ValidationError("Approximate, date-only or unknown supersession time cannot be stored as an exact instant.")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Membership supersession relationships are immutable.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Membership supersession relationships cannot be deleted.")
+
+
+class RoleOccupancySupersession(models.Model):
+    """Explicit, sourced replacement relationship between two role appointments."""
+
+    supersession_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    predecessor = models.OneToOneField(
+        RoleOccupancy, on_delete=models.PROTECT, related_name="supersession_as_predecessor"
+    )
+    successor = models.OneToOneField(
+        RoleOccupancy, on_delete=models.PROTECT, related_name="supersession_as_successor"
+    )
+    reason = models.TextField()
+    source_reference = models.TextField(blank=True)
+    source_reuse_declaration = models.TextField(blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    actor_identity = models.ForeignKey("history.IndividualIdentity", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    occurred_at = models.DateTimeField(null=True, blank=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    time_quality = models.CharField(max_length=16, choices=HistoricalEventMixin.TIME_QUALITY_CHOICES, default=HistoricalEventMixin.TIME_EXACT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["project_id", "supersession_id"], name="hist_role_succ_project_uniq"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.predecessor_id == self.successor_id:
+            raise ValidationError("A role appointment cannot supersede itself.")
+        if self.predecessor_id and self.successor_id:
+            if self.predecessor.project_id != self.project_id or self.successor.project_id != self.project_id:
+                raise ValidationError("Role supersession must remain within one project.")
+            if self.predecessor.individual_id != self.successor.individual_id:
+                raise ValidationError("Role supersession must preserve the same individual.")
+            cursor = self.successor
+            visited = {self.predecessor_id}
+            while cursor:
+                if cursor.pk in visited:
+                    raise ValidationError("Role supersession cannot create a cycle.")
+                visited.add(cursor.pk)
+                next_link = RoleOccupancySupersession.objects.filter(predecessor=cursor).exclude(pk=self.pk).select_related("successor").first()
+                cursor = next_link.successor if next_link else None
+        if not self.reason.strip():
+            raise ValidationError("Role supersession requires a reason.")
+        if not (self.source_reference.strip() or self.source_reuse_declaration.strip()):
+            raise ValidationError("Role supersession requires its own source or an explicit source-reuse declaration.")
+        if self.time_quality == HistoricalEventMixin.TIME_EXACT and self.occurred_at is None:
+            raise ValidationError("Exact role supersession time requires an occurrence timestamp.")
+        if self.time_quality != HistoricalEventMixin.TIME_EXACT and self.occurred_at is not None:
+            raise ValidationError("Approximate, date-only or unknown supersession time cannot be stored as an exact instant.")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Role supersession relationships are immutable.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Role supersession relationships cannot be deleted.")
+
+
 class _MembershipRoleEventMixin(HistoricalEventMixin):
     STATUS_ACTIVE = "active"
     STATUS_SUSPENDED = "suspended"
@@ -155,11 +278,60 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
     effective_at = models.DateTimeField(null=True, blank=True)
     event_data = models.JSONField(default=dict, blank=True)
     source_time_context = models.JSONField(default=dict, blank=True)
+    effective_time_quality = models.CharField(
+        max_length=16, choices=HistoricalEventMixin.TIME_QUALITY_CHOICES, default=HistoricalEventMixin.TIME_EXACT
+    )
+    actor_identity = models.ForeignKey(
+        "history.IndividualIdentity", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    actor_account_binding = models.ForeignKey(
+        "history.IndividualAccountBinding", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    actor_attribution_status = models.CharField(
+        max_length=32,
+        choices=[
+            ("verified_individual", "Verified individual"),
+            ("account_only_unverified", "Account only; individual unverified"),
+            ("unknown", "Unknown"),
+            ("disputed", "Disputed"),
+            ("system", "System"),
+            ("imported_source", "Imported source"),
+        ],
+        default="account_only_unverified",
+    )
+    source_reuse_declaration = models.TextField(blank=True)
 
     class Meta(HistoricalEventMixin.Meta):
         abstract = True
 
     def validate_transition(self, latest, initial_event_type):
+        if self.time_quality == self.TIME_EXACT:
+            if self.occurred_at is None:
+                raise ValidationError({"occurred_at": "Exact occurrence time requires an exact timestamp."})
+        elif self.occurred_at is not None:
+            raise ValidationError({"occurred_at": "Approximate, date-only and unknown occurrence times must not be stored as exact timestamps."})
+        if self.time_quality in {self.TIME_APPROXIMATE, self.TIME_DATE_ONLY}:
+            bounds = self.source_time_context.get("occurred_at_bounds")
+            if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
+                raise ValidationError({"source_time_context": "Approximate/date-only occurrence time requires explicit lower and upper bounds."})
+        if self.effective_time_quality == self.TIME_EXACT and self.effective_at is None:
+            raise ValidationError({"effective_at": "Exact effective time requires an exact timestamp."})
+        if self.effective_time_quality != self.TIME_EXACT and self.effective_at is not None:
+            raise ValidationError({"effective_at": "Approximate, date-only and unknown effective times must not be stored as exact timestamps."})
+        if self.effective_time_quality in {self.TIME_APPROXIMATE, self.TIME_DATE_ONLY}:
+            bounds = self.source_time_context.get("effective_at_bounds")
+            if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
+                raise ValidationError({"source_time_context": "Approximate/date-only effective time requires explicit lower and upper bounds."})
+        if self.actor_attribution_status == "verified_individual":
+            if not self.actor_id or not self.actor_identity_id or not self.actor_account_binding_id:
+                raise ValidationError("Verified individual event attribution requires account, stable identity and account-binding record.")
+            binding = self.actor_account_binding
+            if binding.project_id != self.project_id or binding.individual_id != self.actor_identity_id or binding.account_user_id != self.actor_id:
+                raise ValidationError("Actor account binding must match the event project, account and stable individual.")
+            if self.time_quality != self.TIME_EXACT or not _binding_is_verified_at(binding, self.occurred_at):
+                raise ValidationError("Actor binding must prove Verified status at the exact event occurrence time.")
+        elif self.actor_identity_id is not None or self.actor_account_binding_id is not None:
+            raise ValidationError("Unverified, disputed, unknown, system or imported attribution cannot assert an individual identity.")
         if not isinstance(self.event_data, dict):
             raise ValidationError({"event_data": "Event data must be a structured object."})
         if not isinstance(self.source_time_context, dict):
@@ -190,6 +362,14 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
             raise ValidationError({"event_type": "Event type does not match the requested status transition."})
         if self.to_status in {self.STATUS_SUSPENDED, self.STATUS_ENDED, self.STATUS_SUPERSEDED} and not self.reason.strip():
             raise ValidationError({"reason": "Suspension, ending or supersession requires a reason."})
+        if not (self.source_reference.strip() or self.source_reuse_declaration.strip()):
+            # Keep an explicit missing-provenance state. Never inherit the
+            # appointment source into a later lifecycle event.
+            self.event_data.setdefault("provenance_status", "missing")
+        elif self.source_reuse_declaration.strip():
+            self.event_data.setdefault("provenance_status", "explicit_source_reuse")
+        else:
+            self.event_data.setdefault("provenance_status", "event_specific_source")
         if latest.effective_at and self.effective_at and self.effective_at < latest.effective_at:
             raise ValidationError({"effective_at": "Lifecycle effective times cannot move backwards in event sequence."})
 
@@ -369,6 +549,17 @@ def _reconstruct_lifecycle(events, at, view):
                 "effective_at": event.effective_at,
                 "recorded_after_query_time": event.recorded_at > at,
                 "source_reference": event.source_reference,
+                "source_reuse_declaration": event.source_reuse_declaration,
+                "provenance_status": event.event_data.get("provenance_status", "missing"),
+                "actor_account_id": event.actor_id,
+                "actor_display_name": event.actor_display_name,
+                "actor_kind": event.actor_kind,
+                "actor_identity_id": event.actor_identity_id,
+                "actor_account_binding_id": event.actor_account_binding_id,
+                "actor_attribution_status": event.actor_attribution_status,
+                "time_quality": event.time_quality,
+                "effective_time_quality": event.effective_time_quality,
+                "source_time_context": event.source_time_context,
             }
             for event in visible
         ],
@@ -424,7 +615,11 @@ def record_project_membership_transition(*, membership, to_status, actor, actor_
                                          occurred_at, effective_at, reason="",
                                          actor_kind=HistoricalEventMixin.ACTOR_INDIVIDUAL,
                                          time_quality=HistoricalEventMixin.TIME_EXACT,
-                                         source_reference="", source_time_context=None, event_data=None):
+                                         source_reference="", source_reuse_declaration="",
+                                         source_time_context=None, event_data=None,
+                                         actor_identity=None, actor_account_binding=None,
+                                         actor_attribution_status="account_only_unverified",
+                                         effective_time_quality=None):
     latest = membership.lifecycle_events.order_by("-event_sequence").first()
     from_status = latest.to_status if latest else ""
     event_type = {
@@ -446,9 +641,14 @@ def record_project_membership_transition(*, membership, to_status, actor, actor_
         effective_at=effective_at,
         reason=reason,
         time_quality=time_quality,
-        source_reference=source_reference or membership.source_reference,
+        source_reference=source_reference or "",
+        source_reuse_declaration=source_reuse_declaration or "",
         source_time_context=source_time_context or {},
         event_data=event_data or {},
+        actor_identity=actor_identity,
+        actor_account_binding=actor_account_binding,
+        actor_attribution_status=actor_attribution_status,
+        effective_time_quality=effective_time_quality or ("exact" if effective_at is not None else "unknown"),
     )
     event.save()
     return event
@@ -495,7 +695,11 @@ def record_role_occupancy_transition(*, role_occupancy, to_status, actor, actor_
                                      occurred_at, effective_at, reason="",
                                      actor_kind=HistoricalEventMixin.ACTOR_INDIVIDUAL,
                                      time_quality=HistoricalEventMixin.TIME_EXACT,
-                                     source_reference="", source_time_context=None, event_data=None):
+                                     source_reference="", source_reuse_declaration="",
+                                     source_time_context=None, event_data=None,
+                                     actor_identity=None, actor_account_binding=None,
+                                     actor_attribution_status="account_only_unverified",
+                                     effective_time_quality=None):
     latest = role_occupancy.lifecycle_events.order_by("-event_sequence").first()
     from_status = latest.to_status if latest else ""
     event_type = {
@@ -517,9 +721,14 @@ def record_role_occupancy_transition(*, role_occupancy, to_status, actor, actor_
         effective_at=effective_at,
         reason=reason,
         time_quality=time_quality,
-        source_reference=source_reference or role_occupancy.source_reference,
+        source_reference=source_reference or "",
+        source_reuse_declaration=source_reuse_declaration or "",
         source_time_context=source_time_context or {},
         event_data=event_data or {},
+        actor_identity=actor_identity,
+        actor_account_binding=actor_account_binding,
+        actor_attribution_status=actor_attribution_status,
+        effective_time_quality=effective_time_quality or ("exact" if effective_at is not None else "unknown"),
     )
     event.save()
     return event
