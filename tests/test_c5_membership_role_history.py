@@ -308,8 +308,22 @@ class MembershipAndRoleHistoryTests(TestCase):
             self.now + timedelta(days=1),
             "as_known_then",
         )
-        self.assertEqual(result["status"], "unknown")
-        self.assertEqual(result["coverage"], "incomplete")
+        self.assertEqual(result["status"], "not_yet_effective")
+        self.assertEqual(result["coverage"], "complete")
+
+    def test_event_recorded_before_query_but_occurring_after_query_is_not_applied(self):
+        membership, _ = self.start_membership(
+            occurred_at=self.now + timedelta(days=2),
+            effective_at=self.now - timedelta(days=2),
+        )
+        result = reconstruct_project_membership(
+            membership,
+            self.now + timedelta(seconds=1),
+            "as_known_then",
+        )
+        self.assertEqual(result["event_count"], 1)
+        self.assertEqual(result["status"], "not_yet_effective")
+        self.assertEqual(result["coverage"], "complete")
 
     def test_imported_role_event_preserves_source_time_context_and_actor_kind(self):
         role, event = self.start_role(
