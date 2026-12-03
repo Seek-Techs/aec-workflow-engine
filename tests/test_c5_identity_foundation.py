@@ -5,7 +5,7 @@ from threading import Barrier, Event
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import connections, transaction
+from django.db import IntegrityError, connections, transaction
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
@@ -1321,3 +1321,233 @@ class C5TrustBootstrapTests(TestCase):
         self.assertEqual(other_binding.project_id, other_project)
         self.assertEqual(record.project_id, self.project_id)
         self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 1)
+
+
+class C5TrustBootstrapRaceTests(TransactionTestCase):
+    reset_sequences = True
+
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_user(username="race-admin")
+        self.operator = User.objects.create_user(username="race-bootstrap-operator")
+        self.root_account = User.objects.create_user(username="race-bootstrap-root")
+        self.verifier_account = User.objects.create_user(username="race-verifier")
+        self.target_account = User.objects.create_user(username="race-target")
+        self.project_id = uuid.uuid4()
+        self.now = timezone.now()
+        self.evidence = [
+            {"type": "target_identity_evidence", "reference": "ILLUSTRATIVE: target identity dossier", "provenance": "race test fixture"},
+            {"type": "account_control_evidence", "reference": "ILLUSTRATIVE: target account control", "provenance": "race test fixture"},
+            {"type": "authority_instrument", "reference": "ILLUSTRATIVE: project trust instrument", "provenance": "race test fixture"},
+            {"type": "bootstrap_actor_account_evidence", "reference": "ILLUSTRATIVE: bootstrap actor account", "provenance": "race test fixture"},
+            {"type": "bootstrap_actor_authorisation", "reference": "ILLUSTRATIVE: bootstrap actor appointment", "provenance": "race test fixture"},
+        ]
+
+    def bootstrap_values(self):
+        return {
+            "project_id": self.project_id,
+            "identity_display_label": "Concurrent Initial Trust Root",
+            "identity_source_reference": "ILLUSTRATIVE: concurrent bootstrap identity dossier",
+            "account_provider": "race-idp",
+            "account_subject": "race-root-subject",
+            "account_user": self.root_account,
+            "bootstrap_actor_account": self.operator,
+            "bootstrap_actor_provider": "race-idp",
+            "bootstrap_actor_subject": "race-operator-subject",
+            "authority_basis_reference": "ILLUSTRATIVE: external trust authority instrument",
+            "bootstrap_provenance_reference": "ILLUSTRATIVE: controlled bootstrap provenance",
+            "evidence_basis": self.evidence,
+            "occurred_at": self.now,
+            "effective_from": self.now,
+        }
+
+    def bootstrap_manifest(self, values):
+        return {
+            str(self.project_id): {
+                "bootstrap_actor_account_id": str(values["bootstrap_actor_account"].pk),
+                "target_account_user_id": str(values["account_user"].pk),
+                "bootstrap_actor_provider": values["bootstrap_actor_provider"],
+                "bootstrap_actor_subject": values["bootstrap_actor_subject"],
+                "account_provider": values["account_provider"],
+                "account_subject": values["account_subject"],
+                "authority_basis_reference": values["authority_basis_reference"],
+                "bootstrap_provenance_reference": values["bootstrap_provenance_reference"],
+                "identity_source_reference": values["identity_source_reference"],
+            }
+        }
+
+    def test_two_concurrent_bootstrap_attempts_leave_exactly_one_complete_root(self):
+        from django.db import connection
+        if connection.vendor != "postgresql":
+            self.skipTest("Trust-bootstrap race acceptance requires PostgreSQL advisory locks.")
+        values = self.bootstrap_values()
+        manifest = self.bootstrap_manifest(values)
+        barrier = Barrier(2)
+
+        def attempt():
+            connections.close_all()
+            try:
+                barrier.wait(timeout=15)
+                bootstrap_project_trust_root(**values)
+                return "created"
+            except (IdentityBindingError, ValidationError, IntegrityError):
+                return "rejected"
+            finally:
+                connections.close_all()
+
+        with self.settings(AEC_TRUST_BOOTSTRAP_MANIFESTS=manifest):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                outcomes = list(executor.map(lambda _: attempt(), range(2)))
+
+        self.assertCountEqual(outcomes, ["created", "rejected"])
+        self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 1)
+        self.assertEqual(IndividualAccountBinding.objects.filter(project_id=self.project_id).count(), 1)
+        root_binding = IndividualAccountBinding.objects.get(project_id=self.project_id)
+        self.assertEqual(root_binding.status_events.count(), 2)
+        self.assertEqual(
+            root_binding.status_events.filter(to_status=IdentityBindingStatusEvent.STATUS_VERIFIED).count(),
+            1,
+        )
+        self.assertEqual(IndividualIdentity.objects.count(), 1)
+
+    def test_bootstrap_racing_normal_verification_cannot_leave_partial_bootstrap_records(self):
+        from django.db import connection
+        if connection.vendor != "postgresql":
+            self.skipTest("Bootstrap/verification race acceptance requires PostgreSQL advisory locks.")
+
+        verifier_identity = IndividualIdentity.objects.create(
+            display_label="Race Verifier",
+            identity_source_reference="ILLUSTRATIVE: independently verified race-test verifier",
+            created_by=self.admin,
+        )
+        target_identity = IndividualIdentity.objects.create(
+            display_label="Race Verification Target",
+            identity_source_reference="ILLUSTRATIVE: race-test target identity",
+            created_by=self.admin,
+        )
+        verifier_binding, _ = create_pending_account_binding(
+            project_id=self.project_id,
+            individual=verifier_identity,
+            account_provider="race-idp",
+            account_subject="race-verifier-subject",
+            account_user=self.verifier_account,
+            source_reference="ILLUSTRATIVE: verifier account evidence",
+            established_by=self.admin,
+            occurred_at=self.now,
+            effective_from=self.now,
+            actor_display_name="Race test administrator",
+        )
+        IdentityBindingStatusEvent.objects.bulk_create([
+            IdentityBindingStatusEvent(
+                project_id=self.project_id,
+                binding=verifier_binding,
+                event_sequence=2,
+                from_status=IdentityBindingStatusEvent.STATUS_PENDING,
+                to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+                actor_account=self.admin,
+                actor_identity=None,
+                actor_kind=IdentityBindingStatusEvent.ACTOR_IMPORTED,
+                actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_IMPORTED,
+                actor_display_name="Illustrative external verifier attestation",
+                reason="ILLUSTRATIVE: independently established verifier binding.",
+                occurred_at=self.now,
+                effective_at=self.now,
+                time_quality=IndividualAccountBinding.TIME_EXACT,
+            )
+        ])
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="RACE-VERIFICATION-POLICY",
+            revision_label="v1",
+            policy_content={
+                "authorised_verifiers": [{
+                    "individual_id": str(verifier_identity.individual_id),
+                    "account_provider": "race-idp",
+                    "account_subject": "race-verifier-subject",
+                }],
+                "required_evidence_types": ["identity_record", "account_control_record"],
+            },
+            source_reference="ILLUSTRATIVE: race-test identity policy",
+            registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+            registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
+            registration_import_provenance="ILLUSTRATIVE: imported historical policy approval",
+            registration_import_complete=True,
+            registration_authority_reference="ILLUSTRATIVE: project identity authority",
+            registration_approval_reference="ILLUSTRATIVE: approval record",
+            registration_evidence_references=[{"reference": "ILLUSTRATIVE: approval evidence", "provenance": "race test"}],
+            registration_approved_by=self.verifier_account,
+            registration_approved_by_identity=verifier_identity,
+            registration_approved_at=self.now,
+            created_by=self.admin,
+        )
+        target_binding, _ = create_pending_account_binding(
+            project_id=self.project_id,
+            individual=target_identity,
+            account_provider="race-idp",
+            account_subject="race-target-subject",
+            account_user=self.target_account,
+            source_reference="ILLUSTRATIVE: target account evidence",
+            established_by=self.admin,
+            occurred_at=self.now,
+            effective_from=self.now,
+            actor_display_name="Race test administrator",
+        )
+
+        bootstrap_values = self.bootstrap_values()
+        bootstrap_manifest = self.bootstrap_manifest(bootstrap_values)
+        barrier = Barrier(2)
+
+        def attempt_bootstrap():
+            connections.close_all()
+            try:
+                barrier.wait(timeout=15)
+                bootstrap_project_trust_root(**bootstrap_values)
+                return "bootstrap_created"
+            except (IdentityBindingError, ValidationError, IntegrityError):
+                return "bootstrap_rejected"
+            finally:
+                connections.close_all()
+
+        def attempt_verification():
+            connections.close_all()
+            try:
+                barrier.wait(timeout=15)
+                record_binding_status_transition(
+                    binding=target_binding,
+                    to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+                    actor_account=self.verifier_account,
+                    actor_identity=verifier_identity,
+                    actor_display_name="Race Verifier",
+                    reason="ILLUSTRATIVE: normal verification raced against bootstrap.",
+                    occurred_at=self.now + timedelta(minutes=1),
+                    identity_policy=policy,
+                    evidence_references=[
+                        {"type": "identity_record", "reference": "ILLUSTRATIVE: target identity evidence", "provenance": "race test"},
+                        {"type": "account_control_record", "reference": "ILLUSTRATIVE: target account evidence", "provenance": "race test"},
+                    ],
+                )
+                return "verification_succeeded"
+            except (IdentityBindingError, ValidationError, IntegrityError):
+                return "verification_rejected"
+            finally:
+                connections.close_all()
+
+        with self.settings(AEC_TRUST_BOOTSTRAP_MANIFESTS=bootstrap_manifest):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                bootstrap_future = executor.submit(attempt_bootstrap)
+                verification_future = executor.submit(attempt_verification)
+                outcomes = [bootstrap_future.result(timeout=30), verification_future.result(timeout=30)]
+
+        self.assertCountEqual(outcomes, ["bootstrap_rejected", "verification_succeeded"])
+        self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 0)
+        self.assertEqual(IndividualIdentity.objects.count(), 2)
+        self.assertEqual(IndividualAccountBinding.objects.filter(project_id=self.project_id).count(), 2)
+        self.assertEqual(
+            IdentityBindingStatusEvent.objects.filter(
+                binding__project_id=self.project_id,
+                to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+            ).count(),
+            2,
+        )
+        target_binding.refresh_from_db()
+        self.assertEqual(target_binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
