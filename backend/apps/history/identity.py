@@ -174,12 +174,11 @@ class IdentityPolicyReference(models.Model):
         event = self.registration_events.order_by("-event_sequence").first()
         if event:
             return event.to_status
-        if (
-            self.registration_status == self.REGISTRATION_APPROVED
-            and self.registration_origin == self.REGISTRATION_ORIGIN_IMPORTED
-            and not self.registration_import_complete
-        ):
-            return "incomplete_import"
+        if self.registration_status == self.REGISTRATION_APPROVED:
+            if self.registration_origin != self.REGISTRATION_ORIGIN_IMPORTED:
+                return "unverified_legacy"
+            if not self.registration_import_complete:
+                return "incomplete_import"
         return self.registration_status
 
     def save(self, *args, **kwargs):
