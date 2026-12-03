@@ -94,6 +94,8 @@ class C5IdentityFoundationTests(TestCase):
             },
             source_reference="ILLUSTRATIVE: approved project identity policy, clause 4",
             registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+            registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
+            registration_import_provenance="ILLUSTRATIVE: imported historical approval fixture; source register entry IH-01",
             registration_authority_reference="ILLUSTRATIVE: project owner identity-policy authority clause",
             registration_approval_reference="ILLUSTRATIVE: policy approval record PA-01",
             registration_evidence_references=[{"reference": "ILLUSTRATIVE: signed policy approval", "provenance": "test fixture"}],
@@ -324,6 +326,8 @@ class C5IdentityFoundationTests(TestCase):
             source_reference="ILLUSTRATIVE: policy with unresolved boundary wording",
             effective_until=self.now + timedelta(days=10),
             registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+            registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
+            registration_import_provenance="ILLUSTRATIVE: imported historical approval fixture; source register entry IH-02",
             registration_authority_reference="ILLUSTRATIVE: project owner identity-policy authority clause",
             registration_approval_reference="ILLUSTRATIVE: policy approval record PA-02",
             registration_evidence_references=[{"reference": "ILLUSTRATIVE: signed policy approval", "provenance": "test fixture"}],
@@ -334,6 +338,32 @@ class C5IdentityFoundationTests(TestCase):
         )
         with self.assertRaises(IdentityBindingError):
             self.verify(binding, identity_policy=policy)
+
+    def test_initial_approved_policy_requires_explicit_import_historical_origin(self):
+        with self.assertRaises(ValidationError):
+            IdentityPolicyReference.objects.create(
+                project_id=self.project_id,
+                policy_code="UNMARKED-APPROVED",
+                revision_label="v1",
+                policy_content={"required_evidence_types": ["identity_record"]},
+                source_reference="ILLUSTRATIVE: source policy",
+                registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+                registration_authority_reference="ILLUSTRATIVE: authority clause",
+                registration_approval_reference="ILLUSTRATIVE: approval minute",
+                registration_evidence_references=[{"reference": "ILLUSTRATIVE: signed approval", "provenance": "test"}],
+                registration_approved_by=self.policy_approver_user,
+                registration_approved_by_identity=self.policy_approver_identity,
+                registration_approved_at=self.now,
+                created_by=self.user,
+            )
+
+    def test_imported_historical_policy_requires_import_provenance_and_preserves_record_time(self):
+        policy = self.make_policy()
+        self.assertEqual(policy.registration_origin, IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED)
+        self.assertTrue(policy.registration_import_provenance)
+        self.assertIsNotNone(policy.registration_approved_at)
+        self.assertIsNotNone(policy.recorded_at)
+        self.assertNotEqual(policy.registration_approved_at, policy.recorded_at)
 
     def test_policy_revision_is_immutable(self):
         policy = self.make_policy()
@@ -385,6 +415,56 @@ class C5IdentityRemediationRegressionTests(C5IdentityFoundationTests):
         with self.assertRaises(IdentityBindingError):
             self.verify(binding, identity_policy=pending)
 
+    def test_policy_creator_cannot_approve_own_policy_through_event_path(self):
+        creator_identity = self.person
+        creator_binding, _ = create_pending_account_binding(
+            project_id=self.project_id,
+            individual=creator_identity,
+            account_provider="local-test",
+            account_subject="creator-subject-001",
+            account_user=self.user,
+            source_reference="ILLUSTRATIVE: creator identity binding",
+            established_by=self.policy_approver_user,
+            occurred_at=self.now,
+            effective_from=self.now,
+            actor_display_name="Identity Administrator",
+        )
+        IdentityBindingStatusEvent.objects.bulk_create([
+            IdentityBindingStatusEvent(
+                project_id=self.project_id, binding=creator_binding, event_sequence=2,
+                from_status=IdentityBindingStatusEvent.STATUS_PENDING,
+                to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+                actor_account=self.policy_approver_user, actor_identity=None,
+                actor_kind=IdentityBindingStatusEvent.ACTOR_IMPORTED,
+                actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_IMPORTED,
+                actor_display_name="External identity attestation",
+                reason="ILLUSTRATIVE: verified creator binding fixture.",
+                occurred_at=self.now,
+            )
+        ])
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="CREATOR-SELF-APPROVAL",
+            revision_label="v1",
+            policy_content={"required_evidence_types": ["identity_record"]},
+            source_reference="ILLUSTRATIVE: policy source",
+            created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            record_identity_policy_registration_event(
+                policy=policy,
+                to_status=IdentityPolicyRegistrationEvent.STATUS_APPROVED,
+                actor_account=self.user,
+                actor_identity=creator_identity,
+                reason="ILLUSTRATIVE: creator attempts self-approval.",
+                occurred_at=self.now + timedelta(minutes=1),
+                authority_reference="ILLUSTRATIVE: authority clause",
+                approval_reference="ILLUSTRATIVE: approval record",
+                evidence_references=[{"reference": "ILLUSTRATIVE: approval evidence", "provenance": "test fixture"}],
+            )
+        self.assertEqual(policy.current_registration_status, IdentityPolicyReference.REGISTRATION_PENDING)
+        self.assertEqual(policy.registration_events.count(), 0)
+
     def test_policy_registration_requires_independent_approval_basis(self):
         with self.assertRaises(ValidationError):
             IdentityPolicyReference.objects.create(
@@ -434,6 +514,8 @@ class C5IdentityRemediationRegressionTests(C5IdentityFoundationTests):
             policy_content=policy.policy_content,
             source_reference="ILLUSTRATIVE: policy source",
             registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+            registration_origin=IdentityPolicyReference.REGISTRATION_ORIGIN_IMPORTED,
+            registration_import_provenance="ILLUSTRATIVE: imported historical approval fixture; source register entry IH-03",
             registration_authority_reference="ILLUSTRATIVE: authority source",
             registration_approval_reference="ILLUSTRATIVE: approval record",
             registration_evidence_references=[{"reference": "ILLUSTRATIVE: approval", "provenance": "test"}],
@@ -587,6 +669,35 @@ class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
         )
         with self.assertRaises(IdentityBindingError):
             self.verify(self.make_binding(), identity_policy=policy)
+
+    def test_future_verified_binding_cannot_attribute_earlier_policy_dispute_or_withdrawal(self):
+        verifier_binding = self.ensure_verified_policy_approver_binding()
+        future = self.now + timedelta(days=2)
+        verifier_binding.status_events.filter(
+            to_status=IdentityBindingStatusEvent.STATUS_VERIFIED
+        ).update(occurred_at=future)
+        for target_status in (
+            IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+            IdentityPolicyRegistrationEvent.STATUS_WITHDRAWN,
+        ):
+            policy = IdentityPolicyReference.objects.create(
+                project_id=self.project_id,
+                policy_code=f"FUTURE-ACTOR-{target_status}",
+                revision_label="v1",
+                policy_content={"required_evidence_types": ["identity_record"]},
+                source_reference="ILLUSTRATIVE: policy source",
+                created_by=self.user,
+            )
+            with self.assertRaises(IdentityBindingError):
+                record_identity_policy_registration_event(
+                    policy=policy,
+                    to_status=target_status,
+                    actor_account=self.policy_approver_user,
+                    actor_identity=self.policy_approver_identity,
+                    reason="ILLUSTRATIVE: event predates actor identity verification.",
+                    occurred_at=self.now + timedelta(days=1),
+                )
+            self.assertEqual(policy.registration_events.count(), 0)
 
     def test_policy_registration_event_is_append_only_and_sequenced(self):
         policy = self.make_policy()
@@ -757,6 +868,15 @@ class C5TrustBootstrapTests(TestCase):
     def test_bootstrap_actor_cannot_attest_their_own_account_as_root(self):
         with self.assertRaises(IdentityBindingError):
             self.bootstrap(account_user=self.operator)
+
+    def test_bootstrap_does_not_claim_individual_identity_without_preexisting_project_trust(self):
+        with self.assertRaises(IdentityBindingError):
+            self.bootstrap(bootstrap_actor_identity=IndividualIdentity.objects.create(
+                display_label="Unverified bootstrap actor",
+                identity_source_reference="ILLUSTRATIVE: unverified actor identity",
+                created_by=self.operator,
+            ))
+        self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 0)
 
     def test_bootstrap_record_remains_historically_valid_after_later_status_change_and_manifest_removal(self):
         record, binding, _ = self.bootstrap()
