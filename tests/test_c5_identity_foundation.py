@@ -1034,6 +1034,30 @@ class C5PolicyActorHistoricalStatusTests(C5IdentityFoundationTests):
             )
 
 
+    def test_policy_actor_rejected_when_binding_event_chain_is_inconsistent(self):
+        binding = self.ensure_verified_policy_approver_binding()
+        binding.status_events.filter(
+            to_status=IdentityBindingStatusEvent.STATUS_VERIFIED
+        ).update(from_status=IdentityBindingStatusEvent.STATUS_DISPUTED)
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="HISTORICAL-ACTOR-INCONSISTENT",
+            revision_label="v1",
+            policy_content={"required_evidence_types": ["identity_record"]},
+            source_reference="ILLUSTRATIVE: policy source for inconsistent history test",
+            created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            record_identity_policy_registration_event(
+                policy=policy,
+                to_status=IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+                actor_account=self.policy_approver_user,
+                actor_identity=self.policy_approver_identity,
+                reason="ILLUSTRATIVE: event history contains an invalid from-status chain.",
+                occurred_at=self.now + timedelta(minutes=1),
+            )
+
+
 class C5VerifierTemporalBoundaryTests(C5IdentityFoundationTests):
     def test_future_verified_binding_event_cannot_authorise_earlier_verification(self):
         verifier_binding = self.ensure_verified_verifier_binding()
