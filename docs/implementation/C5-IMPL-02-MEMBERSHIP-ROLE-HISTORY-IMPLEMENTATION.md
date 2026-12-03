@@ -79,7 +79,7 @@ All identities, appointments, sources and event records in tests are synthetic a
 
 ## 7. Verification and governance
 
-The exact PR head `91df5c7257c60aeb7739c39e33350a1439d2a9a7` passed both push workflow 47146340796 and pull-request workflow 47146351110. Each completed Django checks, migration consistency, PostgreSQL 17 migrations, database health smoke test and the full regression suite: 258 passed, 0 failed, 0 skipped. Full evidence is recorded in `docs/validation/C5-IMPL-02-CI-VERIFICATION.md`.
+The exact PR head `32ed1d7f03d42c481f98ca63ec64b532cb7e70d5` passed both push workflow 47146840614 and pull-request workflow 47146853466. Each completed Django checks, migration consistency, PostgreSQL 17 migrations, database health smoke test and the full regression suite: 259 passed, 0 failed, 0 skipped. Full evidence is recorded in `docs/validation/C5-IMPL-02-CI-VERIFICATION.md`.
 
 Technical review and Project Owner acceptance remain pending. No merge or acceptance is claimed.
 
