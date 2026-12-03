@@ -240,14 +240,9 @@ The dedicated test group covers:
 
 Test evidence uses explicitly ILLUSTRATIVE records and does not constitute real project authority.
 
-## 10. Verification status for bootstrap increment
+## 10. Initial bootstrap candidate verification history
 
-**Implementation status:** Committed candidate pending CI.  
-**Migration:** Pending execution.  
-**Bootstrap regression tests:** Authored; execution pending.  
-**Full regression suite:** Pending.  
-**Independent technical reassessment:** Pending.  
-**Owner acceptance:** Not granted.
+The first bootstrap implementation candidate `c54860911eea6ff44f4c28889c9ec6899c779805` passed its push and pull-request workflows with 188/188 tests. That run reported a test-database teardown warning associated with concurrency-test connections. It was superseded by the deployment-manifest hardening and connection-cleanup work recorded below; its results are not used as acceptance evidence for the latest candidate.
 
 The earlier 181/181 CI result verifies the pre-bootstrap C5-IMPL-01.R candidate only. It does not verify this bootstrap increment.
 
@@ -280,41 +275,41 @@ The setting defaults to an empty object. An absent project entry or any mismatch
 
 ## 13. Verification status for deployment-manifest hardening
 
-**Latest verified code candidate:** a11d8723e1d9a0006b60d3ea9cf2ef77ddfbabe1.
+**Latest verified code candidate:** 4ecdf7217db82866275272a3a0707b72dfac7699.
 
 ### Push workflow — exact branch head
 
-- Workflow run: 47097829631
-- Job: 144223406775
-- Checked-out source SHA: a11d8723e1d9a0006b60d3ea9cf2ef77ddfbabe1
+- Workflow run: 47098098286
+- Job: 144224356346
+- Checked-out source SHA: 4ecdf7217db82866275272a3a0707b72dfac7699
 - Django system check: passed; no issues.
 - Migration consistency: passed; no changes detected.
 - PostgreSQL 17 migration: passed, including `history.0010_identity_trust_bootstrap`.
 - Database health: passed; status ok and database connected.
-- Pytest: 191 collected, 191 passed in 19.07 seconds.
-- No test-database teardown warning was reported after worker-thread connection cleanup.
+- Pytest: 192 collected, 192 passed in 19.82 seconds.
+- No test-database teardown warning was reported.
 
 ### Pull-request workflow — merge candidate
 
-- Workflow run: 47097837760
-- Job: 144223434424
-- Tested merge candidate: `e4c1aae` (a11d8723e1d9a0006b60d3ea9cf2ef77ddfbabe1 merged into base 259ed8202bef0e7783b6d4f6f461e9177dc787cf).
+- Workflow run: 47098102731
+- Job: 144224371837
+- Tested merge candidate: `f0189f5` (4ecdf7217db82866275272a3a0707b72dfac7699 merged into base 259ed8202bef0e7783b6d4f6f461e9177dc787cf).
 - Django system check: passed; no issues.
 - Migration consistency: passed; no changes detected.
 - PostgreSQL 17 migration: passed, including `history.0010_identity_trust_bootstrap`.
 - Database health: passed; status ok and database connected.
-- Pytest: 191 collected, 191 passed in 19.89 seconds.
-
-A further regression has since been added to explicitly simulate a project with a pre-existing Verified binding and confirm bootstrap refusal. The current PR head has therefore moved beyond the code SHA above; that additional test is pending execution on the next candidate.
+- Pytest: 192 collected, 192 passed in 13.58 seconds.
+- No test-database teardown warning was reported.
 
 ### Acceptance status
 
-Execution verification: SATISFIED for code candidate a11d8723e1d9a0006b60d3ea9cf2ef77ddfbabe1.  
-Deployment-manifest hardening: verified.  
-Historical record validity independent of current status/manifest: verified.  
-Pre-existing Verified binding refusal test: authored; execution pending.  
-Independent technical reassessment: completed at implementation-review level; external project-authority/source validation remains a deployment responsibility.  
-Owner acceptance: Not granted.
+Execution verification: SATISFIED for code candidate 4ecdf7217db82866275272a3a0707b72dfac7699.  
+Deployment-manifest exact-match and no-manifest fail-closed controls: verified.  
+Historical record validity after later status change and manifest removal: verified.  
+Refusal to bootstrap over a project with a pre-existing Verified binding: verified.  
+Implementation-level review: completed.  
+Independent technical reassessment by a separate reviewer: pending.  
+Owner acceptance: not granted.
 
 ## 14. Governance
 
