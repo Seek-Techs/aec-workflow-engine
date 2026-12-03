@@ -732,6 +732,27 @@ def _reconstruct_lifecycle(events, at, view):
                 "time_quality": event.time_quality,
                 "effective_time_quality": event.effective_time_quality,
                 "source_time_context": event.source_time_context,
+                "supersession_id": str(event.supersession_id) if event.supersession_id else None,
+                "supersession_relationship": (
+                    {
+                        "supersession_id": str(event.supersession.supersession_id),
+                        "predecessor_id": str(event.supersession.predecessor_id),
+                        "successor_id": str(event.supersession.successor_id),
+                        "project_id": str(event.supersession.project_id),
+                        "reason": event.supersession.reason,
+                        "source_reference": event.supersession.source_reference,
+                        "source_reuse_declaration": event.supersession.source_reuse_declaration,
+                        "occurred_at": event.supersession.occurred_at,
+                        "recorded_at": event.supersession.recorded_at,
+                        "time_quality": event.supersession.time_quality,
+                        "source_time_context": event.supersession.source_time_context,
+                        "actor_account_id": event.supersession.actor_id,
+                        "actor_identity_id": event.supersession.actor_identity_id,
+                        "actor_account_binding_id": event.supersession.actor_account_binding_id,
+                        "actor_attribution_status": event.supersession.actor_attribution_status,
+                    }
+                    if event.supersession_id else None
+                ),
             }
             for event in visible
         ],
