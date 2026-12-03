@@ -417,8 +417,27 @@ class IdentityTrustBootstrap(models.Model):
 
     def clean(self):
         super().clean()
+        # A deployment-controlled, out-of-band manifest is required before
+        # any application actor can invoke the one-time root-establishment path.
+        manifests = getattr(settings, "AEC_TRUST_BOOTSTRAP_MANIFESTS", {})
+        manifest = manifests.get(str(self.project_id)) if isinstance(manifests, dict) else None
+        if not isinstance(manifest, dict):
+            raise ValidationError("No deployment-authorised trust-bootstrap manifest is configured for this project.")
         if self.binding_id:
             binding = self.binding
+            expected = {
+                "bootstrap_actor_account_id": str(self.bootstrap_actor_account_id),
+                "target_account_user_id": str(binding.account_user_id),
+                "bootstrap_actor_provider": self.bootstrap_actor_provider,
+                "bootstrap_actor_subject": self.bootstrap_actor_subject,
+                "account_provider": self.account_provider,
+                "account_subject": self.account_subject,
+                "authority_basis_reference": self.authority_basis_reference,
+                "bootstrap_provenance_reference": self.bootstrap_provenance_reference,
+                "identity_source_reference": self.bootstrap_identity.identity_source_reference,
+            }
+            if any(manifest.get(key) != value for key, value in expected.items()):
+                raise ValidationError("Trust-bootstrap details do not match the pre-authorised deployment manifest.")
             if binding.project_id != self.project_id:
                 raise ValidationError("Trust bootstrap and account binding must share one project.")
             if binding.individual_id != self.bootstrap_identity_id:

@@ -210,11 +210,11 @@ The bootstrap is a dedicated initial-root establishment path, not a reusable ver
 - Every subsequent identity verification must use the ordinary approved-policy, verifier-binding, immutable account-subject and evidence checks.
 - Identity-policy registration remains a separate normal lifecycle operation. The initial root must approve a Pending policy through the existing policy-registration event controls, with authority and provenance references and a Verified binding.
 
-There is no public bootstrap API or general administrator bypass in this increment. The service is an internal controlled operation. Production invocation must be governed by an approved project bootstrap procedure and independently checked source instruments.
+There is no public bootstrap API or general administrator bypass in this increment. In addition, the service fails closed unless a project-specific deployment manifest has been provisioned out of band through the `AEC_TRUST_BOOTSTRAP_MANIFESTS` environment setting. The JSON object is keyed by project UUID and pins the exact bootstrap actor account ID, actor provider/subject, target account ID, target provider/subject, target identity-source reference, authority-basis reference and bootstrap-provenance reference. The supplied bootstrap record must match every configured value. The setting is empty by default, so no project can bootstrap until an external project authority has been reviewed and the deployment operator has provisioned the exact approved manifest. The manifest is a deployment control, not an application administrator permission. Production invocation must also follow the approved project bootstrap procedure and independently checked source instruments.
 
 ### 9.4 External authority limitation
 
-The application preserves the supplied authority, actor, source and evidence references. It does not cryptographically authenticate external documents or independently adjudicate the legal/contractual authority of the issuer or bootstrap operator. That remains a project-governance and source-validation responsibility. Missing or disputed external evidence must prevent bootstrap.
+The deployment manifest provides an out-of-band allow-list gate for the exact project, operator account, target account and cited authority/provenance references. The application also preserves the supplied authority, actor, source and evidence references. It does not cryptographically authenticate external documents or independently adjudicate the legal/contractual authority of the issuer or bootstrap operator. That remains a project-governance and source-validation responsibility. Missing, mismatched or disputed external evidence must prevent bootstrap. The deployment manifest must be provisioned through a controlled deployment process and removed after successful bootstrap.
 
 ### 9.5 Historical preservation
 
@@ -250,5 +250,42 @@ Test evidence uses explicitly ILLUSTRATIVE records and does not constitute real 
 The earlier 181/181 CI result verifies the pre-bootstrap C5-IMPL-01.R candidate only. It does not verify this bootstrap increment.
 
 ## 11. Governance
+
+WP-02 remains frozen. HIS-01 and HIS-02 remain NOT PASSED. P5-T01 remains BLOCKED. Acceptance criteria remain unchanged and MVP readiness remains unestablished. PR #13 remains open and unmerged.
+
+
+## 12. Deployment configuration safeguard
+
+The bootstrap path now requires `AEC_TRUST_BOOTSTRAP_MANIFESTS`, parsed as a JSON object in Django settings. Example shape (illustrative only):
+
+```json
+{
+  "PROJECT-UUID": {
+    "bootstrap_actor_account_id": "deployment-account-id",
+    "target_account_user_id": "initial-root-account-id",
+    "bootstrap_actor_provider": "configured-identity-provider",
+    "bootstrap_actor_subject": "immutable-operator-subject",
+    "account_provider": "configured-identity-provider",
+    "account_subject": "immutable-initial-root-subject",
+    "authority_basis_reference": "approved project authority instrument reference",
+    "bootstrap_provenance_reference": "controlled bootstrap approval reference",
+    "identity_source_reference": "initial identity evidence register reference"
+  }
+}
+```
+
+The setting defaults to an empty object. An absent project entry or any mismatch fails closed. The project-specific manifest is provisioned out of band by the deployment operator after reviewing the external authority and evidence. The manifest is not a general permission grant and cannot be changed through the application. The one-time database uniqueness constraint remains effective after the deployment manifest is removed.
+
+## 13. Verification status for deployment-manifest hardening
+
+**Implementation status:** Follow-up candidate pending CI.  
+**Exact deployment-manifest match tests:** Authored; execution pending.  
+**No-manifest fail-closed test:** Authored; execution pending.  
+**Concurrency-test connection cleanup:** Updated; execution pending.  
+**Full CI:** Pending.  
+**Independent technical reassessment:** Pending.  
+**Owner acceptance:** Not granted.
+
+## 14. Governance
 
 WP-02 remains frozen. HIS-01 and HIS-02 remain NOT PASSED. P5-T01 remains BLOCKED. Acceptance criteria remain unchanged and MVP readiness remains unestablished. PR #13 remains open and unmerged.

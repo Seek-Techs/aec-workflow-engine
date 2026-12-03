@@ -5,7 +5,7 @@ from threading import Barrier
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import close_old_connections
+from django.db import connections
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
@@ -523,7 +523,7 @@ class C5BindingConcurrencyTests(TransactionTestCase):
         self.barrier = Barrier(2)
 
     def attempt_binding(self, suffix):
-        close_old_connections()
+        connections.close_all()
         try:
             self.barrier.wait(timeout=10)
             create_pending_account_binding(
@@ -541,7 +541,7 @@ class C5BindingConcurrencyTests(TransactionTestCase):
         except ValidationError:
             return "rejected"
         finally:
-            close_old_connections()
+            connections.close_all()
 
     def test_concurrent_overlapping_bindings_cannot_both_commit(self):
         with ThreadPoolExecutor(max_workers=2) as executor:
@@ -674,6 +674,8 @@ class C5TrustBootstrapTests(TestCase):
         ]
 
     def bootstrap(self, **overrides):
+        configure_manifest = overrides.pop("configure_manifest", True)
+        manifest_overrides = overrides.pop("manifest_overrides", {})
         values = {
             "project_id": self.project_id,
             "identity_display_label": "Initial Project Trust Root",
@@ -691,7 +693,21 @@ class C5TrustBootstrapTests(TestCase):
             "effective_from": self.now,
         }
         values.update(overrides)
-        return bootstrap_project_trust_root(**values)
+        manifest = {
+            "bootstrap_actor_account_id": str(values["bootstrap_actor_account"].pk),
+            "target_account_user_id": str(values["account_user"].pk),
+            "bootstrap_actor_provider": values["bootstrap_actor_provider"],
+            "bootstrap_actor_subject": values["bootstrap_actor_subject"],
+            "account_provider": values["account_provider"],
+            "account_subject": values["account_subject"],
+            "authority_basis_reference": values["authority_basis_reference"],
+            "bootstrap_provenance_reference": values["bootstrap_provenance_reference"],
+            "identity_source_reference": values["identity_source_reference"],
+        }
+        manifest.update(manifest_overrides)
+        configured = {str(self.project_id): manifest} if configure_manifest else {}
+        with self.settings(AEC_TRUST_BOOTSTRAP_MANIFESTS=configured):
+            return bootstrap_project_trust_root(**values)
 
     def test_bootstrap_creates_one_immutable_root_and_linked_verified_event(self):
         record, binding, verified_event = self.bootstrap()
@@ -716,6 +732,18 @@ class C5TrustBootstrapTests(TestCase):
         self.bootstrap()
         with self.assertRaises(IdentityBindingError):
             self.bootstrap(identity_display_label="Second Root", account_subject="second-root-subject")
+
+    def test_bootstrap_fails_closed_without_deployment_authorised_manifest(self):
+        before = IndividualIdentity.objects.count()
+        with self.assertRaises(IdentityBindingError):
+            self.bootstrap(configure_manifest=False)
+        self.assertEqual(IndividualIdentity.objects.count(), before)
+        self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 0)
+
+    def test_bootstrap_must_match_the_exact_out_of_band_authorisation_manifest(self):
+        with self.assertRaises(IdentityBindingError):
+            self.bootstrap(manifest_overrides={"bootstrap_actor_account_id": "not-the-authorised-operator"})
+        self.assertEqual(IdentityTrustBootstrap.objects.filter(project_id=self.project_id).count(), 0)
 
     def test_bootstrap_requires_all_four_external_evidence_categories(self):
         before = IndividualIdentity.objects.count()

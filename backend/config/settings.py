@@ -1,5 +1,6 @@
 """Django settings for the AEC Workflow Engine."""
 import os
+import json
 from pathlib import Path
 from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -41,3 +42,12 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Project-keyed, deployment-controlled authorisation manifests for the one-time
+# trust-root bootstrap. Empty by default: bootstrap is unavailable until an
+# external project authority has been reviewed and provisioned out of band.
+AEC_TRUST_BOOTSTRAP_MANIFESTS = json.loads(
+    os.getenv("AEC_TRUST_BOOTSTRAP_MANIFESTS", "{}")
+)
+if not isinstance(AEC_TRUST_BOOTSTRAP_MANIFESTS, dict):
+    raise ValueError("AEC_TRUST_BOOTSTRAP_MANIFESTS must be a JSON object keyed by project UUID.")
