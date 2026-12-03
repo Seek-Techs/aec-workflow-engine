@@ -33,6 +33,9 @@ BEGIN
   IF NEW.actor_attribution_status = 'verified_individual' AND NEW.actor_account_binding_id IS NULL THEN
     RAISE EXCEPTION 'Verified membership event actor requires an account binding';
   END IF;
+  IF NEW.actor_attribution_status <> 'verified_individual' AND NEW.actor_identity_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Unverified membership event actor cannot assert a stable individual identity';
+  END IF;
   IF NEW.actor_account_binding_id IS NOT NULL THEN
     IF NEW.actor_attribution_status = 'verified_individual' THEN
       IF NOT EXISTS (
@@ -79,6 +82,9 @@ BEGIN
   END IF;
   IF NEW.actor_attribution_status = 'verified_individual' AND NEW.actor_account_binding_id IS NULL THEN
     RAISE EXCEPTION 'Verified role event actor requires an account binding';
+  END IF;
+  IF NEW.actor_attribution_status <> 'verified_individual' AND NEW.actor_identity_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Unverified role event actor cannot assert a stable individual identity';
   END IF;
   IF NEW.actor_account_binding_id IS NOT NULL THEN
     IF NEW.actor_attribution_status = 'verified_individual' THEN
@@ -140,6 +146,9 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Membership supersession cannot create a cycle';
   END IF;
+  IF NEW.actor_attribution_status <> 'verified_individual' AND NEW.actor_identity_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Unverified membership supersession actor cannot assert an individual identity';
+  END IF;
   IF NEW.actor_attribution_status = 'verified_individual' AND NOT EXISTS (
     SELECT 1 FROM history_individualaccountbinding b
     WHERE b.binding_id = NEW.actor_account_binding_id AND b.project_id = NEW.project_id
@@ -184,6 +193,9 @@ BEGIN
     SELECT 1 FROM successor_chain WHERE node_id = NEW.predecessor_id
   ) THEN
     RAISE EXCEPTION 'Role supersession cannot create a cycle';
+  END IF;
+  IF NEW.actor_attribution_status <> 'verified_individual' AND NEW.actor_identity_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Unverified role supersession actor cannot assert an individual identity';
   END IF;
   IF NEW.actor_attribution_status = 'verified_individual' AND NOT EXISTS (
     SELECT 1 FROM history_individualaccountbinding b
