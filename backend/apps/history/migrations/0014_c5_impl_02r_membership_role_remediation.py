@@ -30,6 +30,9 @@ BEGIN
   IF NOT FOUND OR p_project <> NEW.project_id THEN
     RAISE EXCEPTION 'ProjectMembershipEvent must share its parent project';
   END IF;
+  IF NEW.actor_attribution_status = 'verified_individual' AND NEW.actor_account_binding_id IS NULL THEN
+    RAISE EXCEPTION 'Verified membership event actor requires an account binding';
+  END IF;
   IF NEW.actor_account_binding_id IS NOT NULL THEN
     IF NOT EXISTS (
       SELECT 1 FROM history_individualaccountbinding b
@@ -40,6 +43,16 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'Membership event actor binding must match project, account and individual';
     END IF;
+  END IF;
+  IF NEW.event_type = 'superseded' THEN
+    IF NEW.supersession_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM history_projectmembershipsupersession s
+      WHERE s.supersession_id = NEW.supersession_id AND s.predecessor_id = NEW.membership_id
+    ) THEN
+      RAISE EXCEPTION 'Superseded membership event requires its exact predecessor relationship';
+    END IF;
+  ELSIF NEW.supersession_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Membership supersession relation is valid only for superseded event';
   END IF;
   RETURN NEW;
 END;
@@ -55,6 +68,9 @@ BEGIN
   IF NOT FOUND OR p_project <> NEW.project_id THEN
     RAISE EXCEPTION 'RoleOccupancyEvent must share its parent project';
   END IF;
+  IF NEW.actor_attribution_status = 'verified_individual' AND NEW.actor_account_binding_id IS NULL THEN
+    RAISE EXCEPTION 'Verified role event actor requires an account binding';
+  END IF;
   IF NEW.actor_account_binding_id IS NOT NULL THEN
     IF NOT EXISTS (
       SELECT 1 FROM history_individualaccountbinding b
@@ -65,6 +81,16 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'Role event actor binding must match project, account and individual';
     END IF;
+  END IF;
+  IF NEW.event_type = 'superseded' THEN
+    IF NEW.supersession_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM history_roleoccupancysupersession s
+      WHERE s.supersession_id = NEW.supersession_id AND s.predecessor_id = NEW.role_occupancy_id
+    ) THEN
+      RAISE EXCEPTION 'Superseded role event requires its exact predecessor relationship';
+    END IF;
+  ELSIF NEW.supersession_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Role supersession relation is valid only for superseded event';
   END IF;
   RETURN NEW;
 END;
@@ -83,6 +109,13 @@ BEGIN
   IF NOT FOUND OR p_project <> NEW.project_id OR s_project <> NEW.project_id OR p_individual <> s_individual THEN
     RAISE EXCEPTION 'Membership supersession must preserve project and individual';
   END IF;
+  IF NEW.actor_attribution_status = 'verified_individual' AND NOT EXISTS (
+    SELECT 1 FROM history_individualaccountbinding b
+    WHERE b.binding_id = NEW.actor_account_binding_id AND b.project_id = NEW.project_id
+      AND b.individual_id = NEW.actor_identity_id AND b.account_user_id = NEW.actor_id
+  ) THEN
+    RAISE EXCEPTION 'Verified membership supersession actor requires a matching account binding';
+  END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -99,6 +132,13 @@ BEGIN
     FROM history_roleoccupancy WHERE role_occupancy_id = NEW.successor_id;
   IF NOT FOUND OR p_project <> NEW.project_id OR s_project <> NEW.project_id OR p_individual <> s_individual THEN
     RAISE EXCEPTION 'Role supersession must preserve project and individual';
+  END IF;
+  IF NEW.actor_attribution_status = 'verified_individual' AND NOT EXISTS (
+    SELECT 1 FROM history_individualaccountbinding b
+    WHERE b.binding_id = NEW.actor_account_binding_id AND b.project_id = NEW.project_id
+      AND b.individual_id = NEW.actor_identity_id AND b.account_user_id = NEW.actor_id
+  ) THEN
+    RAISE EXCEPTION 'Verified role supersession actor requires a matching account binding';
   END IF;
   RETURN NEW;
 END;
