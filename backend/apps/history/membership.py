@@ -171,16 +171,9 @@ class ProjectMembershipSupersession(models.Model):
         if self.time_quality != HistoricalEventMixin.TIME_EXACT and self.occurred_at is not None:
             raise ValidationError("Approximate, date-only or unknown supersession time cannot be stored as an exact instant.")
         if self.time_quality in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
-            bounds = self.source_time_context.get("occurred_at_bounds") if isinstance(self.source_time_context, dict) else None
-            if (
-                not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper")
-                or not isinstance(bounds.get("lower_inclusive"), bool)
-                or not isinstance(bounds.get("upper_inclusive"), bool)
-            ):
-                raise ValidationError("Imprecise membership supersession time requires explicit bounded and inclusive/exclusive semantics.")
-            lower, upper = _parse_time_bound(bounds["lower"]), _parse_time_bound(bounds["upper"])
-            if upper < lower:
-                raise ValidationError("Membership supersession time bounds are contradictory.")
+            _validate_source_time_bounds(
+                self.source_time_context, "occurred_at_bounds", self.time_quality, "Membership supersession time"
+            )
         if self.actor_attribution_status == "verified_individual":
             if not self.actor_id or not self.actor_identity_id or not self.actor_account_binding_id or self.time_quality != HistoricalEventMixin.TIME_EXACT:
                 raise ValidationError("Verified supersession actor requires account, stable identity, binding and exact occurrence time.")
@@ -258,16 +251,9 @@ class RoleOccupancySupersession(models.Model):
         if self.time_quality != HistoricalEventMixin.TIME_EXACT and self.occurred_at is not None:
             raise ValidationError("Approximate, date-only or unknown supersession time cannot be stored as an exact instant.")
         if self.time_quality in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
-            bounds = self.source_time_context.get("occurred_at_bounds") if isinstance(self.source_time_context, dict) else None
-            if (
-                not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper")
-                or not isinstance(bounds.get("lower_inclusive"), bool)
-                or not isinstance(bounds.get("upper_inclusive"), bool)
-            ):
-                raise ValidationError("Imprecise role supersession time requires explicit bounded and inclusive/exclusive semantics.")
-            lower, upper = _parse_time_bound(bounds["lower"]), _parse_time_bound(bounds["upper"])
-            if upper < lower:
-                raise ValidationError("Role supersession time bounds are contradictory.")
+            _validate_source_time_bounds(
+                self.source_time_context, "occurred_at_bounds", self.time_quality, "Role supersession time"
+            )
         if self.actor_attribution_status == "verified_individual":
             if not self.actor_id or not self.actor_identity_id or not self.actor_account_binding_id or self.time_quality != HistoricalEventMixin.TIME_EXACT:
                 raise ValidationError("Verified supersession actor requires account, stable identity, binding and exact occurrence time.")
@@ -375,17 +361,17 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
         elif self.occurred_at is not None:
             raise ValidationError({"occurred_at": "Approximate, date-only and unknown occurrence times must not be stored as exact timestamps."})
         if self.time_quality in {self.TIME_APPROXIMATE, self.TIME_DATE_ONLY}:
-            bounds = self.source_time_context.get("occurred_at_bounds")
-            if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
-                raise ValidationError({"source_time_context": "Approximate/date-only occurrence time requires explicit lower and upper bounds."})
+            _validate_source_time_bounds(
+                self.source_time_context, "occurred_at_bounds", self.time_quality, "Occurrence time"
+            )
         if self.effective_time_quality == self.TIME_EXACT and self.effective_at is None:
             raise ValidationError({"effective_at": "Exact effective time requires an exact timestamp."})
         if self.effective_time_quality != self.TIME_EXACT and self.effective_at is not None:
             raise ValidationError({"effective_at": "Approximate, date-only and unknown effective times must not be stored as exact timestamps."})
         if self.effective_time_quality in {self.TIME_APPROXIMATE, self.TIME_DATE_ONLY}:
-            bounds = self.source_time_context.get("effective_at_bounds")
-            if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
-                raise ValidationError({"source_time_context": "Approximate/date-only effective time requires explicit lower and upper bounds."})
+            _validate_source_time_bounds(
+                self.source_time_context, "effective_at_bounds", self.effective_time_quality, "Effective time"
+            )
         if self.actor_attribution_status == "verified_individual":
             if not self.actor_id or not self.actor_identity_id or not self.actor_account_binding_id:
                 raise ValidationError("Verified individual event attribution requires account, stable identity and account-binding record.")
@@ -559,6 +545,30 @@ def _parse_time_bound(value):
     if not timezone.is_aware(parsed):
         raise ValueError("Historical time bounds must include an explicit timezone.")
     return parsed
+
+
+def _validate_source_time_bounds(context, key, quality, label):
+    bounds = context.get(key)
+    if (
+        not isinstance(bounds, dict)
+        or not bounds.get("lower")
+        or not bounds.get("upper")
+        or not isinstance(bounds.get("lower_inclusive"), bool)
+        or not isinstance(bounds.get("upper_inclusive"), bool)
+    ):
+        raise ValidationError(
+            {"source_time_context": f"{label} requires source bounds and explicit inclusive/exclusive semantics."}
+        )
+    if not isinstance(context.get("source_representation"), str) or not context["source_representation"].strip():
+        raise ValidationError({"source_time_context": f"{label} requires the original source time representation."})
+    if quality == HistoricalEventMixin.TIME_DATE_ONLY and not (
+        isinstance(context.get("source_timezone"), str) and context["source_timezone"].strip()
+    ):
+        raise ValidationError({"source_time_context": f"{label} date-only values require the source timezone."})
+    lower = _parse_time_bound(bounds["lower"])
+    upper = _parse_time_bound(bounds["upper"])
+    if upper < lower:
+        raise ValidationError({"source_time_context": f"{label} source time bounds are contradictory."})
 
 
 def _time_relation(value, quality, bounds, at):
