@@ -180,6 +180,49 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER history_c5_role_supersession_integrity_trg
 BEFORE INSERT OR UPDATE ON history_roleoccupancysupersession
 FOR EACH ROW EXECUTE FUNCTION history_c5_role_supersession_integrity();
+
+CREATE OR REPLACE FUNCTION history_c5_membership_identity_guard() RETURNS trigger AS $
+BEGIN
+  IF NEW.project_id IS DISTINCT FROM OLD.project_id OR NEW.individual_id IS DISTINCT FROM OLD.individual_id THEN
+    RAISE EXCEPTION 'ProjectMembership project and individual identity are immutable';
+  END IF;
+  RETURN NEW;
+END;
+$ LANGUAGE plpgsql;
+CREATE TRIGGER history_c5_membership_identity_guard_trg
+BEFORE UPDATE OF project_id, individual_id ON history_projectmembership
+FOR EACH ROW EXECUTE FUNCTION history_c5_membership_identity_guard();
+
+CREATE OR REPLACE FUNCTION history_c5_role_identity_guard() RETURNS trigger AS $
+BEGIN
+  IF NEW.project_id IS DISTINCT FROM OLD.project_id
+     OR NEW.individual_id IS DISTINCT FROM OLD.individual_id
+     OR NEW.membership_id IS DISTINCT FROM OLD.membership_id THEN
+    RAISE EXCEPTION 'RoleOccupancy project, individual and membership context are immutable';
+  END IF;
+  RETURN NEW;
+END;
+$ LANGUAGE plpgsql;
+CREATE TRIGGER history_c5_role_identity_guard_trg
+BEFORE UPDATE OF project_id, individual_id, membership_id ON history_roleoccupancy
+FOR EACH ROW EXECUTE FUNCTION history_c5_role_identity_guard();
+
+CREATE OR REPLACE FUNCTION history_c5_account_binding_identity_guard() RETURNS trigger AS $
+BEGIN
+  IF NEW.project_id IS DISTINCT FROM OLD.project_id
+     OR NEW.individual_id IS DISTINCT FROM OLD.individual_id
+     OR NEW.account_user_id IS DISTINCT FROM OLD.account_user_id
+     OR NEW.account_provider IS DISTINCT FROM OLD.account_provider
+     OR NEW.account_subject IS DISTINCT FROM OLD.account_subject THEN
+    RAISE EXCEPTION 'IndividualAccountBinding identity and account subject are immutable';
+  END IF;
+  RETURN NEW;
+END;
+$ LANGUAGE plpgsql;
+CREATE TRIGGER history_c5_account_binding_identity_guard_trg
+BEFORE UPDATE OF project_id, individual_id, account_user_id, account_provider, account_subject
+ON history_individualaccountbinding
+FOR EACH ROW EXECUTE FUNCTION history_c5_account_binding_identity_guard();
 """
 
 REVERSE_SQL = r"""
@@ -191,6 +234,12 @@ DROP TRIGGER IF EXISTS history_c5_role_event_integrity_trg ON history_roleoccupa
 DROP FUNCTION IF EXISTS history_c5_role_event_integrity();
 DROP TRIGGER IF EXISTS history_c5_membership_event_integrity_trg ON history_projectmembershipevent;
 DROP FUNCTION IF EXISTS history_c5_membership_event_integrity();
+DROP TRIGGER IF EXISTS history_c5_account_binding_identity_guard_trg ON history_individualaccountbinding;
+DROP FUNCTION IF EXISTS history_c5_account_binding_identity_guard();
+DROP TRIGGER IF EXISTS history_c5_role_identity_guard_trg ON history_roleoccupancy;
+DROP FUNCTION IF EXISTS history_c5_role_identity_guard();
+DROP TRIGGER IF EXISTS history_c5_membership_identity_guard_trg ON history_projectmembership;
+DROP FUNCTION IF EXISTS history_c5_membership_identity_guard();
 DROP TRIGGER IF EXISTS history_c5_role_occupancy_integrity_trg ON history_roleoccupancy;
 DROP FUNCTION IF EXISTS history_c5_role_occupancy_integrity();
 """
