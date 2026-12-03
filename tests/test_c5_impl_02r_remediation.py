@@ -304,6 +304,16 @@ class C5Impl02RemediationTests(TestCase):
                         [str(uuid.uuid4()), str(role.role_occupancy_id)],
                     )
 
+    def test_postgresql_trigger_rejects_unverified_actor_identity_assertion(self):
+        membership, event = self.membership()
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE history_projectmembershipevent SET actor_identity_id = %s WHERE event_id = %s",
+                        [str(self.individual.individual_id), str(event.event_id)],
+                    )
+
     def test_postgresql_trigger_protects_account_binding_identity_context(self):
         binding = IndividualAccountBinding.objects.create(
             project_id=self.project_id,
