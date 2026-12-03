@@ -527,6 +527,38 @@ class C5Impl02RemediationTests(TestCase):
         self.assertEqual(understood["status"], "suspended")
         self.assertTrue(understood["events"][-1]["recorded_after_query_time"])
 
+    def test_back_entered_event_with_earlier_occurrence_does_not_rewrite_sequence_state(self):
+        membership, _ = self.membership()
+        record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Registrar",
+            occurred_at=self.now + timedelta(days=2),
+            effective_at=self.now + timedelta(days=2),
+            reason="ILLUSTRATIVE: later recorded suspension",
+            source_reference="ILLUSTRATIVE: suspension source",
+        )
+        record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_ENDED,
+            actor=self.user,
+            actor_display_name="Registrar",
+            occurred_at=self.now + timedelta(days=1),
+            effective_at=self.now + timedelta(days=3),
+            reason="ILLUSTRATIVE: back-entered end with earlier occurrence",
+            source_reference="ILLUSTRATIVE: end source",
+        )
+        result = reconstruct_project_membership(
+            membership, self.now + timedelta(days=4), "as_now_understood"
+        )
+        self.assertEqual(result["status"], "suspended")
+        self.assertEqual(result["coverage"], "incomplete")
+        self.assertTrue(any(
+            item["reason"] == "occurrence_sequence_conflict"
+            for item in result["unresolved_events"]
+        ))
+
     def test_c5r_x08_unresolved_predecessor_blocks_later_definite_status(self):
         membership, _ = self.membership()
         lower = self.now + timedelta(days=1)
