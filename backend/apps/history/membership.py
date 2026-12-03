@@ -761,6 +761,19 @@ def _reconstruct_lifecycle(events, at, view):
             })
             continue
 
+        if state is not None and event.from_status != state:
+            incomplete = True
+            chronology_blocked = True
+            unresolved.append({
+                "event_id": str(event.event_id),
+                "event_sequence": event.event_sequence,
+                "event_type": event.event_type,
+                "reason": "status_chain_conflict",
+                "expected_from_status": state,
+                "recorded_from_status": event.from_status,
+                "recorded_at": event.recorded_at,
+            })
+            continue
         state = event.to_status
 
     result_status = state if state is not None else (
