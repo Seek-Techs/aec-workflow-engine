@@ -1,11 +1,11 @@
 import uuid
 from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import connections
+from django.db import connections, transaction
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
@@ -23,6 +23,7 @@ from apps.history.identity_services import (
     create_pending_account_binding,
     record_binding_status_transition,
     record_identity_policy_registration_event,
+    _lock_project_identity_trust,
 )
 
 
@@ -639,6 +640,49 @@ class C5BindingConcurrencyTests(TransactionTestCase):
             IdentityBindingStatusEvent.objects.filter(binding__in=bindings).count(), 1
         )
 
+
+    def test_project_trust_lock_serialises_separate_postgresql_transactions(self):
+        from django.db import connection
+        if connection.vendor != "postgresql":
+            self.skipTest("Project advisory-lock concurrency requires PostgreSQL.")
+        first_locked = Event()
+        release_first = Event()
+        second_started = Event()
+        second_locked = Event()
+
+        def first_transaction():
+            connections.close_all()
+            try:
+                with transaction.atomic():
+                    _lock_project_identity_trust(self.project_id)
+                    first_locked.set()
+                    if not release_first.wait(timeout=10):
+                        raise AssertionError("Timed out waiting to release first project trust lock.")
+            finally:
+                connections.close_all()
+
+        def second_transaction():
+            connections.close_all()
+            try:
+                if not first_locked.wait(timeout=10):
+                    raise AssertionError("First transaction did not acquire project trust lock.")
+                second_started.set()
+                with transaction.atomic():
+                    _lock_project_identity_trust(self.project_id)
+                    second_locked.set()
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            first_future = executor.submit(first_transaction)
+            second_future = executor.submit(second_transaction)
+            self.assertTrue(first_locked.wait(timeout=5))
+            self.assertTrue(second_started.wait(timeout=5))
+            self.assertFalse(second_locked.wait(timeout=0.25))
+            release_first.set()
+            self.assertTrue(second_locked.wait(timeout=5))
+            first_future.result(timeout=5)
+            second_future.result(timeout=5)
 
     def test_concurrent_identity_lifecycle_transitions_preserve_unique_sequence(self):
         binding, _ = create_pending_account_binding(
