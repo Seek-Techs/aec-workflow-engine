@@ -250,6 +250,109 @@ class C5Impl02RemediationTests(TestCase):
         self.assertEqual(reused.source_reference, "")
         self.assertEqual(reused.event_data["provenance_status"], "explicit_source_reuse")
 
+    def test_membership_supersession_supports_a_linear_replacement_chain(self):
+        first, _ = self.membership()
+        second, _ = self.membership(
+            membership_reference="ILLUSTRATIVE: second membership",
+            source_reference="ILLUSTRATIVE: second appointment source",
+        )
+        third, _ = self.membership(
+            membership_reference="ILLUSTRATIVE: third membership",
+            source_reference="ILLUSTRATIVE: third appointment source",
+        )
+        first_link = ProjectMembershipSupersession.objects.create(
+            project_id=self.project_id,
+            predecessor=first,
+            successor=second,
+            reason="ILLUSTRATIVE: first replacement",
+            source_reference="ILLUSTRATIVE: first replacement source",
+            actor=self.user,
+            occurred_at=self.now + timedelta(days=1),
+        )
+        second_link = ProjectMembershipSupersession.objects.create(
+            project_id=self.project_id,
+            predecessor=second,
+            successor=third,
+            reason="ILLUSTRATIVE: second replacement",
+            source_reference="ILLUSTRATIVE: second replacement source",
+            actor=self.user,
+            occurred_at=self.now + timedelta(days=2),
+        )
+        first_event = record_project_membership_transition(
+            membership=first,
+            to_status=ProjectMembershipEvent.STATUS_SUPERSEDED,
+            actor=self.user,
+            actor_display_name="Registrar",
+            occurred_at=self.now + timedelta(days=1),
+            effective_at=self.now + timedelta(days=1),
+            reason="ILLUSTRATIVE: first supersession",
+            source_reference="ILLUSTRATIVE: first replacement source",
+            supersession=first_link,
+        )
+        second_event = record_project_membership_transition(
+            membership=second,
+            to_status=ProjectMembershipEvent.STATUS_SUPERSEDED,
+            actor=self.user,
+            actor_display_name="Registrar",
+            occurred_at=self.now + timedelta(days=2),
+            effective_at=self.now + timedelta(days=2),
+            reason="ILLUSTRATIVE: second supersession",
+            source_reference="ILLUSTRATIVE: second replacement source",
+            supersession=second_link,
+        )
+        self.assertEqual(first_event.supersession.successor_id, second.membership_id)
+        self.assertEqual(second_event.supersession.successor_id, third.membership_id)
+
+    def test_supersession_rejects_a_different_individual(self):
+        predecessor, _ = self.membership()
+        other_individual = IndividualIdentity.objects.create(
+            display_label="ILLUSTRATIVE: Different Individual",
+            identity_source_reference="ILLUSTRATIVE: different identity source",
+            created_by=self.user,
+        )
+        successor, _ = self.membership(
+            individual=other_individual,
+            membership_reference="ILLUSTRATIVE: other person's membership",
+            source_reference="ILLUSTRATIVE: other person's appointment source",
+        )
+        with self.assertRaises(ValidationError):
+            ProjectMembershipSupersession.objects.create(
+                project_id=self.project_id,
+                predecessor=predecessor,
+                successor=successor,
+                reason="ILLUSTRATIVE: invalid cross-individual replacement",
+                source_reference="ILLUSTRATIVE: invalid replacement source",
+                actor=self.user,
+                occurred_at=self.now + timedelta(days=1),
+            )
+
+    def test_failed_transition_rolls_back_without_consuming_event_sequence(self):
+        membership, initial = self.membership()
+        with self.assertRaises(ValidationError):
+            record_project_membership_transition(
+                membership=membership,
+                to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+                actor=self.user,
+                actor_display_name="Registrar",
+                occurred_at=self.now + timedelta(minutes=1),
+                effective_at=self.now - timedelta(minutes=1),
+                reason="ILLUSTRATIVE: invalid backwards effective time",
+                source_reference="ILLUSTRATIVE: invalid transition source",
+            )
+        self.assertEqual(ProjectMembershipEvent.objects.filter(membership=membership).count(), 1)
+        valid = record_project_membership_transition(
+            membership=membership,
+            to_status=ProjectMembershipEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Registrar",
+            occurred_at=self.now + timedelta(minutes=2),
+            effective_at=self.now + timedelta(minutes=2),
+            reason="ILLUSTRATIVE: valid transition after rollback",
+            source_reference="ILLUSTRATIVE: valid transition source",
+        )
+        self.assertEqual(initial.event_sequence, 1)
+        self.assertEqual(valid.event_sequence, 2)
+
     def test_membership_supersession_requires_explicit_replacement(self):
         predecessor, _ = self.membership()
         successor, _ = self.membership(
