@@ -732,14 +732,14 @@ def record_project_membership_transition(*, membership, to_status, actor, actor_
         membership = ProjectMembership.objects.select_for_update().get(pk=membership.pk)
         latest = membership.lifecycle_events.order_by("-event_sequence").first()
         from_status = latest.to_status if latest else ""
-    event_type = {
-        ProjectMembershipEvent.STATUS_SUSPENDED: ProjectMembershipEvent.EVENT_SUSPENDED,
-        ProjectMembershipEvent.STATUS_ACTIVE: ProjectMembershipEvent.EVENT_REINSTATED,
-        ProjectMembershipEvent.STATUS_ENDED: ProjectMembershipEvent.EVENT_ENDED,
-        ProjectMembershipEvent.STATUS_SUPERSEDED: ProjectMembershipEvent.EVENT_SUPERSEDED,
-    }.get(to_status, "")
+        event_type = {
+            ProjectMembershipEvent.STATUS_SUSPENDED: ProjectMembershipEvent.EVENT_SUSPENDED,
+            ProjectMembershipEvent.STATUS_ACTIVE: ProjectMembershipEvent.EVENT_REINSTATED,
+            ProjectMembershipEvent.STATUS_ENDED: ProjectMembershipEvent.EVENT_ENDED,
+            ProjectMembershipEvent.STATUS_SUPERSEDED: ProjectMembershipEvent.EVENT_SUPERSEDED,
+        }.get(to_status, "")
         event = ProjectMembershipEvent(
-                membership=membership,
+            membership=membership,
             project_id=membership.project_id,
             event_type=event_type,
             from_status=from_status,
@@ -763,7 +763,6 @@ def record_project_membership_transition(*, membership, to_status, actor, actor_
         )
         event.save()
         return event
-
 
 def start_role_occupancy(*, project_id, individual, role_code, role_label, created_by,
                          source_reference, actor, actor_display_name, occurred_at, effective_at,
@@ -815,13 +814,13 @@ def record_role_occupancy_transition(*, role_occupancy, to_status, actor, actor_
         role_occupancy = RoleOccupancy.objects.select_for_update().get(pk=role_occupancy.pk)
         latest = role_occupancy.lifecycle_events.order_by("-event_sequence").first()
         from_status = latest.to_status if latest else ""
-    event_type = {
-        RoleOccupancyEvent.STATUS_SUSPENDED: RoleOccupancyEvent.EVENT_SUSPENDED,
-        RoleOccupancyEvent.STATUS_ACTIVE: RoleOccupancyEvent.EVENT_REINSTATED,
-        RoleOccupancyEvent.STATUS_ENDED: RoleOccupancyEvent.EVENT_ENDED,
-        RoleOccupancyEvent.STATUS_SUPERSEDED: RoleOccupancyEvent.EVENT_SUPERSEDED,
-    }.get(to_status, "")
-            event = RoleOccupancyEvent(
+        event_type = {
+            RoleOccupancyEvent.STATUS_SUSPENDED: RoleOccupancyEvent.EVENT_SUSPENDED,
+            RoleOccupancyEvent.STATUS_ACTIVE: RoleOccupancyEvent.EVENT_REINSTATED,
+            RoleOccupancyEvent.STATUS_ENDED: RoleOccupancyEvent.EVENT_ENDED,
+            RoleOccupancyEvent.STATUS_SUPERSEDED: RoleOccupancyEvent.EVENT_SUPERSEDED,
+        }.get(to_status, "")
+        event = RoleOccupancyEvent(
             role_occupancy=role_occupancy,
             project_id=role_occupancy.project_id,
             event_type=event_type,
