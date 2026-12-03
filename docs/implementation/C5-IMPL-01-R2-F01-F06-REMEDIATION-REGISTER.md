@@ -128,7 +128,7 @@
    - approval reference;
    - supporting evidence and provenance;
    - import actor and import provenance/time.
-4. Do not fabricate missing historical times or identity attribution. If the source does not establish them, preserve unknown/incomplete status and do not allow the imported approval to support positive verification.
+4. Do not fabricate missing historical times or identity attribution. An imported record may be retained as incomplete; its effective registration status must not be Approved and it must not support positive verification until the missing facts are established through a new governed revision/record.
 5. Do not create a synthetic application approval event that misrepresents a historical approval as an event that occurred in this application.
 6. A controlled imported record must be immutable; corrections require a separately attributable event/revision.
 7. New approvals continue through the controlled registration-event path.
@@ -136,7 +136,7 @@
 **Acceptance tests**
 - F06-T01: direct creation of an approved policy without explicit imported-historical designation is rejected.
 - F06-T02: a complete, explicitly imported historical approval is accepted and preserves all required fields.
-- F06-T03: imported approval with missing actor, occurrence time, authority basis, source provenance or evidence is marked incomplete/rejected for positive verification.
+- F06-T03: imported approval with missing actor, occurrence time, authority basis, source provenance or evidence is retained as incomplete and cannot support positive verification.
 - F06-T04: imported record's original occurrence time and later record/import time remain distinct.
 - F06-T05: imported policy history is immutable.
 - F06-T06: ordinary new policy approval still requires the controlled registration-event path.
