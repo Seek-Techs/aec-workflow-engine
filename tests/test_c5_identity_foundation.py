@@ -892,6 +892,7 @@ class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
             actor_account=self.policy_approver_user,
             actor_identity=self.policy_approver_identity,
             reason="ILLUSTRATIVE: policy review opened.",
+            occurred_at=self.now + timedelta(minutes=1),
         )
         second = record_identity_policy_registration_event(
             policy=policy,
@@ -899,6 +900,7 @@ class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
             actor_account=self.policy_approver_user,
             actor_identity=self.policy_approver_identity,
             reason="ILLUSTRATIVE: policy withdrawn after review.",
+            occurred_at=self.now + timedelta(minutes=2),
         )
         self.assertEqual([first.event_sequence, second.event_sequence], [1, 2])
         self.assertEqual(policy.current_registration_status, IdentityPolicyReference.REGISTRATION_WITHDRAWN)
@@ -923,6 +925,7 @@ class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
                 actor_account=self.user,
                 actor_identity=self.person,
                 reason="ILLUSTRATIVE: attempted unsupported approval.",
+                occurred_at=self.now + timedelta(minutes=1),
                 authority_reference="ILLUSTRATIVE: claimed authority",
                 approval_reference="ILLUSTRATIVE: claimed approval",
                 evidence_references=[{"reference": "ILLUSTRATIVE: evidence", "provenance": "test"}],
@@ -933,12 +936,102 @@ class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
             actor_account=self.policy_approver_user,
             actor_identity=self.policy_approver_identity,
             reason="ILLUSTRATIVE: policy approved by verified project approver.",
+            occurred_at=self.now + timedelta(minutes=1),
             authority_reference="ILLUSTRATIVE: project owner authority clause",
             approval_reference="ILLUSTRATIVE: approval minute 001",
             evidence_references=[{"reference": "ILLUSTRATIVE: signed approval", "provenance": "test fixture"}],
         )
         self.assertEqual(approved.to_status, IdentityPolicyRegistrationEvent.STATUS_APPROVED)
         self.assertEqual(pending.current_registration_status, IdentityPolicyReference.REGISTRATION_APPROVED)
+
+
+class C5PolicyActorHistoricalStatusTests(C5IdentityFoundationTests):
+    def test_policy_actor_remains_valid_for_event_before_later_dispute_and_revocation(self):
+        binding = self.ensure_verified_policy_approver_binding()
+        record_binding_status_transition(
+            binding=binding,
+            to_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
+            actor_account=self.user,
+            actor_display_name="Identity administrator",
+            reason="ILLUSTRATIVE: later identity dispute.",
+            occurred_at=self.now + timedelta(minutes=2),
+        )
+        record_binding_status_transition(
+            binding=binding,
+            to_status=IdentityBindingStatusEvent.STATUS_REVOKED,
+            actor_account=self.user,
+            actor_display_name="Identity administrator",
+            reason="ILLUSTRATIVE: later identity revocation.",
+            occurred_at=self.now + timedelta(minutes=3),
+        )
+
+        for code in ("HISTORICAL-ACTOR-01", "HISTORICAL-ACTOR-02"):
+            policy = IdentityPolicyReference.objects.create(
+                project_id=self.project_id,
+                policy_code=code,
+                revision_label="v1",
+                policy_content={"required_evidence_types": ["identity_record"]},
+                source_reference="ILLUSTRATIVE: policy source for historical actor test",
+                created_by=self.user,
+            )
+            event = record_identity_policy_registration_event(
+                policy=policy,
+                to_status=IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+                actor_account=self.policy_approver_user,
+                actor_identity=self.policy_approver_identity,
+                reason="ILLUSTRATIVE: policy event occurred while actor binding was Verified.",
+                occurred_at=self.now + timedelta(minutes=1),
+            )
+            self.assertEqual(event.to_status, IdentityPolicyRegistrationEvent.STATUS_DISPUTED)
+
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_REVOKED)
+
+    def test_policy_actor_rejected_when_verification_occurs_after_policy_event(self):
+        binding = self.ensure_verified_policy_approver_binding()
+        binding.status_events.filter(
+            to_status=IdentityBindingStatusEvent.STATUS_VERIFIED
+        ).update(occurred_at=self.now + timedelta(minutes=2))
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="HISTORICAL-ACTOR-FUTURE",
+            revision_label="v1",
+            policy_content={"required_evidence_types": ["identity_record"]},
+            source_reference="ILLUSTRATIVE: policy source for future verification test",
+            created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            record_identity_policy_registration_event(
+                policy=policy,
+                to_status=IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+                actor_account=self.policy_approver_user,
+                actor_identity=self.policy_approver_identity,
+                reason="ILLUSTRATIVE: event predates the actor's verification.",
+                occurred_at=self.now + timedelta(minutes=1),
+            )
+
+    def test_policy_actor_rejected_outside_binding_effective_interval(self):
+        binding = self.ensure_verified_policy_approver_binding()
+        binding.effective_until = self.now + timedelta(seconds=30)
+        IndividualAccountBinding.objects.filter(pk=binding.pk).update(
+            effective_until=binding.effective_until
+        )
+        policy = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="HISTORICAL-ACTOR-EXPIRED",
+            revision_label="v1",
+            policy_content={"required_evidence_types": ["identity_record"]},
+            source_reference="ILLUSTRATIVE: policy source for expired binding test",
+            created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            record_identity_policy_registration_event(
+                policy=policy,
+                to_status=IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+                actor_account=self.policy_approver_user,
+                actor_identity=self.policy_approver_identity,
+                reason="ILLUSTRATIVE: event is outside the binding effective period.",
+                occurred_at=self.now + timedelta(minutes=1),
+            )
 
 
 class C5VerifierTemporalBoundaryTests(C5IdentityFoundationTests):
