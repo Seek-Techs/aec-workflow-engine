@@ -295,6 +295,7 @@ def _reconstruct_lifecycle(events, at, view):
     unresolved = []
     incomplete = False
     state = None
+    future_only = False
     for event in ordered:
         occurrence_known = (
             event.occurred_at is not None
@@ -337,14 +338,22 @@ def _reconstruct_lifecycle(events, at, view):
                 "recorded_at": event.recorded_at,
             })
             continue
-        if event.effective_at <= at:
-            state = event.to_status
+        # A fact may be recorded before T but describe an event that has not
+        # yet occurred. It is visible in As Known Then, but cannot change the
+        # state at T until both occurrence and effective time have arrived.
+        if event.occurred_at > at or event.effective_at > at:
+            future_only = True
+            continue
+        state = event.to_status
 
+    result_status = state if state is not None else (
+        "not_yet_effective" if visible and future_only and not incomplete else "unknown"
+    )
     return {
         "view": view,
         "at": at,
-        "status": state if state is not None else "unknown",
-        "coverage": "incomplete" if incomplete or state is None else "complete",
+        "status": result_status,
+        "coverage": "incomplete" if incomplete or result_status == "unknown" else "complete",
         "event_count": len(visible),
         "unresolved_event_count": len(unresolved),
         "unresolved_events": unresolved,
