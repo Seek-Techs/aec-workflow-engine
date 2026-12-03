@@ -804,8 +804,8 @@ def _reconstruct_lifecycle(events, at, view):
                 "actor_account_id": event.actor_id,
                 "actor_display_name": event.actor_display_name,
                 "actor_kind": event.actor_kind,
-                "actor_identity_id": event.actor_identity_id,
-                "actor_account_binding_id": event.actor_account_binding_id,
+                "actor_identity_id": str(event.actor_identity_id) if event.actor_identity_id else None,
+                "actor_account_binding_id": str(event.actor_account_binding_id) if event.actor_account_binding_id else None,
                 "actor_attribution_status": event.actor_attribution_status,
                 "time_quality": event.time_quality,
                 "effective_time_quality": event.effective_time_quality,
@@ -825,8 +825,8 @@ def _reconstruct_lifecycle(events, at, view):
                         "time_quality": event.supersession.time_quality,
                         "source_time_context": event.supersession.source_time_context,
                         "actor_account_id": event.supersession.actor_id,
-                        "actor_identity_id": event.supersession.actor_identity_id,
-                        "actor_account_binding_id": event.supersession.actor_account_binding_id,
+                        "actor_identity_id": str(event.supersession.actor_identity_id) if event.supersession.actor_identity_id else None,
+                        "actor_account_binding_id": str(event.supersession.actor_account_binding_id) if event.supersession.actor_account_binding_id else None,
                         "actor_attribution_status": event.supersession.actor_attribution_status,
                     }
                     if event.supersession_id else None
