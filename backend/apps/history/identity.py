@@ -537,8 +537,15 @@ class IdentityTrustBootstrap(models.Model):
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("Trust-bootstrap records are immutable; corrections require a separate governed record.")
-        self.full_clean()
-        return super().save(*args, **kwargs)
+        with transaction.atomic():
+            if connection.vendor == "postgresql":
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                        [str(self.project_id)],
+                    )
+            self.full_clean()
+            return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Trust-bootstrap records cannot be deleted through the application.")
@@ -806,6 +813,12 @@ class IdentityBindingStatusEvent(models.Model):
         if not self._state.adding:
             raise ValidationError("Identity-binding status events are immutable; record a new transition.")
         with transaction.atomic():
+            if self.to_status == self.STATUS_VERIFIED and connection.vendor == "postgresql":
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                        [str(self.project_id)],
+                    )
             locked_binding = IndividualAccountBinding.objects.select_for_update().get(pk=self.binding_id)
             latest = locked_binding.status_events.order_by("-event_sequence").first()
             self.event_sequence = (latest.event_sequence + 1) if latest else 1
