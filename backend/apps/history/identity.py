@@ -74,6 +74,7 @@ class IdentityPolicyReference(models.Model):
         max_length=32, choices=REGISTRATION_ORIGIN_CHOICES, default=REGISTRATION_ORIGIN_CONTROLLED
     )
     registration_import_provenance = models.TextField(blank=True)
+    registration_import_complete = models.BooleanField(default=False)
     registration_authority_reference = models.TextField(blank=True)
     registration_approval_reference = models.TextField(blank=True)
     registration_evidence_references = models.JSONField(default=list, blank=True)
@@ -129,38 +130,39 @@ class IdentityPolicyReference(models.Model):
                 )
             if not self.registration_import_provenance.strip():
                 raise ValidationError("Imported historical policy approval requires import provenance.")
-            required = [
-                self.registration_authority_reference,
-                self.registration_approval_reference,
-            ]
-            if not all(value and value.strip() for value in required):
-                raise ValidationError("Approved policy registration requires authority and approval references.")
-            if not self.registration_evidence_references or not all(
-                isinstance(item, dict) and item.get("reference") and item.get("provenance")
-                for item in self.registration_evidence_references
-            ):
-                raise ValidationError("Approved policy registration requires evidenced provenance references.")
-            if not self.registration_approved_by_id or not self.registration_approved_by_identity_id:
-                raise ValidationError("Approved policy registration requires an attributable approving account and individual.")
-            if self.registration_approved_by_id == self.created_by_id:
-                raise ValidationError("The policy creator cannot approve their own policy registration.")
-            if self.registration_approved_at is None:
-                raise ValidationError("Approved policy registration requires an approval time.")
-            approver_bindings = IndividualAccountBinding.objects.filter(
-                project_id=self.project_id,
-                account_user_id=self.registration_approved_by_id,
-                individual_id=self.registration_approved_by_identity_id,
-            )
-            if not any(
-                binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
-                and (latest := binding.status_events.order_by("-event_sequence").first()) is not None
-                and latest.occurred_at is not None
-                and latest.occurred_at <= self.registration_approved_at
-                and (binding.effective_from is None or self.registration_approved_at >= binding.effective_from)
-                and (binding.effective_until is None or self.registration_approved_at <= binding.effective_until)
-                for binding in approver_bindings
-            ):
-                raise ValidationError("Policy registration approver must have an applicable Verified project account binding.")
+            if self.registration_import_complete:
+                required = [
+                    self.registration_authority_reference,
+                    self.registration_approval_reference,
+                ]
+                if not all(value and value.strip() for value in required):
+                    raise ValidationError("A complete imported approval requires authority and approval references.")
+                if not self.registration_evidence_references or not all(
+                    isinstance(item, dict) and item.get("reference") and item.get("provenance")
+                    for item in self.registration_evidence_references
+                ):
+                    raise ValidationError("A complete imported approval requires provenance-backed supporting evidence.")
+                if not self.registration_approved_by_id or not self.registration_approved_by_identity_id:
+                    raise ValidationError("A complete imported approval requires an attributable approving account and individual.")
+                if self.registration_approved_by_id == self.created_by_id:
+                    raise ValidationError("The policy importer cannot be recorded as the approving actor.")
+                if self.registration_approved_at is None:
+                    raise ValidationError("A complete imported approval requires its source occurrence time.")
+                approver_bindings = IndividualAccountBinding.objects.filter(
+                    project_id=self.project_id,
+                    account_user_id=self.registration_approved_by_id,
+                    individual_id=self.registration_approved_by_identity_id,
+                )
+                if not any(
+                    binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
+                    and (latest := binding.status_events.order_by("-event_sequence").first()) is not None
+                    and latest.occurred_at is not None
+                    and latest.occurred_at <= self.registration_approved_at
+                    and (binding.effective_from is None or self.registration_approved_at >= binding.effective_from)
+                    and (binding.effective_until is None or self.registration_approved_at <= binding.effective_until)
+                    for binding in approver_bindings
+                ):
+                    raise ValidationError("Imported approver must have an applicable Verified project account binding.")
         digest = hashlib.sha256(
             json.dumps(self.policy_content, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         ).hexdigest()
@@ -170,7 +172,15 @@ class IdentityPolicyReference(models.Model):
     @property
     def current_registration_status(self):
         event = self.registration_events.order_by("-event_sequence").first()
-        return event.to_status if event else self.registration_status
+        if event:
+            return event.to_status
+        if (
+            self.registration_status == self.REGISTRATION_APPROVED
+            and self.registration_origin == self.REGISTRATION_ORIGIN_IMPORTED
+            and not self.registration_import_complete
+        ):
+            return "incomplete_import"
+        return self.registration_status
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
