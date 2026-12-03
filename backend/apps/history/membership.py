@@ -145,11 +145,6 @@ class ProjectMembershipSupersession(models.Model):
     time_quality = models.CharField(max_length=16, choices=HistoricalEventMixin.TIME_QUALITY_CHOICES, default=HistoricalEventMixin.TIME_EXACT)
     source_time_context = models.JSONField(default=dict, blank=True)
 
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["project_id", "supersession_id"], name="hist_member_succ_project_uniq"),
-        ]
-
     def clean(self):
         super().clean()
         if self.predecessor_id == self.successor_id:
@@ -220,11 +215,6 @@ class RoleOccupancySupersession(models.Model):
     recorded_at = models.DateTimeField(auto_now_add=True)
     time_quality = models.CharField(max_length=16, choices=HistoricalEventMixin.TIME_QUALITY_CHOICES, default=HistoricalEventMixin.TIME_EXACT)
     source_time_context = models.JSONField(default=dict, blank=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["project_id", "supersession_id"], name="hist_role_succ_project_uniq"),
-        ]
 
     def clean(self):
         super().clean()
@@ -418,6 +408,12 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
             raise ValidationError("Membership and role lifecycle events are immutable; record a new event.")
         if not self.effective_time_quality:
             self.effective_time_quality = self.TIME_EXACT if self.effective_at is not None else self.TIME_UNKNOWN
+        if self.actor_kind == self.ACTOR_SYSTEM and self.actor_attribution_status == "account_only_unverified":
+            self.actor_attribution_status = "system"
+        elif self.actor_kind == self.ACTOR_IMPORTED and self.actor_attribution_status == "account_only_unverified":
+            self.actor_attribution_status = "imported_source"
+        elif self.actor_id is None and self.actor_attribution_status == "account_only_unverified":
+            self.actor_attribution_status = "unknown"
         parent_field = self.parent_fk_name
         parent_id = getattr(self, f"{parent_field}_id")
         parent_model = self._meta.get_field(parent_field).remote_field.model
@@ -732,39 +728,41 @@ def record_project_membership_transition(*, membership, to_status, actor, actor_
                                          actor_identity=None, actor_account_binding=None,
                                          actor_attribution_status="account_only_unverified",
                                          effective_time_quality=None, supersession=None):
-    latest = membership.lifecycle_events.order_by("-event_sequence").first()
-    from_status = latest.to_status if latest else ""
+    with transaction.atomic():
+        membership = ProjectMembership.objects.select_for_update().get(pk=membership.pk)
+        latest = membership.lifecycle_events.order_by("-event_sequence").first()
+        from_status = latest.to_status if latest else ""
     event_type = {
         ProjectMembershipEvent.STATUS_SUSPENDED: ProjectMembershipEvent.EVENT_SUSPENDED,
         ProjectMembershipEvent.STATUS_ACTIVE: ProjectMembershipEvent.EVENT_REINSTATED,
         ProjectMembershipEvent.STATUS_ENDED: ProjectMembershipEvent.EVENT_ENDED,
         ProjectMembershipEvent.STATUS_SUPERSEDED: ProjectMembershipEvent.EVENT_SUPERSEDED,
     }.get(to_status, "")
-    event = ProjectMembershipEvent(
-        membership=membership,
-        project_id=membership.project_id,
-        event_type=event_type,
-        from_status=from_status,
-        to_status=to_status,
-        actor=actor,
-        actor_kind=actor_kind,
-        actor_display_name=actor_display_name,
-        occurred_at=occurred_at,
-        effective_at=effective_at,
-        reason=reason,
-        time_quality=time_quality,
-        source_reference=source_reference or "",
-        source_reuse_declaration=source_reuse_declaration or "",
-        source_time_context=source_time_context or {},
-        event_data=event_data or {},
-        actor_identity=actor_identity,
-        actor_account_binding=actor_account_binding,
-        actor_attribution_status=actor_attribution_status,
-        effective_time_quality=effective_time_quality or ("exact" if effective_at is not None else "unknown"),
-        supersession=supersession,
-    )
-    event.save()
-    return event
+        event = ProjectMembershipEvent(
+                membership=membership,
+            project_id=membership.project_id,
+            event_type=event_type,
+            from_status=from_status,
+            to_status=to_status,
+            actor=actor,
+            actor_kind=actor_kind,
+            actor_display_name=actor_display_name,
+            occurred_at=occurred_at,
+            effective_at=effective_at,
+            reason=reason,
+            time_quality=time_quality,
+            source_reference=source_reference or "",
+            source_reuse_declaration=source_reuse_declaration or "",
+            source_time_context=source_time_context or {},
+            event_data=event_data or {},
+            actor_identity=actor_identity,
+            actor_account_binding=actor_account_binding,
+            actor_attribution_status=actor_attribution_status,
+            effective_time_quality=effective_time_quality or ("exact" if effective_at is not None else "unknown"),
+            supersession=supersession,
+        )
+        event.save()
+        return event
 
 
 def start_role_occupancy(*, project_id, individual, role_code, role_label, created_by,
@@ -813,36 +811,38 @@ def record_role_occupancy_transition(*, role_occupancy, to_status, actor, actor_
                                      actor_identity=None, actor_account_binding=None,
                                      actor_attribution_status="account_only_unverified",
                                      effective_time_quality=None, supersession=None):
-    latest = role_occupancy.lifecycle_events.order_by("-event_sequence").first()
-    from_status = latest.to_status if latest else ""
+    with transaction.atomic():
+        role_occupancy = RoleOccupancy.objects.select_for_update().get(pk=role_occupancy.pk)
+        latest = role_occupancy.lifecycle_events.order_by("-event_sequence").first()
+        from_status = latest.to_status if latest else ""
     event_type = {
         RoleOccupancyEvent.STATUS_SUSPENDED: RoleOccupancyEvent.EVENT_SUSPENDED,
         RoleOccupancyEvent.STATUS_ACTIVE: RoleOccupancyEvent.EVENT_REINSTATED,
         RoleOccupancyEvent.STATUS_ENDED: RoleOccupancyEvent.EVENT_ENDED,
         RoleOccupancyEvent.STATUS_SUPERSEDED: RoleOccupancyEvent.EVENT_SUPERSEDED,
     }.get(to_status, "")
-    event = RoleOccupancyEvent(
-        role_occupancy=role_occupancy,
-        project_id=role_occupancy.project_id,
-        event_type=event_type,
-        from_status=from_status,
-        to_status=to_status,
-        actor=actor,
-        actor_kind=actor_kind,
-        actor_display_name=actor_display_name,
-        occurred_at=occurred_at,
-        effective_at=effective_at,
-        reason=reason,
-        time_quality=time_quality,
-        source_reference=source_reference or "",
-        source_reuse_declaration=source_reuse_declaration or "",
-        source_time_context=source_time_context or {},
-        event_data=event_data or {},
-        actor_identity=actor_identity,
-        actor_account_binding=actor_account_binding,
-        actor_attribution_status=actor_attribution_status,
-        effective_time_quality=effective_time_quality or ("exact" if effective_at is not None else "unknown"),
-        supersession=supersession,
-    )
-    event.save()
-    return event
+            event = RoleOccupancyEvent(
+            role_occupancy=role_occupancy,
+            project_id=role_occupancy.project_id,
+            event_type=event_type,
+            from_status=from_status,
+            to_status=to_status,
+            actor=actor,
+            actor_kind=actor_kind,
+            actor_display_name=actor_display_name,
+            occurred_at=occurred_at,
+            effective_at=effective_at,
+            reason=reason,
+            time_quality=time_quality,
+            source_reference=source_reference or "",
+            source_reuse_declaration=source_reuse_declaration or "",
+            source_time_context=source_time_context or {},
+            event_data=event_data or {},
+            actor_identity=actor_identity,
+            actor_account_binding=actor_account_binding,
+            actor_attribution_status=actor_attribution_status,
+            effective_time_quality=effective_time_quality or ("exact" if effective_at is not None else "unknown"),
+            supersession=supersession,
+        )
+        event.save()
+        return event
