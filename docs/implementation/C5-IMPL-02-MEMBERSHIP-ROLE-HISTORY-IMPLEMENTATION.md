@@ -4,7 +4,7 @@
 **Repository:** Seek-Techs/aec-workflow-engine  
 **Base:** `main` at `4c1e8728d76a2ae6ad69f634e4de4072202d783b`  
 **Branch:** `implementation/c5-impl-02-membership-role-history`  
-**Status:** Candidate implementation; CI and technical review pending  
+**Status:** Implemented and CI-verified for stated scope; technical review and owner acceptance pending  
 **Controlling scope:** HIS-01-C5-IMPLEMENTATION-PLAN-v0.1 §13, C5-IMPL-02
 
 ## 1. Scope delivered in this increment
@@ -79,7 +79,9 @@ All identities, appointments, sources and event records in tests are synthetic a
 
 ## 7. Verification and governance
 
-CI execution, migration verification, Django checks and technical review are pending. No test result is claimed until the exact PR head has completed CI.
+The exact PR head `91df5c7257c60aeb7739c39e33350a1439d2a9a7` passed both push workflow 47146340796 and pull-request workflow 47146351110. Each completed Django checks, migration consistency, PostgreSQL 17 migrations, database health smoke test and the full regression suite: 258 passed, 0 failed, 0 skipped. Full evidence is recorded in `docs/validation/C5-IMPL-02-CI-VERIFICATION.md`.
+
+Technical review and Project Owner acceptance remain pending. No merge or acceptance is claimed.
 
 The following remain unchanged:
 
