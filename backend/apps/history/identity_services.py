@@ -128,6 +128,10 @@ def record_identity_policy_registration_event(
     evidence_references=None,
 ):
     """Append a controlled policy registration approval/dispute/withdrawal event."""
+    if actor_identity is not None and occurred_at is None:
+        raise IdentityBindingError(
+            "An individual policy lifecycle actor requires an explicit source occurrence time."
+        )
     locked = IdentityPolicyReference.objects.select_for_update().get(pk=policy.pk)
     event = IdentityPolicyRegistrationEvent(
         policy=locked,
