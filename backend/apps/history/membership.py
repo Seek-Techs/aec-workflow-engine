@@ -620,6 +620,25 @@ def _time_relation(value, quality, bounds, at):
     return "unresolved"
 
 
+def _time_interval(value, quality, bounds):
+    if quality == HistoricalEventMixin.TIME_EXACT:
+        if value is None or not timezone.is_aware(value):
+            return None
+        return (value, value)
+    if quality not in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
+        return None
+    if not isinstance(bounds, dict) or not bounds.get("lower") or not bounds.get("upper"):
+        return None
+    try:
+        lower = _parse_time_bound(bounds["lower"])
+        upper = _parse_time_bound(bounds["upper"])
+    except (TypeError, ValueError):
+        return None
+    if upper < lower:
+        return None
+    return (lower, upper)
+
+
 def _reconstruct_lifecycle(events, at, view):
     if not timezone.is_aware(at):
         raise ValueError("Historical query time must be offset-aware.")
@@ -633,12 +652,14 @@ def _reconstruct_lifecycle(events, at, view):
     state = None
     future_only = False
     chronology_blocked = False
+    previous_occurrence_interval = None
     for event in ordered:
         recorded_visible = event.recorded_at <= at
+        event_time_context = event.source_time_context if isinstance(event.source_time_context, dict) else {}
         occurrence = _time_relation(
             event.occurred_at,
             event.time_quality,
-            event.source_time_context.get("occurred_at_bounds"),
+            event_time_context.get("occurred_at_bounds"),
             at,
         )
         if view == "as_known_then":
@@ -673,10 +694,42 @@ def _reconstruct_lifecycle(events, at, view):
             })
             continue
 
+        current_occurrence_interval = _time_interval(
+            event.occurred_at,
+            event.time_quality,
+            event_time_context.get("occurred_at_bounds"),
+        )
+        if current_occurrence_interval is None:
+            incomplete = True
+            chronology_blocked = True
+            unresolved.append({
+                "event_id": str(event.event_id),
+                "event_sequence": event.event_sequence,
+                "event_type": event.event_type,
+                "reason": "occurrence_interval_unavailable",
+                "recorded_at": event.recorded_at,
+            })
+            continue
+        if previous_occurrence_interval is not None and current_occurrence_interval[0] < previous_occurrence_interval[1]:
+            incomplete = True
+            chronology_blocked = True
+            unresolved.append({
+                "event_id": str(event.event_id),
+                "event_sequence": event.event_sequence,
+                "event_type": event.event_type,
+                "reason": "occurrence_sequence_conflict",
+                "previous_event_sequence": event.event_sequence - 1,
+                "occurred_at": event.occurred_at,
+                "source_time_context": event_time_context,
+                "recorded_at": event.recorded_at,
+            })
+            continue
+        previous_occurrence_interval = current_occurrence_interval
+
         effective = _time_relation(
             event.effective_at,
             event.effective_time_quality,
-            event.source_time_context.get("effective_at_bounds"),
+            event_time_context.get("effective_at_bounds"),
             at,
         )
         if effective == "after":
