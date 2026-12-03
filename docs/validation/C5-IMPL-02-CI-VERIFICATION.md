@@ -4,7 +4,7 @@
 **Repository:** `Seek-Techs/aec-workflow-engine`  
 **PR:** [#17 — Implement C5-IMPL-02 membership and role history](https://github.com/Seek-Techs/aec-workflow-engine/pull/17)  
 **Branch:** `implementation/c5-impl-02-membership-role-history`  
-**Exact tested PR head:** `91df5c7257c60aeb7739c39e33350a1439d2a9a7`  
+**Exact tested PR head:** `32ed1d7f03d42c481f98ca63ec64b532cb7e70d5`  
 **Base `main`:** `4c1e8728d76a2ae6ad69f634e4de4072202d783b`  
 **Verification status:** PASS for the recorded CI checks and test suite; technical review and owner acceptance remain pending.
 
@@ -13,13 +13,13 @@
 | Item | Push workflow | Pull-request workflow |
 |---|---|---|
 | Workflow | Django foundation CI | Django foundation CI |
-| Run ID | [47146340796](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47146340796) | [47146351110](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47146351110) |
-| Run number | 182 | 183 |
+| Run ID | [47146840614](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47146840614) | [47146853466](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47146853466) |
+| Run number | 187 | 188 |
 | Event | `push` | `pull_request` |
 | Head SHA | `91df5c7257c60aeb7739c39e33350a1439d2a9a7` | `91df5c7257c60aeb7739c39e33350a1439d2a9a7` |
 | Conclusion | **success** | **success** |
-| Tests collected | 258 | 258 |
-| Tests passed | **258** | **258** |
+| Tests collected | 259 | 259 |
+| Tests passed | **259** | **259** |
 | Failed | 0 | 0 |
 | Skipped | 0 | 0 |
 
@@ -36,14 +36,14 @@ Both workflows completed all of the following steps successfully:
 5. Migration consistency check using `makemigrations --check --dry-run` — passed; no changes detected.
 6. PostgreSQL migration execution, including `history.0013_c5_membership_role_history` — passed.
 7. Django startup and database health smoke test — passed.
-8. Full pytest regression suite — **258 passed, 0 failed, 0 skipped**.
+8. Full pytest regression suite — **259 passed, 0 failed, 0 skipped**.
 9. Workflow cleanup and container stop — completed.
 
 The CI workflow uses PostgreSQL 17.
 
 ## 3. Test coverage in this increment
 
-The 15 focused tests in `tests/test_c5_membership_role_history.py` cover:
+The 16 focused tests in `tests/test_c5_membership_role_history.py` cover:
 
 - stable membership identity and immutable lifecycle events;
 - membership commencement, suspension, reinstatement and terminal-state handling;
@@ -66,7 +66,7 @@ The remaining tests are the existing repository regression suite. All fixtures a
 
 The first candidate run, `47145893340`, collected 256 tests and reported 1 failed / 255 passed. The failure was in the new test's assertion: an event with unknown occurrence time was correctly returned as unresolved rather than as a chronologically included event. The reconstruction response was made explicit through `unresolved_events` and `unresolved_event_count`, and the test was corrected to assert that contract.
 
-The subsequent PR and push workflows on the then-current head `d1e7d713d7e7d89caee342511873b382772ee1a8` passed 257/257. A further boundary correction ensured an event recorded before T but occurring after T cannot change the reconstructed state at T. The final exact head `91df5c7257c60aeb7739c39e33350a1439d2a9a7` was then verified by both workflows above with 258/258 passing.
+The subsequent PR and push workflows on the then-current head `d1e7d713d7e7d89caee342511873b382772ee1a8` passed 257/257. A further boundary correction ensured an event recorded before T but occurring after T cannot change the reconstructed state at T. The final exact head `91df5c7257c60aeb7739c39e33350a1439d2a9a7` was then verified by both workflows above with 259/259 passing.
 
 The initial failed run is retained in this record and is not represented as a passing result.
 
