@@ -166,8 +166,10 @@ class ProjectMembershipSupersession(models.Model):
             raise ValidationError("Membership supersession requires a reason.")
         if not (self.source_reference.strip() or self.source_reuse_declaration.strip()):
             raise ValidationError("Membership supersession requires its own source or an explicit source-reuse declaration.")
-        if self.time_quality == HistoricalEventMixin.TIME_EXACT and self.occurred_at is None:
-            raise ValidationError("Exact membership supersession time requires an occurrence timestamp.")
+        if self.time_quality == HistoricalEventMixin.TIME_EXACT and (
+            self.occurred_at is None or not timezone.is_aware(self.occurred_at)
+        ):
+            raise ValidationError("Exact membership supersession time requires an offset-aware occurrence timestamp.")
         if self.time_quality != HistoricalEventMixin.TIME_EXACT and self.occurred_at is not None:
             raise ValidationError("Approximate, date-only or unknown supersession time cannot be stored as an exact instant.")
         if self.time_quality in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
@@ -246,8 +248,10 @@ class RoleOccupancySupersession(models.Model):
             raise ValidationError("Role supersession requires a reason.")
         if not (self.source_reference.strip() or self.source_reuse_declaration.strip()):
             raise ValidationError("Role supersession requires its own source or an explicit source-reuse declaration.")
-        if self.time_quality == HistoricalEventMixin.TIME_EXACT and self.occurred_at is None:
-            raise ValidationError("Exact role supersession time requires an occurrence timestamp.")
+        if self.time_quality == HistoricalEventMixin.TIME_EXACT and (
+            self.occurred_at is None or not timezone.is_aware(self.occurred_at)
+        ):
+            raise ValidationError("Exact role supersession time requires an offset-aware occurrence timestamp.")
         if self.time_quality != HistoricalEventMixin.TIME_EXACT and self.occurred_at is not None:
             raise ValidationError("Approximate, date-only or unknown supersession time cannot be stored as an exact instant.")
         if self.time_quality in {HistoricalEventMixin.TIME_APPROXIMATE, HistoricalEventMixin.TIME_DATE_ONLY}:
@@ -356,16 +360,18 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
         if not isinstance(self.source_time_context, dict):
             raise ValidationError({"source_time_context": "Source time context must be a structured object."})
         if self.time_quality == self.TIME_EXACT:
-            if self.occurred_at is None:
-                raise ValidationError({"occurred_at": "Exact occurrence time requires an exact timestamp."})
+            if self.occurred_at is None or not timezone.is_aware(self.occurred_at):
+                raise ValidationError({"occurred_at": "Exact occurrence time requires an offset-aware exact timestamp."})
         elif self.occurred_at is not None:
             raise ValidationError({"occurred_at": "Approximate, date-only and unknown occurrence times must not be stored as exact timestamps."})
         if self.time_quality in {self.TIME_APPROXIMATE, self.TIME_DATE_ONLY}:
             _validate_source_time_bounds(
                 self.source_time_context, "occurred_at_bounds", self.time_quality, "Occurrence time"
             )
-        if self.effective_time_quality == self.TIME_EXACT and self.effective_at is None:
-            raise ValidationError({"effective_at": "Exact effective time requires an exact timestamp."})
+        if self.effective_time_quality == self.TIME_EXACT and (
+            self.effective_at is None or not timezone.is_aware(self.effective_at)
+        ):
+            raise ValidationError({"effective_at": "Exact effective time requires an offset-aware exact timestamp."})
         if self.effective_time_quality != self.TIME_EXACT and self.effective_at is not None:
             raise ValidationError({"effective_at": "Approximate, date-only and unknown effective times must not be stored as exact timestamps."})
         if self.effective_time_quality in {self.TIME_APPROXIMATE, self.TIME_DATE_ONLY}:
