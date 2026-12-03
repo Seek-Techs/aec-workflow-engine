@@ -393,6 +393,7 @@ class C5Impl02RemediationTests(TestCase):
             time_quality=HistoricalEventMixin.TIME_DATE_ONLY,
             source_time_context={
                 "source_representation": "ILLUSTRATIVE: original source date/time wording",
+                "source_timezone": "Africa/Lagos",
                 "occurred_at_bounds": {
                     "lower": lower.isoformat(),
                     "upper": upper.isoformat(),
