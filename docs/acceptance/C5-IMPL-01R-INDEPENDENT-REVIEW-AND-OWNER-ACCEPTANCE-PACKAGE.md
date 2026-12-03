@@ -232,3 +232,52 @@ The next gate is therefore:
 6. Only after acceptance, seek separate merge authorisation and refresh the PR heads and CI status before merging.
 
 **Prepared conclusion:** C5-IMPL-01.R has recorded execution and remediation verification success for its defined scope. Independent review remains a mandatory open acceptance item under the current governance position. Technical acceptance and merge authorisation remain outstanding.
+
+
+---
+
+## 12. Project Owner Decision AD-5 — approved 3 December 2026
+
+**AD-5 — Independent Review Waiver for C5-IMPL-01.R**
+
+The Project Owner has approved a waiver of the separate independent-review requirement for **C5-IMPL-01.R only**. The Project Owner expressly accepts the limitation that this increment has not received a separate reviewer assessment independent of the implementation effort.
+
+On the basis of the implementation and verification evidence recorded in this package, the Project Owner grants technical acceptance to:
+
+> **C5-IMPL-01.R — Identity Foundation Remediation**
+
+as satisfactorily implemented and verified for its approved F-01 to F-06 scope and the exact evidence boundary in §2.
+
+The waiver is increment-specific. It does not establish a general waiver for future work packages.
+
+### 12.1 Owner merge position
+
+The Project Owner authorises progression to merge assessment for PR #14 and the dependent Identity Foundation integration represented by PR #13.
+
+This is **not** a merge execution instruction. Merge execution remains a separate repository action subject to normal repository controls, dependency-aware integration, current head/status checks and required CI. PR #15 remains verification-only and is not authorised for merge.
+
+### 12.2 Supersession of earlier package status
+
+AD-5 supersedes the earlier statements in §§1, 7–11 that independent review remains mandatory for this increment, that owner acceptance is pending, or that technical acceptance has not been granted. Those statements accurately describe the package when first prepared but are no longer the current owner decision.
+
+The reviewer identity, reviewer checklist and reviewer conclusion fields in §§7–8 are not completed. They remain uncompleted because the Project Owner has waived that review for this increment; they must not be represented as a completed independent review.
+
+### 12.3 Governance positions expressly unchanged
+
+- HIS-01: **Not passed**.
+- HIS-02: **Not passed**.
+- P5-T01: **Blocked**.
+- Acceptance criteria: **unchanged**.
+- Overall MVP readiness: **unestablished**.
+
+### 12.4 Controlled decision record
+
+The durable decision record is:
+
+`docs/decisions/AD-5-INDEPENDENT-REVIEW-WAIVER-C5-IMPL-01R.md`
+
+Decision ID: **AD-5**  
+Status: **Approved**  
+Scope: **C5-IMPL-01.R only**  
+Decision date: **3 December 2026**
+
