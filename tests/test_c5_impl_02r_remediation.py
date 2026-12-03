@@ -603,7 +603,8 @@ class C5Impl02RemediationTests(TestCase):
         )
         at_lower = reconstruct_project_membership(membership, lower, "as_now_understood")
         after_lower = reconstruct_project_membership(membership, lower + timedelta(seconds=1), "as_now_understood")
-        self.assertEqual(at_lower["status"], "unknown")
+        self.assertEqual(at_lower["status"], "active")
+        self.assertEqual(at_lower["coverage"], "complete")
         self.assertEqual(after_lower["coverage"], "incomplete")
 
     def test_approximate_occurrence_without_bounds_is_rejected(self):
