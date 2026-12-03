@@ -379,6 +379,12 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
                     raise ValidationError("Unverified actor binding context must match the event project and authenticated account.")
         if not isinstance(self.event_data, dict):
             raise ValidationError({"event_data": "Event data must be a structured object."})
+        if not (self.source_reference.strip() or self.source_reuse_declaration.strip()):
+            self.event_data["provenance_status"] = "missing"
+        elif self.source_reuse_declaration.strip():
+            self.event_data["provenance_status"] = "explicit_source_reuse"
+        else:
+            self.event_data["provenance_status"] = "event_specific_source"
         if latest is None:
             if self.from_status:
                 raise ValidationError({"from_status": "The first lifecycle event must not have a prior status."})
@@ -405,14 +411,6 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
             raise ValidationError({"event_type": "Event type does not match the requested status transition."})
         if self.to_status in {self.STATUS_SUSPENDED, self.STATUS_ENDED, self.STATUS_SUPERSEDED} and not self.reason.strip():
             raise ValidationError({"reason": "Suspension, ending or supersession requires a reason."})
-        if not (self.source_reference.strip() or self.source_reuse_declaration.strip()):
-            # Keep an explicit missing-provenance state. Never inherit the
-            # appointment source into a later lifecycle event.
-            self.event_data.setdefault("provenance_status", "missing")
-        elif self.source_reuse_declaration.strip():
-            self.event_data.setdefault("provenance_status", "explicit_source_reuse")
-        else:
-            self.event_data.setdefault("provenance_status", "event_specific_source")
         if latest.effective_at and self.effective_at and self.effective_at < latest.effective_at:
             raise ValidationError({"effective_at": "Lifecycle effective times cannot move backwards in event sequence."})
 
