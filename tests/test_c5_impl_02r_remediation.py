@@ -547,6 +547,65 @@ class C5Impl02RemediationTests(TestCase):
             for item in result["unresolved_events"]
         ))
 
+    def test_date_only_requires_source_representation_timezone_and_boundary_semantics(self):
+        lower = self.now - timedelta(days=2)
+        upper = self.now - timedelta(days=1)
+        base = {
+            "occurred_at_bounds": {
+                "lower": lower.isoformat(),
+                "upper": upper.isoformat(),
+                "lower_inclusive": True,
+                "upper_inclusive": True,
+            }
+        }
+        with self.assertRaises(ValidationError):
+            self.membership(
+                occurred_at=None,
+                time_quality=HistoricalEventMixin.TIME_DATE_ONLY,
+                source_time_context={**base, "source_representation": "ILLUSTRATIVE: 1 December 2026"},
+            )
+        with self.assertRaises(ValidationError):
+            self.membership(
+                occurred_at=None,
+                time_quality=HistoricalEventMixin.TIME_DATE_ONLY,
+                source_time_context={**base, "source_timezone": "Africa/Lagos"},
+            )
+        with self.assertRaises(ValidationError):
+            self.membership(
+                occurred_at=None,
+                time_quality=HistoricalEventMixin.TIME_DATE_ONLY,
+                source_time_context={
+                    "source_representation": "ILLUSTRATIVE: 1 December 2026",
+                    "source_timezone": "Africa/Lagos",
+                    "occurred_at_bounds": {
+                        "lower": lower.isoformat(),
+                        "upper": upper.isoformat(),
+                        "upper_inclusive": True,
+                    },
+                },
+            )
+
+    def test_lower_boundary_inclusive_and_exclusive_semantics_are_distinct(self):
+        lower = self.now + timedelta(days=1)
+        upper = self.now + timedelta(days=2)
+        membership, _ = self.membership(
+            occurred_at=None,
+            time_quality=HistoricalEventMixin.TIME_APPROXIMATE,
+            source_time_context={
+                "source_representation": "ILLUSTRATIVE: approximately from 4 December",
+                "occurred_at_bounds": {
+                    "lower": lower.isoformat(),
+                    "upper": upper.isoformat(),
+                    "lower_inclusive": False,
+                    "upper_inclusive": True,
+                },
+            },
+        )
+        at_lower = reconstruct_project_membership(membership, lower, "as_now_understood")
+        after_lower = reconstruct_project_membership(membership, lower + timedelta(seconds=1), "as_now_understood")
+        self.assertEqual(at_lower["status"], "unknown")
+        self.assertEqual(after_lower["coverage"], "incomplete")
+
     def test_approximate_occurrence_without_bounds_is_rejected(self):
         with self.assertRaises(ValidationError):
             self.membership(
