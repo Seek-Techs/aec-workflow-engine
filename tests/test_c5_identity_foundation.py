@@ -197,10 +197,10 @@ class C5IdentityFoundationTests(TestCase):
 
     def test_account_subject_is_not_username_and_binding_is_immutable(self):
         binding = self.make_binding()
-        self.verifier_user.username = "renamed-login"
-        self.verifier_user.save()
+        self.user.username = "renamed-login"
+        self.user.save()
         binding.refresh_from_db()
-        self.assertEqual(binding.account_subject, "immutable-subject-001")
+        self.assertEqual(binding.account_subject, "target-subject-001")
         binding.account_subject = "renamed-login"
         with self.assertRaises(ValidationError):
             binding.save()
