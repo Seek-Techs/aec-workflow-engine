@@ -292,6 +292,7 @@ def _reconstruct_lifecycle(events, at, view):
 
     ordered = list(events.order_by("event_sequence"))
     visible = []
+    unresolved = []
     incomplete = False
     state = None
     for event in ordered:
@@ -300,6 +301,14 @@ def _reconstruct_lifecycle(events, at, view):
             and event.time_quality != HistoricalEventMixin.TIME_UNKNOWN
         )
         if not occurrence_known:
+            unresolved.append({
+                "event_id": str(event.event_id),
+                "event_sequence": event.event_sequence,
+                "event_type": event.event_type,
+                "reason": "occurrence_time_unknown",
+                "occurred_at": event.occurred_at,
+                "recorded_at": event.recorded_at,
+            })
             if view == "as_known_then":
                 if event.recorded_at <= at:
                     visible.append(event)
@@ -319,6 +328,14 @@ def _reconstruct_lifecycle(events, at, view):
         visible.append(event)
         if event.effective_at is None:
             incomplete = True
+            unresolved.append({
+                "event_id": str(event.event_id),
+                "event_sequence": event.event_sequence,
+                "event_type": event.event_type,
+                "reason": "effective_time_unknown",
+                "occurred_at": event.occurred_at,
+                "recorded_at": event.recorded_at,
+            })
             continue
         if event.effective_at <= at:
             state = event.to_status
@@ -329,6 +346,8 @@ def _reconstruct_lifecycle(events, at, view):
         "status": state if state is not None else "unknown",
         "coverage": "incomplete" if incomplete or state is None else "complete",
         "event_count": len(visible),
+        "unresolved_event_count": len(unresolved),
+        "unresolved_events": unresolved,
         "events": [
             {
                 "event_id": str(event.event_id),
