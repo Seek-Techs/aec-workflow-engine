@@ -154,12 +154,7 @@ class IdentityPolicyReference(models.Model):
                     individual_id=self.registration_approved_by_identity_id,
                 )
                 if not any(
-                    binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
-                    and (latest := binding.status_events.order_by("-event_sequence").first()) is not None
-                    and latest.occurred_at is not None
-                    and latest.occurred_at <= self.registration_approved_at
-                    and (binding.effective_from is None or self.registration_approved_at >= binding.effective_from)
-                    and (binding.effective_until is None or self.registration_approved_at <= binding.effective_until)
+                    _binding_is_verified_at(binding, self.registration_approved_at)
                     for binding in approver_bindings
                 ):
                     raise ValidationError("Imported approver must have an applicable Verified project account binding.")
@@ -368,13 +363,7 @@ class IdentityPolicyRegistrationEvent(models.Model):
                 individual_id=self.actor_identity_id,
             )
             if not any(
-                binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
-                and (latest := binding.status_events.order_by("-event_sequence").first()) is not None
-                and latest.occurred_at is not None
-                and self.occurred_at is not None
-                and latest.occurred_at <= self.occurred_at
-                and (binding.effective_from is None or self.occurred_at >= binding.effective_from)
-                and (binding.effective_until is None or self.occurred_at <= binding.effective_until)
+                _binding_is_verified_at(binding, self.occurred_at)
                 for binding in bindings
             ):
                 raise ValidationError("Policy approver must have an applicable Verified project account binding.")
@@ -386,20 +375,10 @@ class IdentityPolicyRegistrationEvent(models.Model):
                 account_user_id=self.actor_account_id,
                 individual_id=self.actor_identity_id,
             )
-            applicable = False
-            for binding in bindings:
-                latest = binding.status_events.order_by("-event_sequence").first()
-                if (
-                    binding.latest_recorded_status == IndividualAccountBindingStatus.VERIFIED
-                    and latest is not None
-                    and latest.to_status == IdentityBindingStatusEvent.STATUS_VERIFIED
-                    and latest.occurred_at is not None
-                    and latest.occurred_at <= self.occurred_at
-                    and (binding.effective_from is None or self.occurred_at >= binding.effective_from)
-                    and (binding.effective_until is None or self.occurred_at <= binding.effective_until)
-                ):
-                    applicable = True
-                    break
+            applicable = any(
+                _binding_is_verified_at(binding, self.occurred_at)
+                for binding in bindings
+            )
             if not applicable:
                 raise ValidationError(
                     "Policy lifecycle actor requires a Verified project account binding applicable at event occurrence time."
@@ -767,9 +746,7 @@ class IdentityBindingStatusEvent(models.Model):
                 raise ValidationError("Evidence references do not satisfy the referenced policy's declared evidence types.")
 
     def _has_verified_verifier_binding(self):
-        if not self.actor_account_id or not self.actor_identity_id:
-            return False
-        if not self.occurred_at:
+        if not self.actor_account_id or not self.actor_identity_id or not self.occurred_at:
             return False
         authorised = []
         if self.identity_policy_id:
@@ -784,38 +761,17 @@ class IdentityBindingStatusEvent(models.Model):
                 account_provider=item.get("account_provider"),
                 account_subject=item.get("account_subject"),
             )
-            for binding in matches:
-                if binding.latest_recorded_status != IndividualAccountBindingStatus.VERIFIED:
-                    continue
-                latest_status_event = binding.status_events.order_by("-event_sequence").first()
-                if latest_status_event is None or latest_status_event.occurred_at is None:
-                    continue
-                if latest_status_event.occurred_at > self.occurred_at:
-                    continue
-                if binding.effective_from and self.occurred_at < binding.effective_from:
-                    continue
-                if binding.effective_until and self.occurred_at > binding.effective_until:
-                    continue
+            if any(_binding_is_verified_at(binding, self.occurred_at) for binding in matches):
                 return True
-        # For actor-attribution validation outside a target verification, the
-        # project binding itself is the evidence; policy matching is checked below.
+        # Outside a target verification, the project binding itself is the
+        # evidence; policy matching is checked separately where required.
         if self.actor_attribution_status == self.ATTRIBUTION_VERIFIED_INDIVIDUAL and not self.identity_policy_id:
             candidates = IndividualAccountBinding.objects.filter(
                 project_id=self.project_id,
                 individual_id=self.actor_identity_id,
                 account_user_id=self.actor_account_id,
             )
-            for binding in candidates:
-                latest_status_event = binding.status_events.order_by("-event_sequence").first()
-                if latest_status_event is None or latest_status_event.to_status != IndividualAccountBindingStatus.VERIFIED:
-                    continue
-                if latest_status_event.occurred_at is None or latest_status_event.occurred_at > self.occurred_at:
-                    continue
-                if binding.effective_from and self.occurred_at < binding.effective_from:
-                    continue
-                if binding.effective_until and self.occurred_at > binding.effective_until:
-                    continue
-                return True
+            return any(_binding_is_verified_at(binding, self.occurred_at) for binding in candidates)
         return False
 
     def save(self, *args, **kwargs):
@@ -836,3 +792,40 @@ class IdentityBindingStatusEvent(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Identity-binding status events cannot be deleted through the application.")
+
+
+def _binding_is_verified_at(binding, at):
+    """Return whether immutable binding history proves Verified at an event time.
+
+    Event sequence is append order. Each event must carry an exact occurrence
+    time, and its effective time (when supplied) must not move backwards through
+    that sequence. Unknown or contradictory chronology fails closed. Later
+    events do not overwrite the status that applied at the requested time.
+    """
+    if at is None:
+        return False
+    if binding.effective_from is not None and at < binding.effective_from:
+        return False
+    if binding.effective_until is not None and at > binding.effective_until:
+        return False
+
+    events = list(binding.status_events.order_by("event_sequence"))
+    if not events:
+        return False
+
+    status_at_time = None
+    previous_effective_time = None
+    for event in events:
+        if (
+            event.time_quality != IndividualAccountBinding.TIME_EXACT
+            or event.occurred_at is None
+        ):
+            return False
+        effective_time = event.effective_at or event.occurred_at
+        if previous_effective_time is not None and effective_time < previous_effective_time:
+            return False
+        previous_effective_time = effective_time
+        if effective_time <= at:
+            status_at_time = event.to_status
+
+    return status_at_time == IdentityBindingStatusEvent.STATUS_VERIFIED
