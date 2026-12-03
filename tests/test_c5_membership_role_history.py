@@ -297,7 +297,8 @@ class MembershipAndRoleHistoryTests(TestCase):
         )
         self.assertEqual(result["status"], "unknown")
         self.assertEqual(result["coverage"], "incomplete")
-        self.assertIsNone(result["events"][0]["occurred_at"])
+        self.assertEqual(result["unresolved_event_count"], 1)
+        self.assertIsNone(result["unresolved_events"][0]["occurred_at"])
 
     def test_future_effective_membership_event_is_not_applied_early(self):
         future = self.now + timedelta(days=5)
