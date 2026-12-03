@@ -1,0 +1,486 @@
+"""C5-IMPL-02 project membership and role-occupancy history.
+
+These records are separate from authentication, application permission and
+approval authority. They preserve sourced participation/role facts without
+inferring historical membership or role occupancy.
+"""
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+from django.utils import timezone
+
+from .models import HistoricalEventMixin
+
+
+class ProjectMembership(models.Model):
+    """Stable identity for one individual's project-participation relationship."""
+
+    membership_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    individual = models.ForeignKey(
+        "history.IndividualIdentity",
+        on_delete=models.PROTECT,
+        related_name="project_memberships",
+    )
+    organisation_id = models.UUIDField(null=True, blank=True, db_index=True)
+    membership_reference = models.CharField(max_length=120, blank=True)
+    source_reference = models.TextField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_project_memberships",
+    )
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["recorded_at", "membership_id"]
+        indexes = [
+            models.Index(fields=["project_id", "individual"], name="hist_member_project_ind_idx"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if not self.source_reference.strip():
+            raise ValidationError({"source_reference": "A source or provenance reference is required."})
+        if self.membership_reference and not self.membership_reference.strip():
+            raise ValidationError({"membership_reference": "A supplied membership reference cannot be blank."})
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("ProjectMembership identity is stable; record lifecycle facts as events.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("ProjectMembership identities cannot be deleted through the application.")
+
+
+class RoleOccupancy(models.Model):
+    """Stable identity for one sourced role appointment in a project context.
+
+    Membership is optional: the design does not impose a universal membership
+    prerequisite for role occupancy. A supplied membership must match project
+    and individual, but absence is not treated as proof either way.
+    """
+
+    role_occupancy_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project_id = models.UUIDField(db_index=True)
+    individual = models.ForeignKey(
+        "history.IndividualIdentity",
+        on_delete=models.PROTECT,
+        related_name="role_occupancies",
+    )
+    organisation_id = models.UUIDField(null=True, blank=True, db_index=True)
+    role_code = models.CharField(max_length=100)
+    role_label = models.CharField(max_length=255)
+    membership = models.ForeignKey(
+        ProjectMembership,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="role_occupancies",
+    )
+    source_reference = models.TextField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_role_occupancies",
+    )
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["recorded_at", "role_occupancy_id"]
+        indexes = [
+            models.Index(fields=["project_id", "individual"], name="hist_role_project_ind_idx"),
+            models.Index(fields=["project_id", "role_code"], name="hist_role_project_code_idx"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if not self.role_code.strip():
+            raise ValidationError({"role_code": "A stable role code is required."})
+        if not self.role_label.strip():
+            raise ValidationError({"role_label": "A role-label snapshot is required."})
+        if not self.source_reference.strip():
+            raise ValidationError({"source_reference": "A role appointment source is required."})
+        if self.membership_id:
+            if self.membership.project_id != self.project_id:
+                raise ValidationError("RoleOccupancy and linked ProjectMembership must share one project.")
+            if self.membership.individual_id != self.individual_id:
+                raise ValidationError("RoleOccupancy and linked ProjectMembership must identify the same individual.")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("RoleOccupancy identity is stable; record lifecycle facts as events.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("RoleOccupancy identities cannot be deleted through the application.")
+
+
+class _MembershipRoleEventMixin(HistoricalEventMixin):
+    STATUS_ACTIVE = "active"
+    STATUS_SUSPENDED = "suspended"
+    STATUS_ENDED = "ended"
+    STATUS_SUPERSEDED = "superseded"
+    STATUS_CHOICES = [
+        (STATUS_ACTIVE, "Active"),
+        (STATUS_SUSPENDED, "Suspended"),
+        (STATUS_ENDED, "Ended"),
+        (STATUS_SUPERSEDED, "Superseded"),
+    ]
+
+    EVENT_COMMENCED = "commenced"
+    EVENT_APPOINTED = "appointed"
+    EVENT_SUSPENDED = "suspended"
+    EVENT_REINSTATED = "reinstated"
+    EVENT_ENDED = "ended"
+    EVENT_SUPERSEDED = "superseded"
+    EVENT_CHOICES = [
+        (EVENT_COMMENCED, "Membership commenced"),
+        (EVENT_APPOINTED, "Role appointed"),
+        (EVENT_SUSPENDED, "Suspended"),
+        (EVENT_REINSTATED, "Reinstated"),
+        (EVENT_ENDED, "Ended"),
+        (EVENT_SUPERSEDED, "Superseded"),
+    ]
+
+    event_sequence = models.PositiveIntegerField(editable=False)
+    event_type = models.CharField(max_length=16, choices=EVENT_CHOICES)
+    from_status = models.CharField(max_length=16, blank=True, choices=STATUS_CHOICES)
+    to_status = models.CharField(max_length=16, choices=STATUS_CHOICES)
+    effective_at = models.DateTimeField(null=True, blank=True)
+    event_data = models.JSONField(default=dict, blank=True)
+    source_time_context = models.JSONField(default=dict, blank=True)
+
+    class Meta(HistoricalEventMixin.Meta):
+        abstract = True
+
+    def validate_transition(self, latest, initial_event_type):
+        if not isinstance(self.event_data, dict):
+            raise ValidationError({"event_data": "Event data must be a structured object."})
+        if not isinstance(self.source_time_context, dict):
+            raise ValidationError({"source_time_context": "Source time context must be a structured object."})
+        if latest is None:
+            if self.from_status:
+                raise ValidationError({"from_status": "The first lifecycle event must not have a prior status."})
+            if self.to_status != self.STATUS_ACTIVE or self.event_type != initial_event_type:
+                raise ValidationError("The first lifecycle event must establish the active state.")
+            return
+        if self.from_status != latest.to_status:
+            raise ValidationError({"from_status": "The event must continue the latest recorded status chain."})
+        allowed = {
+            self.STATUS_ACTIVE: {self.STATUS_SUSPENDED, self.STATUS_ENDED, self.STATUS_SUPERSEDED},
+            self.STATUS_SUSPENDED: {self.STATUS_ACTIVE, self.STATUS_ENDED, self.STATUS_SUPERSEDED},
+            self.STATUS_ENDED: set(),
+            self.STATUS_SUPERSEDED: set(),
+        }
+        if self.to_status not in allowed.get(latest.to_status, set()):
+            raise ValidationError("The requested lifecycle transition is not permitted.")
+        expected_event = {
+            self.STATUS_SUSPENDED: self.EVENT_SUSPENDED,
+            self.STATUS_ACTIVE: self.EVENT_REINSTATED,
+            self.STATUS_ENDED: self.EVENT_ENDED,
+            self.STATUS_SUPERSEDED: self.EVENT_SUPERSEDED,
+        }[self.to_status]
+        if self.event_type != expected_event:
+            raise ValidationError({"event_type": "Event type does not match the requested status transition."})
+        if self.to_status in {self.STATUS_SUSPENDED, self.STATUS_ENDED, self.STATUS_SUPERSEDED} and not self.reason.strip():
+            raise ValidationError({"reason": "Suspension, ending or supersession requires a reason."})
+        if latest.effective_at and self.effective_at and self.effective_at < latest.effective_at:
+            raise ValidationError({"effective_at": "Lifecycle effective times cannot move backwards in event sequence."})
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Membership and role lifecycle events cannot be deleted through the application.")
+
+
+class ProjectMembershipEvent(_MembershipRoleEventMixin):
+    """Append-only membership commencement, suspension, reinstatement or end."""
+
+    membership = models.ForeignKey(
+        ProjectMembership,
+        on_delete=models.PROTECT,
+        related_name="lifecycle_events",
+    )
+
+    class Meta(_MembershipRoleEventMixin.Meta):
+        abstract = False
+        constraints = [
+            models.UniqueConstraint(
+                fields=["membership", "event_sequence"],
+                name="hist_member_event_seq_uniq",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["project_id", "occurred_at"], name="hist_member_event_occur_idx"),
+            models.Index(fields=["membership", "event_sequence"], name="hist_member_event_order_idx"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.membership_id and self.project_id != self.membership.project_id:
+            raise ValidationError("ProjectMembershipEvent and ProjectMembership must share one project.")
+        latest = None
+        if self.membership_id:
+            latest = ProjectMembershipEvent.objects.filter(
+                membership_id=self.membership_id
+            ).exclude(pk=self.pk).order_by("-event_sequence").first()
+        self.validate_transition(latest, self.EVENT_COMMENCED)
+
+
+class RoleOccupancyEvent(_MembershipRoleEventMixin):
+    """Append-only role appointment, suspension, reinstatement or end."""
+
+    role_occupancy = models.ForeignKey(
+        RoleOccupancy,
+        on_delete=models.PROTECT,
+        related_name="lifecycle_events",
+    )
+
+    class Meta(_MembershipRoleEventMixin.Meta):
+        abstract = False
+        constraints = [
+            models.UniqueConstraint(
+                fields=["role_occupancy", "event_sequence"],
+                name="hist_role_event_seq_uniq",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["project_id", "occurred_at"], name="hist_role_event_occur_idx"),
+            models.Index(fields=["role_occupancy", "event_sequence"], name="hist_role_event_order_idx"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.role_occupancy_id and self.project_id != self.role_occupancy.project_id:
+            raise ValidationError("RoleOccupancyEvent and RoleOccupancy must share one project.")
+        latest = None
+        if self.role_occupancy_id:
+            latest = RoleOccupancyEvent.objects.filter(
+                role_occupancy_id=self.role_occupancy_id
+            ).exclude(pk=self.pk).order_by("-event_sequence").first()
+        self.validate_transition(latest, self.EVENT_APPOINTED)
+
+
+def _save_lifecycle_event(event, parent_model, parent_id, related_name):
+    """Lock the parent and allocate a deterministic, per-parent event sequence."""
+    with transaction.atomic():
+        parent_model.objects.select_for_update().get(pk=parent_id)
+        latest = event.__class__.objects.filter(
+            **{f"{related_name}_id": parent_id}
+        ).order_by("-event_sequence").first()
+        event.event_sequence = (latest.event_sequence + 1) if latest else 1
+        event.full_clean()
+        return super(event.__class__, event).save()
+
+
+def _reconstruct_lifecycle(events, at, view):
+    if not timezone.is_aware(at):
+        raise ValueError("Historical query time must be offset-aware.")
+    if view not in {"as_known_then", "as_now_understood"}:
+        raise ValueError("view must be as_known_then or as_now_understood.")
+
+    ordered = list(events.order_by("event_sequence"))
+    visible = []
+    incomplete = False
+    state = None
+    for event in ordered:
+        occurrence_known = (
+            event.occurred_at is not None
+            and event.time_quality != HistoricalEventMixin.TIME_UNKNOWN
+        )
+        if not occurrence_known:
+            incomplete = True
+            if view == "as_known_then" and event.recorded_at <= at:
+                visible.append(event)
+            continue
+
+        include = (
+            event.recorded_at <= at
+            if view == "as_known_then"
+            else event.occurred_at <= at
+        )
+        if not include:
+            continue
+        visible.append(event)
+        if event.effective_at is None:
+            incomplete = True
+            continue
+        if event.effective_at <= at:
+            state = event.to_status
+
+    return {
+        "view": view,
+        "at": at,
+        "status": state if state is not None else "unknown",
+        "coverage": "incomplete" if incomplete or state is None else "complete",
+        "event_count": len(visible),
+        "events": [
+            {
+                "event_id": str(event.event_id),
+                "event_sequence": event.event_sequence,
+                "event_type": event.event_type,
+                "from_status": event.from_status,
+                "to_status": event.to_status,
+                "occurred_at": event.occurred_at,
+                "recorded_at": event.recorded_at,
+                "effective_at": event.effective_at,
+                "recorded_after_query_time": event.recorded_at > at,
+                "source_reference": event.source_reference,
+            }
+            for event in visible
+        ],
+    }
+
+
+def reconstruct_project_membership(membership, at, view):
+    """Reconstruct one membership's lifecycle; this is not the HIS-01 project query."""
+    return _reconstruct_lifecycle(membership.lifecycle_events, at, view)
+
+
+def reconstruct_role_occupancy(role_occupancy, at, view):
+    """Reconstruct one role appointment's lifecycle; this is not the HIS-01 project query."""
+    return _reconstruct_lifecycle(role_occupancy.lifecycle_events, at, view)
+
+
+def start_project_membership(*, project_id, individual, created_by, organisation_id=None,
+                             membership_reference="", source_reference, actor, actor_display_name,
+                             occurred_at, effective_at, reason="Membership commenced",
+                             actor_kind=HistoricalEventMixin.ACTOR_INDIVIDUAL, time_quality=HistoricalEventMixin.TIME_EXACT,
+                             source_time_context=None):
+    with transaction.atomic():
+        membership = ProjectMembership.objects.create(
+            project_id=project_id,
+            individual=individual,
+            organisation_id=organisation_id,
+            membership_reference=membership_reference,
+            source_reference=source_reference,
+            created_by=created_by,
+        )
+        event = ProjectMembershipEvent(
+            membership=membership,
+            project_id=project_id,
+            event_sequence=1,
+            event_type=ProjectMembershipEvent.EVENT_COMMENCED,
+            from_status="",
+            to_status=ProjectMembershipEvent.STATUS_ACTIVE,
+            actor=actor,
+            actor_kind=actor_kind,
+            actor_display_name=actor_display_name,
+            occurred_at=occurred_at,
+            effective_at=effective_at,
+            reason=reason,
+            time_quality=time_quality,
+            source_reference=source_reference,
+            source_time_context=source_time_context or {},
+        )
+        event.save()
+        return membership, event
+
+
+def record_project_membership_transition(*, membership, to_status, actor, actor_display_name,
+                                         occurred_at, effective_at, reason="",
+                                         actor_kind=HistoricalEventMixin.ACTOR_INDIVIDUAL,
+                                         time_quality=HistoricalEventMixin.TIME_EXACT,
+                                         source_reference="", source_time_context=None, event_data=None):
+    latest = membership.lifecycle_events.order_by("-event_sequence").first()
+    from_status = latest.to_status if latest else ""
+    event_type = {
+        ProjectMembershipEvent.STATUS_SUSPENDED: ProjectMembershipEvent.EVENT_SUSPENDED,
+        ProjectMembershipEvent.STATUS_ACTIVE: ProjectMembershipEvent.EVENT_REINSTATED,
+        ProjectMembershipEvent.STATUS_ENDED: ProjectMembershipEvent.EVENT_ENDED,
+        ProjectMembershipEvent.STATUS_SUPERSEDED: ProjectMembershipEvent.EVENT_SUPERSEDED,
+    }.get(to_status, "")
+    event = ProjectMembershipEvent(
+        membership=membership,
+        project_id=membership.project_id,
+        event_type=event_type,
+        from_status=from_status,
+        to_status=to_status,
+        actor=actor,
+        actor_kind=actor_kind,
+        actor_display_name=actor_display_name,
+        occurred_at=occurred_at,
+        effective_at=effective_at,
+        reason=reason,
+        time_quality=time_quality,
+        source_reference=source_reference or membership.source_reference,
+        source_time_context=source_time_context or {},
+        event_data=event_data or {},
+    )
+    event.save()
+    return event
+
+
+def start_role_occupancy(*, project_id, individual, role_code, role_label, created_by,
+                         source_reference, actor, actor_display_name, occurred_at, effective_at,
+                         organisation_id=None, membership=None, reason="Role appointed",
+                         actor_kind=HistoricalEventMixin.ACTOR_INDIVIDUAL,
+                         time_quality=HistoricalEventMixin.TIME_EXACT, source_time_context=None):
+    with transaction.atomic():
+        role = RoleOccupancy.objects.create(
+            project_id=project_id,
+            individual=individual,
+            organisation_id=organisation_id,
+            role_code=role_code,
+            role_label=role_label,
+            membership=membership,
+            source_reference=source_reference,
+            created_by=created_by,
+        )
+        event = RoleOccupancyEvent(
+            role_occupancy=role,
+            project_id=project_id,
+            event_sequence=1,
+            event_type=RoleOccupancyEvent.EVENT_APPOINTED,
+            from_status="",
+            to_status=RoleOccupancyEvent.STATUS_ACTIVE,
+            actor=actor,
+            actor_kind=actor_kind,
+            actor_display_name=actor_display_name,
+            occurred_at=occurred_at,
+            effective_at=effective_at,
+            reason=reason,
+            time_quality=time_quality,
+            source_reference=source_reference,
+            source_time_context=source_time_context or {},
+        )
+        event.save()
+        return role, event
+
+
+def record_role_occupancy_transition(*, role_occupancy, to_status, actor, actor_display_name,
+                                     occurred_at, effective_at, reason="",
+                                     actor_kind=HistoricalEventMixin.ACTOR_INDIVIDUAL,
+                                     time_quality=HistoricalEventMixin.TIME_EXACT,
+                                     source_reference="", source_time_context=None, event_data=None):
+    latest = role_occupancy.lifecycle_events.order_by("-event_sequence").first()
+    from_status = latest.to_status if latest else ""
+    event_type = {
+        RoleOccupancyEvent.STATUS_SUSPENDED: RoleOccupancyEvent.EVENT_SUSPENDED,
+        RoleOccupancyEvent.STATUS_ACTIVE: RoleOccupancyEvent.EVENT_REINSTATED,
+        RoleOccupancyEvent.STATUS_ENDED: RoleOccupancyEvent.EVENT_ENDED,
+        RoleOccupancyEvent.STATUS_SUPERSEDED: RoleOccupancyEvent.EVENT_SUPERSEDED,
+    }.get(to_status, "")
+    event = RoleOccupancyEvent(
+        role_occupancy=role_occupancy,
+        project_id=role_occupancy.project_id,
+        event_type=event_type,
+        from_status=from_status,
+        to_status=to_status,
+        actor=actor,
+        actor_kind=actor_kind,
+        actor_display_name=actor_display_name,
+        occurred_at=occurred_at,
+        effective_at=effective_at,
+        reason=reason,
+        time_quality=time_quality,
+        source_reference=source_reference or role_occupancy.source_reference,
+        source_time_context=source_time_context or {},
+        event_data=event_data or {},
+    )
+    event.save()
+    return event
