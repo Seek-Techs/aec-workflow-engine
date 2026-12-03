@@ -16,7 +16,7 @@
 | Run ID | [47146840614](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47146840614) | [47146853466](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47146853466) |
 | Run number | 187 | 188 |
 | Event | `push` | `pull_request` |
-| Head SHA | `91df5c7257c60aeb7739c39e33350a1439d2a9a7` | `91df5c7257c60aeb7739c39e33350a1439d2a9a7` |
+| Head SHA | `32ed1d7f03d42c481f98ca63ec64b532cb7e70d5` | `32ed1d7f03d42c481f98ca63ec64b532cb7e70d5` |
 | Conclusion | **success** | **success** |
 | Tests collected | 259 | 259 |
 | Tests passed | **259** | **259** |
@@ -66,7 +66,7 @@ The remaining tests are the existing repository regression suite. All fixtures a
 
 The first candidate run, `47145893340`, collected 256 tests and reported 1 failed / 255 passed. The failure was in the new test's assertion: an event with unknown occurrence time was correctly returned as unresolved rather than as a chronologically included event. The reconstruction response was made explicit through `unresolved_events` and `unresolved_event_count`, and the test was corrected to assert that contract.
 
-The subsequent PR and push workflows on the then-current head `d1e7d713d7e7d89caee342511873b382772ee1a8` passed 257/257. A further boundary correction ensured an event recorded before T but occurring after T cannot change the reconstructed state at T. The final exact head `91df5c7257c60aeb7739c39e33350a1439d2a9a7` was then verified by both workflows above with 259/259 passing.
+The subsequent PR and push workflows on the then-current head `d1e7d713d7e7d89caee342511873b382772ee1a8` passed 257/257. A further boundary correction ensured an event recorded before T but occurring after T cannot change the reconstructed state at T. The intermediate head `91df5c7257c60aeb7739c39e33350a1439d2a9a7` passed 258/258. The final exact head `32ed1d7f03d42c481f98ca63ec64b532cb7e70d5`, which added RoleOccupancy identity immutability, terminal-transition protection and late-recorded role reconstruction coverage, was verified by both workflows above with 259/259 passing.
 
 The initial failed run is retained in this record and is not represented as a passing result.
 
