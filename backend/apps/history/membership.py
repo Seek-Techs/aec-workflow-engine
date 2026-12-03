@@ -448,8 +448,8 @@ class ProjectMembershipEvent(_MembershipRoleEventMixin):
 
     parent_fk_name = "membership"
 
-    supersession = models.ForeignKey(
-        ProjectMembershipSupersession, on_delete=models.PROTECT, null=True, blank=True, related_name="lifecycle_events"
+    supersession = models.OneToOneField(
+        ProjectMembershipSupersession, on_delete=models.PROTECT, null=True, blank=True, related_name="lifecycle_event"
     )
     membership = models.ForeignKey(
         ProjectMembership,
@@ -492,8 +492,8 @@ class RoleOccupancyEvent(_MembershipRoleEventMixin):
 
     parent_fk_name = "role_occupancy"
 
-    supersession = models.ForeignKey(
-        RoleOccupancySupersession, on_delete=models.PROTECT, null=True, blank=True, related_name="lifecycle_events"
+    supersession = models.OneToOneField(
+        RoleOccupancySupersession, on_delete=models.PROTECT, null=True, blank=True, related_name="lifecycle_event"
     )
     role_occupancy = models.ForeignKey(
         RoleOccupancy,
