@@ -167,7 +167,7 @@ Earlier failed candidate runs were retained and corrected before this final veri
 - C5-IMPL-02.R implementation: **implemented and CI-verified at the stated head**.
 - C5-IMPL-02 technical acceptance: **not granted**.
 - C5-IMPL-02.R technical acceptance: **not granted**.
-- Follow-up technical review: **pending**.
+- Follow-up technical review: **completed; recommendation to proceed to Project Owner acceptance assessment**.
 - Project Owner acceptance assessment: **pending**.
 - PR #17: **open, draft and unmerged**.
 - Merge authorisation: **not granted**.
