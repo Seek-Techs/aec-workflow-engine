@@ -5,7 +5,7 @@
 **Status:** OWNER-APPROVED CONTROLLING IMPLEMENTATION-PLANNING DOCUMENT — approved 2 December 2026  
 **Planning authority:** Project Owner approval of C.5 implementation planning, 2 December 2026  
 **Design baseline:** C.5 Design Acceptance Matrix v0.2; Design Resolution Register v0.3; owner decisions AD-3 and AD-4  
-**Implementation baseline:** `main` at `8a96a52cc42ca358eab61a5348246adab983e90e`, plus the C.5 design package currently presented in PR #11  
+**Implementation baseline:** `main` at `259ed8202bef0e7783b6d4f6f461e9177dc787cf`, including the C.5 design baseline merged through PR #11 (`450b0095dac649d163dba03c0dc855b3ebfea0e2`) and the approved planning package merged through PR #12  
 **Scope:** Plan implementation of the accepted C.5 MVP authority-history design. This document does not authorise application-code changes.
 
 ---
@@ -49,11 +49,11 @@ The following are accepted design constraints for this work package:
 | C.5 design gate | Accepted domain semantics and safe outcomes | Complete |
 | C.5 implementation planning | Define implementation sequence, interfaces and tests | Authorised |
 | C.5 plan review | Technical review and owner approval of this plan | Approved 2 December 2026 |
-| C.5 implementation authorisation | Separate permission to change application code, migrations, APIs and tests | Not granted |
+| C.5 implementation authorisation | Separate permission to change application code, migrations, APIs and tests | Granted by Project Owner, 2 December 2026 |
 | C.5 implementation verification | Code, automated tests, CI and reconstruction evidence | Not started |
 | C.5 acceptance | Formal assessment against the accepted design and evidence | Not assessed |
 
-Approval of this plan authorises completion of the supporting planning package only. It does not authorise application-code, migration, API or implementation-test changes, and does not itself pass HIS-01, HIS-02, P5-T01, the MVP acceptance criteria or overall MVP readiness.
+Approval of this plan originally authorised completion of the supporting planning package only; it did not itself authorise application-code, migration, API or implementation-test changes. The Project Owner subsequently granted that separate implementation authorisation on 2 December 2026 by approving commencement of C5-IMPL-01. Neither approval passes HIS-01, HIS-02, P5-T01, the MVP acceptance criteria or overall MVP readiness.
 
 ## 3. Governing sources and scope control
 
@@ -70,7 +70,7 @@ The implementation must remain consistent with:
 9. MVP v3 entity review and logical architecture, as baseline design sources.
 10. Validation Report historical-reconstruction oracle and governance findings.
 
-The C.5 design package is currently in PR #11, which is open and unmerged at the time this plan is prepared. The plan is therefore prepared on a dependent branch based on the PR #11 head. The design PR and this planning PR remain separate review units. The C.5 design documents must be merged or otherwise made part of the agreed repository baseline before implementation is authorised.
+The C.5 design package was merged through PR #11 (merge commit `450b0095dac649d163dba03c0dc855b3ebfea0e2`). The approved implementation-planning package was subsequently merged through PR #12 (merge commit `259ed8202bef0e7783b6d4f6f461e9177dc787cf`). The design and planning baselines remain separate review units in repository history.
 
 ### 3.1 Included
 
@@ -555,6 +555,7 @@ Unchanged:
 - C.5 design is complete for the agreed MVP scope.
 - C.5 implementation planning is authorised.
 - C.5 implementation plan v0.1 is owner-approved.
-- C.5 implementation remains separately unauthorised pending a distinct implementation authorisation.
+- C.5 implementation authorisation was granted separately by the Project Owner on 2 December 2026.
+- C5-IMPL-01 — Identity Foundation is in candidate implementation PR #13; CI verification and owner acceptance remain pending.
 
 **Plan conclusion:** This plan establishes the proposed controlled route from the accepted C.5 design to an implementable, testable authority-history capability. It is not evidence that the capability has been implemented, verified or accepted.
