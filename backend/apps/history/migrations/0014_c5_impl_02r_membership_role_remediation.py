@@ -34,14 +34,23 @@ BEGIN
     RAISE EXCEPTION 'Verified membership event actor requires an account binding';
   END IF;
   IF NEW.actor_account_binding_id IS NOT NULL THEN
-    IF NOT EXISTS (
+    IF NEW.actor_attribution_status = 'verified_individual' THEN
+      IF NOT EXISTS (
+        SELECT 1 FROM history_individualaccountbinding b
+        WHERE b.binding_id = NEW.actor_account_binding_id
+          AND b.project_id = NEW.project_id
+          AND b.individual_id = NEW.actor_identity_id
+          AND b.account_user_id = NEW.actor_id
+      ) THEN
+        RAISE EXCEPTION 'Verified membership actor binding must match project, account and individual';
+      END IF;
+    ELSIF NOT EXISTS (
       SELECT 1 FROM history_individualaccountbinding b
       WHERE b.binding_id = NEW.actor_account_binding_id
         AND b.project_id = NEW.project_id
-        AND b.individual_id = NEW.actor_identity_id
         AND b.account_user_id = NEW.actor_id
     ) THEN
-      RAISE EXCEPTION 'Membership event actor binding must match project, account and individual';
+      RAISE EXCEPTION 'Unverified membership actor binding context must match project and account';
     END IF;
   END IF;
   IF NEW.event_type = 'superseded' THEN
@@ -72,14 +81,23 @@ BEGIN
     RAISE EXCEPTION 'Verified role event actor requires an account binding';
   END IF;
   IF NEW.actor_account_binding_id IS NOT NULL THEN
-    IF NOT EXISTS (
+    IF NEW.actor_attribution_status = 'verified_individual' THEN
+      IF NOT EXISTS (
+        SELECT 1 FROM history_individualaccountbinding b
+        WHERE b.binding_id = NEW.actor_account_binding_id
+          AND b.project_id = NEW.project_id
+          AND b.individual_id = NEW.actor_identity_id
+          AND b.account_user_id = NEW.actor_id
+      ) THEN
+        RAISE EXCEPTION 'Verified role actor binding must match project, account and individual';
+      END IF;
+    ELSIF NOT EXISTS (
       SELECT 1 FROM history_individualaccountbinding b
       WHERE b.binding_id = NEW.actor_account_binding_id
         AND b.project_id = NEW.project_id
-        AND b.individual_id = NEW.actor_identity_id
         AND b.account_user_id = NEW.actor_id
     ) THEN
-      RAISE EXCEPTION 'Role event actor binding must match project, account and individual';
+      RAISE EXCEPTION 'Unverified role actor binding context must match project and account';
     END IF;
   END IF;
   IF NEW.event_type = 'superseded' THEN
