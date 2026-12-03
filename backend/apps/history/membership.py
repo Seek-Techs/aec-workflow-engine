@@ -301,10 +301,22 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
     )
     source_reuse_declaration = models.TextField(blank=True)
 
+    def validate_attribution(self):
+        if self.actor_kind == self.ACTOR_INDIVIDUAL and self.actor_id is None:
+            raise ValidationError({"actor": "Individual account attribution requires an authenticated account."})
+        if not self.actor_display_name.strip():
+            raise ValidationError({"actor_display_name": "An actor/source attribution snapshot is required."})
+        if self.time_quality == self.TIME_EXACT and self.occurred_at is None:
+            raise ValidationError({"occurred_at": "Exact occurrence time requires an exact timestamp."})
+        if self.time_quality != self.TIME_EXACT and self.occurred_at is not None:
+            raise ValidationError({"occurred_at": "Imprecise occurrence time cannot be represented as an exact timestamp."})
+
     class Meta(HistoricalEventMixin.Meta):
         abstract = True
 
     def validate_transition(self, latest, initial_event_type):
+        if not isinstance(self.source_time_context, dict):
+            raise ValidationError({"source_time_context": "Source time context must be a structured object."})
         if self.time_quality == self.TIME_EXACT:
             if self.occurred_at is None:
                 raise ValidationError({"occurred_at": "Exact occurrence time requires an exact timestamp."})
@@ -334,8 +346,6 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
             raise ValidationError("Unverified, disputed, unknown, system or imported attribution cannot assert an individual identity.")
         if not isinstance(self.event_data, dict):
             raise ValidationError({"event_data": "Event data must be a structured object."})
-        if not isinstance(self.source_time_context, dict):
-            raise ValidationError({"source_time_context": "Source time context must be a structured object."})
         if latest is None:
             if self.from_status:
                 raise ValidationError({"from_status": "The first lifecycle event must not have a prior status."})
@@ -399,6 +409,9 @@ class ProjectMembershipEvent(_MembershipRoleEventMixin):
 
     parent_fk_name = "membership"
 
+    supersession = models.ForeignKey(
+        ProjectMembershipSupersession, on_delete=models.PROTECT, null=True, blank=True, related_name="lifecycle_events"
+    )
     membership = models.ForeignKey(
         ProjectMembership,
         on_delete=models.PROTECT,
@@ -428,6 +441,11 @@ class ProjectMembershipEvent(_MembershipRoleEventMixin):
                 membership_id=self.membership_id
             ).exclude(pk=self.pk).order_by("-event_sequence").first()
         self.validate_transition(latest, self.EVENT_COMMENCED)
+        if self.event_type == self.EVENT_SUPERSEDED:
+            if not self.supersession_id or self.supersession.predecessor_id != self.membership_id:
+                raise ValidationError("A superseded membership event requires an explicit matching supersession relationship.")
+        elif self.supersession_id:
+            raise ValidationError("A supersession relationship may only accompany a superseded lifecycle event.")
 
 
 class RoleOccupancyEvent(_MembershipRoleEventMixin):
@@ -435,6 +453,9 @@ class RoleOccupancyEvent(_MembershipRoleEventMixin):
 
     parent_fk_name = "role_occupancy"
 
+    supersession = models.ForeignKey(
+        RoleOccupancySupersession, on_delete=models.PROTECT, null=True, blank=True, related_name="lifecycle_events"
+    )
     role_occupancy = models.ForeignKey(
         RoleOccupancy,
         on_delete=models.PROTECT,
@@ -464,6 +485,11 @@ class RoleOccupancyEvent(_MembershipRoleEventMixin):
                 role_occupancy_id=self.role_occupancy_id
             ).exclude(pk=self.pk).order_by("-event_sequence").first()
         self.validate_transition(latest, self.EVENT_APPOINTED)
+        if self.event_type == self.EVENT_SUPERSEDED:
+            if not self.supersession_id or self.supersession.predecessor_id != self.role_occupancy_id:
+                raise ValidationError("A superseded role event requires an explicit matching supersession relationship.")
+        elif self.supersession_id:
+            raise ValidationError("A supersession relationship may only accompany a superseded lifecycle event.")
 
 
 def _parse_time_bound(value):
