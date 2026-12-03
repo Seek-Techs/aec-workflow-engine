@@ -5,8 +5,8 @@
 **Parent implementation:** C5-IMPL-02  
 **Parent pull request:** [#17 — Implement C5-IMPL-02 membership and role history](https://github.com/Seek-Techs/aec-workflow-engine/pull/17)  
 **Implementation branch:** `implementation/c5-impl-02-membership-role-history`  
-**Current candidate head at this record revision:** `24cfae72c8087e1e02c0dcea9ccd9dc31927ff65`  
-**Status:** Corrective implementation candidate; latest-head CI verification pending  
+**Current candidate head at this record revision:** `1e6fce24201af9d23cddaee0aeaf0e670f277981`  
+**Status:** Corrective implementation and latest-head CI verification complete; follow-up technical review pending  
 **Technical acceptance:** Not granted  
 **Merge authorisation:** Not granted
 
@@ -54,7 +54,7 @@ Membership/role events preserve:
 - `IndividualAccountBinding` reference where relevant;
 - explicit actor attribution status.
 
-Positive `verified_individual` attribution requires the account, stable identity and matching project account binding, and the existing identity foundation must establish Verified status at the exact event occurrence time. Account possession, username or display name alone cannot establish a person. Pending/disputed/unverified context can be preserved without asserting an individual identity. Later binding status changes do not rewrite the event's stored attribution status.
+Positive `verified_individual` attribution requires the account, stable identity and matching project account binding, and the existing identity foundation must establish Verified status at the exact event occurrence time. Account possession, username or display name alone cannot establish a person. Pending/disputed/unverified context can be preserved without asserting an individual identity. A positive verified-actor test establishes that the binding was Verified at the exact event time; a later revocation does not rewrite the event's stored attribution status.
 
 ### 2.3 C5-TR-03 — Explicit supersession relationships
 
@@ -99,11 +99,11 @@ The following map links the accepted criteria groups to implemented controls and
 
 | Criteria | Implementation evidence | Verification evidence |
 |---|---|---|
-| TR01-AC01–AC10 | Event time-quality fields, explicit bounds, inclusive/exclusive semantics, separate effective-time quality and conservative reconstruction | Date-only, approximate-effective, missing-bound, boundary and unresolved-predecessor tests; existing historical reconstruction regressions |
+| TR01-AC01–AC10 | Event time-quality fields, original source representation, timezone context, explicit bounds/inclusivity, separate effective-time quality and conservative reconstruction including occurrence-order conflicts | Date-only, approximate-effective, missing-bound, inclusive/exclusive boundary, late-recording, back-entered occurrence conflict and unresolved-predecessor tests; existing historical reconstruction regressions |
 | TR02-AC01–AC10 | Stable actor identity/account-binding references and explicit attribution status; exact-time verified-binding check; no identity inference from account possession | Account-only, unsupported verified assertion, disputed binding and later binding-status change tests |
-| TR03-AC01–AC12 | Separate immutable membership/role supersession relationships, one-to-one predecessor/successor and event relationship, cycle/project/individual validation | Membership and role replacement tests; missing replacement, cycle and direct PostgreSQL cross-project rejection tests |
+| TR03-AC01–AC12 | Separate immutable membership/role supersession relationships, one-to-one predecessor/successor and event relationship, cycle/project/individual validation and reconstruction output | Membership and role replacement tests; linear chain, missing replacement, different-individual rejection, cycle and direct PostgreSQL cross-project rejection tests |
 | TR04-AC01–AC06 | No lifecycle source inheritance; event-specific source, explicit source-reuse declaration or missing state | Missing-source and explicit-reuse tests; reconstructed provenance output |
-| TR05-AC01–AC08 | Transactional parent locks, locked latest-state read, atomic append and unique event sequence | Concurrent membership and role transition tests; invalid/stale transition and sequence-chain checks |
+| TR05-AC01–AC08 | Transactional parent locks, locked latest-state read, atomic append and unique event sequence | Concurrent membership and role transition tests; invalid transition rollback without sequence consumption and sequence-chain checks |
 | TR06-AC01–AC08 | PostgreSQL triggers and foreign-key/unique constraints for project-scoped relations and actor bindings | Direct SQL bypass tests against PostgreSQL for project, individual, membership, supersession and account-subject integrity |
 
 ## 4. Mandatory combined scenarios
@@ -115,7 +115,7 @@ The following map links the accepted criteria groups to implemented controls and
 | C5R-X03 | Reinstatement with separately declared source reuse does not inherit source silently | Lifecycle provenance test |
 | C5R-X04 | Concurrent membership and role transitions do not create duplicate sequence or invalid lifecycle chains | PostgreSQL concurrency tests |
 | C5R-X05 | Cross-project role supersession is rejected by database integrity controls | Direct PostgreSQL role-supersession test |
-| C5R-X06 | Later account-binding dispute/revocation does not rewrite the actor attribution snapshot | Disputed binding and later revocation test |
+| C5R-X06 | Later account-binding dispute/revocation does not rewrite the actor attribution snapshot | Disputed binding and later revocation test; separate positive verified-binding snapshot test |
 | C5R-X07 | As Now Understood includes a reliably earlier event recorded after the query time, while As Known Then does not | Two-view late-recording test |
 | C5R-X08 | Uncertain predecessor chronology prevents a later event from producing an unsupported definite status | Unresolved predecessor chronology test |
 
@@ -129,7 +129,7 @@ Existing C5-IMPL-02 membership/role tests remain in the full regression suite.
 
 ## 6. Verification protocol and current result
 
-The latest candidate head recorded above has fresh push and pull-request CI runs pending at the time this document revision was prepared. The required workflow must complete all of the following on the same exact candidate head:
+The latest candidate head recorded above has completed both push and pull-request CI. Both runs tested the same exact head and completed all required workflow stages:
 
 1. Django system check.
 2. Migration consistency check (`makemigrations --check --dry-run`).
@@ -138,7 +138,18 @@ The latest candidate head recorded above has fresh push and pull-request CI runs
 5. Full pytest regression suite, including the C5R-specific tests.
 6. Review of the resulting run and test logs.
 
-Earlier verification checkpoints are not substituted for the latest-head result. Any failed candidate run remains part of the evidence history and must be recorded with the correction.
+**Latest-head evidence**
+
+- Push workflow run **47171376584** (run #299): success.
+- Pull-request workflow run **47171385870** (run #300): success.
+- Tested head: `1e6fce24201af9d23cddaee0aeaf0e670f277981`.
+- Each run: **287 passed, 0 failed, 0 skipped**.
+- Django system check: passed.
+- Migration consistency check: `No changes detected`.
+- PostgreSQL 17 migrations, including `history.0014_c5_impl_02r_membership_role_remediation`: passed.
+- Django/database health smoke test: passed.
+
+Earlier failed candidate runs were retained and corrected before this final verification. These included migration SQL dollar-quoting, imprecise-time fixture provenance, and reconstruction UUID serialization assertions. They are not represented as passing runs. The latest-head result above supersedes those candidate runs for current verification.
 
 ## 7. Explicit limitations
 
@@ -153,7 +164,7 @@ Earlier verification checkpoints are not substituted for the latest-head result.
 ## 8. Governance
 
 - C5-IMPL-02.R definition: **Approved under AD-8**.
-- C5-IMPL-02.R implementation: **candidate; verification pending**.
+- C5-IMPL-02.R implementation: **implemented and CI-verified at the stated head**.
 - C5-IMPL-02 technical acceptance: **not granted**.
 - C5-IMPL-02.R technical acceptance: **not granted**.
 - Follow-up technical review: **pending**.
