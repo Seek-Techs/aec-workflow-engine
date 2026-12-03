@@ -796,3 +796,12 @@ from .identity import (  # noqa: E402,F401
     IndividualAccountBinding,
     IndividualIdentity,
 )
+
+
+# C5-IMPL-02 membership and role-occupancy history.
+from .membership import (  # noqa: E402,F401
+    ProjectMembership,
+    ProjectMembershipEvent,
+    RoleOccupancy,
+    RoleOccupancyEvent,
+)
