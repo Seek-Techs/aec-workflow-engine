@@ -135,7 +135,7 @@ class ProjectMembershipSupersession(models.Model):
     )
     reason = models.TextField()
     source_reference = models.TextField(blank=True)
-    source_reuse_declaration = models.TextField(blank=True)
+    source_reuse_declaration = models.TextField(blank=True, default="")
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     actor_identity = models.ForeignKey("history.IndividualIdentity", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     actor_account_binding = models.ForeignKey("history.IndividualAccountBinding", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
@@ -206,7 +206,7 @@ class RoleOccupancySupersession(models.Model):
     )
     reason = models.TextField()
     source_reference = models.TextField(blank=True)
-    source_reuse_declaration = models.TextField(blank=True)
+    source_reuse_declaration = models.TextField(blank=True, default="")
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     actor_identity = models.ForeignKey("history.IndividualIdentity", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     actor_account_binding = models.ForeignKey("history.IndividualAccountBinding", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
@@ -319,7 +319,7 @@ class _MembershipRoleEventMixin(HistoricalEventMixin):
         ],
         default="account_only_unverified",
     )
-    source_reuse_declaration = models.TextField(blank=True)
+    source_reuse_declaration = models.TextField(blank=True, default="")
 
     def validate_attribution(self):
         if self.actor_kind == self.ACTOR_INDIVIDUAL and self.actor_id is None:
