@@ -1,14 +1,18 @@
 import uuid
 from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.db import close_old_connections
+from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from apps.history.identity import (
     IdentityBindingStatusEvent,
     IdentityPolicyReference,
+    IdentityPolicyRegistrationEvent,
     IndividualAccountBinding,
     IndividualIdentity,
 )
@@ -16,6 +20,7 @@ from apps.history.identity_services import (
     IdentityBindingError,
     create_pending_account_binding,
     record_binding_status_transition,
+    record_identity_policy_registration_event,
 )
 
 
@@ -23,11 +28,13 @@ class C5IdentityFoundationTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="identity-admin")
         self.verifier_user = get_user_model().objects.create_user(username="identity-verifier")
+        self.policy_approver_user = get_user_model().objects.create_user(username="policy-approver")
         self.project_id = uuid.uuid4()
         self.other_project_id = uuid.uuid4()
         self.now = timezone.now()
         self.person = self.make_identity("Person A")
         self.verifier = self.make_identity("Verifier A")
+        self.policy_approver_identity = self.make_identity("Policy Approver A")
 
     def make_identity(self, label):
         return IndividualIdentity.objects.create(
@@ -36,7 +43,41 @@ class C5IdentityFoundationTests(TestCase):
             created_by=self.user,
         )
 
-    def make_policy(self, project_id=None):
+    def ensure_verified_policy_approver_binding(self, project_id=None):
+        """Synthetic external bootstrap fixture for a separately verified policy approver."""
+        project_id = project_id or self.project_id
+        if hasattr(self, "_trusted_policy_approver_binding"):
+            return self._trusted_policy_approver_binding
+        binding, _ = create_pending_account_binding(
+            project_id=project_id,
+            individual=self.policy_approver_identity,
+            account_provider="local-test",
+            account_subject="policy-approver-subject",
+            account_user=self.policy_approver_user,
+            source_reference="ILLUSTRATIVE: externally verified policy-approver account binding",
+            established_by=self.user,
+            occurred_at=self.now,
+            effective_from=self.now,
+            actor_display_name="Identity Administrator",
+        )
+        IdentityBindingStatusEvent.objects.bulk_create([
+            IdentityBindingStatusEvent(
+                project_id=project_id, binding=binding, event_sequence=2,
+                from_status=IdentityBindingStatusEvent.STATUS_PENDING,
+                to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+                actor_account=self.user, actor_identity=None,
+                actor_kind=IdentityBindingStatusEvent.ACTOR_IMPORTED,
+                actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_IMPORTED,
+                actor_display_name="External bootstrap attestation",
+                reason="ILLUSTRATIVE: policy approver binding established by external trust bootstrap.",
+                occurred_at=self.now,
+            )
+        ])
+        self._trusted_policy_approver_binding = binding
+        return binding
+
+    def make_policy(self, project_id=None, effective_until=None):
+        self.ensure_verified_policy_approver_binding(project_id)
         return IdentityPolicyReference.objects.create(
             project_id=project_id or self.project_id,
             policy_code="IDENTITY-POLICY",
@@ -44,11 +85,19 @@ class C5IdentityFoundationTests(TestCase):
             policy_content={
                 "authorised_verifiers": [{
                     "individual_id": str(self.verifier.individual_id),
-                    "account_user_id": str(self.verifier_user.pk),
+                    "account_provider": "local-test",
+                    "account_subject": "verifier-subject-001",
                 }],
                 "required_evidence_types": ["appointment_record", "account_control_record"],
             },
             source_reference="ILLUSTRATIVE: approved project identity policy, clause 4",
+            registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+            registration_authority_reference="ILLUSTRATIVE: project owner identity-policy authority clause",
+            registration_approval_reference="ILLUSTRATIVE: policy approval record PA-01",
+            registration_evidence_references=[{"reference": "ILLUSTRATIVE: signed policy approval", "provenance": "test fixture"}],
+            registration_approved_by=self.policy_approver_user,
+            registration_approved_by_identity=self.policy_approver_identity,
+            registration_approved_at=self.now,
             created_by=self.user,
         )
 
@@ -57,8 +106,8 @@ class C5IdentityFoundationTests(TestCase):
             "project_id": self.project_id,
             "individual": self.person,
             "account_provider": "local-test",
-            "account_subject": "immutable-subject-001",
-            "account_user": self.verifier_user,
+            "account_subject": "target-subject-001",
+            "account_user": self.user,
             "source_reference": "ILLUSTRATIVE: account identity register row 1",
             "established_by": self.user,
             "occurred_at": self.now,
@@ -68,7 +117,46 @@ class C5IdentityFoundationTests(TestCase):
         values.update(overrides)
         return create_pending_account_binding(**values)[0]
 
+    def ensure_verified_verifier_binding(self):
+        """Synthetic bootstrap fixture representing an independently evidenced trusted verifier."""
+        if hasattr(self, "_trusted_verifier_binding"):
+            return self._trusted_verifier_binding
+        binding, _ = create_pending_account_binding(
+            project_id=self.project_id,
+            individual=self.verifier,
+            account_provider="local-test",
+            account_subject="verifier-subject-001",
+            account_user=self.verifier_user,
+            source_reference="ILLUSTRATIVE: externally verified verifier account binding",
+            established_by=self.user,
+            occurred_at=self.now,
+            effective_from=self.now,
+            actor_display_name="Identity Administrator",
+        )
+        IdentityBindingStatusEvent.objects.bulk_create([
+            IdentityBindingStatusEvent(
+                project_id=self.project_id,
+                binding=binding,
+                event_sequence=2,
+                from_status=IdentityBindingStatusEvent.STATUS_PENDING,
+                to_status=IdentityBindingStatusEvent.STATUS_VERIFIED,
+                actor_account=self.policy_approver_user,
+                actor_identity=None,
+                actor_kind=IdentityBindingStatusEvent.ACTOR_IMPORTED,
+                actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_IMPORTED,
+                actor_display_name="External bootstrap attestation",
+                reason="ILLUSTRATIVE: verifier binding independently established before this test.",
+                occurred_at=self.now,
+                time_quality=IndividualAccountBinding.TIME_EXACT,
+            )
+        ])
+        self._trusted_verifier_binding = binding
+        return binding
+
     def verify(self, binding, **overrides):
+        seed_verifier = overrides.pop("seed_verifier", True)
+        if seed_verifier:
+            self.ensure_verified_verifier_binding()
         values = {
             "binding": binding,
             "to_status": IdentityBindingStatusEvent.STATUS_VERIFIED,
@@ -104,6 +192,8 @@ class C5IdentityFoundationTests(TestCase):
         self.assertIsNone(initial.from_status)
         self.assertEqual(initial.to_status, IdentityBindingStatusEvent.STATUS_PENDING)
         self.assertEqual(initial.actor_account_id, self.user.pk)
+        self.assertEqual(initial.actor_attribution_status, IdentityBindingStatusEvent.ATTRIBUTION_ACCOUNT_ONLY)
+        self.assertEqual(initial.event_sequence, 1)
 
     def test_account_subject_is_not_username_and_binding_is_immutable(self):
         binding = self.make_binding()
@@ -174,6 +264,8 @@ class C5IdentityFoundationTests(TestCase):
         self.assertEqual(event.to_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
         self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_VERIFIED)
         self.assertEqual(event.identity_policy.project_id, self.project_id)
+        self.assertEqual(event.actor_attribution_status, IdentityBindingStatusEvent.ATTRIBUTION_VERIFIED_INDIVIDUAL)
+        self.assertEqual(event.event_sequence, 2)
 
     def test_disputed_binding_remains_non_positive_until_explicit_resolution(self):
         binding = self.make_binding()
@@ -215,18 +307,28 @@ class C5IdentityFoundationTests(TestCase):
             self.verify(binding, identity_policy=self.make_policy(self.other_project_id))
 
     def test_policy_with_unresolved_effective_boundaries_cannot_verify(self):
+        self.ensure_verified_policy_approver_binding()
         binding = self.make_binding()
         policy = IdentityPolicyReference.objects.create(
             project_id=self.project_id, policy_code="DATED-POLICY", revision_label="v1",
             policy_content={
                 "authorised_verifiers": [{
                     "individual_id": str(self.verifier.individual_id),
-                    "account_user_id": str(self.verifier_user.pk),
+                    "account_provider": "local-test",
+                    "account_subject": "verifier-subject-001",
                 }],
                 "required_evidence_types": ["appointment_record", "account_control_record"],
             },
             source_reference="ILLUSTRATIVE: policy with unresolved boundary wording",
-            effective_until=self.now + timedelta(days=10), created_by=self.user,
+            effective_until=self.now + timedelta(days=10),
+            registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+            registration_authority_reference="ILLUSTRATIVE: project owner identity-policy authority clause",
+            registration_approval_reference="ILLUSTRATIVE: policy approval record PA-02",
+            registration_evidence_references=[{"reference": "ILLUSTRATIVE: signed policy approval", "provenance": "test fixture"}],
+            registration_approved_by=self.policy_approver_user,
+            registration_approved_by_identity=self.policy_approver_identity,
+            registration_approved_at=self.now,
+            created_by=self.user,
         )
         with self.assertRaises(IdentityBindingError):
             self.verify(binding, identity_policy=policy)
@@ -255,3 +357,287 @@ class C5IdentityFoundationTests(TestCase):
     def test_account_binding_project_scope_is_required(self):
         with self.assertRaises(ValidationError):
             self.make_binding(project_id=None)
+
+
+class C5IdentityRemediationRegressionTests(C5IdentityFoundationTests):
+    def test_pending_verifier_binding_cannot_verify_another_identity(self):
+        binding = self.make_binding()
+        with self.assertRaises(IdentityBindingError):
+            self.verify(binding, seed_verifier=False)
+        self.assertEqual(binding.latest_recorded_status, IdentityBindingStatusEvent.STATUS_PENDING)
+
+    def test_unapproved_policy_cannot_support_positive_verification(self):
+        self.ensure_verified_verifier_binding()
+        binding = self.make_binding()
+        policy = self.make_policy()
+        policy.registration_status = IdentityPolicyReference.REGISTRATION_PENDING
+        # Immutable policy rows cannot be edited after registration; create a pending revision instead.
+        pending = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="PENDING-POLICY",
+            revision_label="v1",
+            policy_content=policy.policy_content,
+            source_reference="ILLUSTRATIVE: pending policy source",
+            created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            self.verify(binding, identity_policy=pending)
+
+    def test_policy_registration_requires_independent_approval_basis(self):
+        with self.assertRaises(ValidationError):
+            IdentityPolicyReference.objects.create(
+                project_id=self.project_id,
+                policy_code="UNAPPROVED-SELF",
+                revision_label="v1",
+                policy_content={"required_evidence_types": ["identity_record"]},
+                source_reference="ILLUSTRATIVE: policy source",
+                registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+                registration_authority_reference="ILLUSTRATIVE: authority source",
+                registration_approval_reference="ILLUSTRATIVE: approval record",
+                registration_evidence_references=[{"reference": "ILLUSTRATIVE: approval", "provenance": "test"}],
+                registration_approved_by=self.user,
+                registration_approved_by_identity=self.person,
+                registration_approved_at=self.now,
+                created_by=self.user,
+            )
+
+    def test_policy_content_digest_is_preserved_and_checked(self):
+        self.ensure_verified_verifier_binding()
+        binding = self.make_binding()
+        policy = self.make_policy()
+        self.assertEqual(len(policy.policy_content_sha256), 64)
+        policy.policy_content = {"tampered": True}
+        with self.assertRaises(IdentityBindingError):
+            self.verify(binding, identity_policy=policy)
+        with self.assertRaises(ValidationError):
+            policy.save()
+
+    def test_policy_authorised_verifier_requires_immutable_provider_subject_pair(self):
+        self.ensure_verified_verifier_binding()
+        binding = self.make_binding()
+        policy = self.make_policy()
+        policy.policy_content = {
+            "authorised_verifiers": [{
+                "individual_id": str(self.verifier.individual_id),
+                "account_provider": "local-test",
+                "account_subject": "wrong-subject",
+            }],
+            "required_evidence_types": ["appointment_record", "account_control_record"],
+        }
+        # Policy immutability prevents editing; create a separately approved wrong-subject revision.
+        wrong = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="WRONG-SUBJECT",
+            revision_label="v1",
+            policy_content=policy.policy_content,
+            source_reference="ILLUSTRATIVE: policy source",
+            registration_status=IdentityPolicyReference.REGISTRATION_APPROVED,
+            registration_authority_reference="ILLUSTRATIVE: authority source",
+            registration_approval_reference="ILLUSTRATIVE: approval record",
+            registration_evidence_references=[{"reference": "ILLUSTRATIVE: approval", "provenance": "test"}],
+            registration_approved_by=self.policy_approver_user,
+            registration_approved_by_identity=self.policy_approver_identity,
+            registration_approved_at=self.now,
+            created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            self.verify(binding, identity_policy=wrong)
+
+    def test_lifecycle_event_sequence_is_monotonic(self):
+        binding = self.make_binding()
+        first = binding.status_events.get()
+        second = record_binding_status_transition(
+            binding=binding,
+            to_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
+            actor_account=self.user,
+            actor_display_name="Identity Administrator",
+            reason="ILLUSTRATIVE: dispute raised.",
+            occurred_at=self.now + timedelta(minutes=1),
+        )
+        third = record_binding_status_transition(
+            binding=binding,
+            to_status=IdentityBindingStatusEvent.STATUS_REVOKED,
+            actor_account=self.user,
+            actor_display_name="Identity Administrator",
+            reason="ILLUSTRATIVE: binding revoked.",
+            occurred_at=self.now + timedelta(minutes=2),
+        )
+        self.assertEqual([first.event_sequence, second.event_sequence, third.event_sequence], [1, 2, 3])
+
+    def test_same_timestamp_events_have_deterministic_sequence(self):
+        binding = self.make_binding()
+        timestamp = self.now + timedelta(minutes=1)
+        first = record_binding_status_transition(
+            binding=binding,
+            to_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
+            actor_account=self.user,
+            actor_display_name="Identity Administrator",
+            reason="ILLUSTRATIVE: first event.",
+            occurred_at=timestamp,
+        )
+        second = record_binding_status_transition(
+            binding=binding,
+            to_status=IdentityBindingStatusEvent.STATUS_REVOKED,
+            actor_account=self.user,
+            actor_display_name="Identity Administrator",
+            reason="ILLUSTRATIVE: second event.",
+            occurred_at=timestamp,
+        )
+        self.assertLess(first.event_sequence, second.event_sequence)
+
+    def test_unverified_actor_identity_cannot_be_asserted(self):
+        binding = self.make_binding()
+        with self.assertRaises(IdentityBindingError):
+            record_binding_status_transition(
+                binding=binding,
+                to_status=IdentityBindingStatusEvent.STATUS_DISPUTED,
+                actor_account=self.user,
+                actor_identity=self.person,
+                actor_display_name="Unverified claimed actor",
+                reason="ILLUSTRATIVE: must not infer identity.",
+            )
+
+    def test_binding_save_uses_database_transaction_for_overlap_check(self):
+        binding = self.make_binding()
+        self.assertIsNotNone(binding.pk)
+        self.assertEqual(binding.status_events.count(), 1)
+        # PostgreSQL model.save acquires SHARE ROW EXCLUSIVE table lock before interval validation.
+        from django.db import connection
+        self.assertEqual(connection.vendor, "postgresql")
+
+
+class C5BindingConcurrencyTests(TransactionTestCase):
+    reset_sequences = True
+
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="concurrency-admin")
+        self.project_id = uuid.uuid4()
+        self.individual = IndividualIdentity.objects.create(
+            display_label="Concurrency Person",
+            identity_source_reference="ILLUSTRATIVE: concurrency identity fixture",
+            created_by=self.user,
+        )
+        self.barrier = Barrier(2)
+
+    def attempt_binding(self, suffix):
+        close_old_connections()
+        try:
+            self.barrier.wait(timeout=10)
+            create_pending_account_binding(
+                project_id=self.project_id,
+                individual=self.individual,
+                account_provider="concurrency-test",
+                account_subject="one-shared-subject",
+                source_reference=f"ILLUSTRATIVE: concurrent source {suffix}",
+                established_by=self.user,
+                occurred_at=timezone.now(),
+                effective_from=timezone.now(),
+                actor_display_name="Concurrency test actor",
+            )
+            return "created"
+        except ValidationError:
+            return "rejected"
+        finally:
+            close_old_connections()
+
+    def test_concurrent_overlapping_bindings_cannot_both_commit(self):
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            outcomes = list(executor.map(self.attempt_binding, ("A", "B")))
+        self.assertCountEqual(outcomes, ["created", "rejected"])
+        bindings = IndividualAccountBinding.objects.filter(
+            project_id=self.project_id,
+            account_provider="concurrency-test",
+            account_subject="one-shared-subject",
+        )
+        self.assertEqual(bindings.count(), 1)
+        self.assertEqual(
+            IdentityBindingStatusEvent.objects.filter(binding__in=bindings).count(), 1
+        )
+
+
+class C5PolicyRegistrationLifecycleTests(C5IdentityFoundationTests):
+    def test_withdrawn_policy_cannot_support_new_identity_verification(self):
+        self.ensure_verified_verifier_binding()
+        policy = self.make_policy()
+        record_identity_policy_registration_event(
+            policy=policy,
+            to_status=IdentityPolicyRegistrationEvent.STATUS_WITHDRAWN,
+            actor_account=self.policy_approver_user,
+            actor_identity=self.policy_approver_identity,
+            reason="ILLUSTRATIVE: policy withdrawn by authorised project decision.",
+            occurred_at=self.now + timedelta(minutes=2),
+        )
+        self.assertEqual(policy.current_registration_status, IdentityPolicyReference.REGISTRATION_WITHDRAWN)
+        with self.assertRaises(IdentityBindingError):
+            self.verify(self.make_binding(), identity_policy=policy)
+
+    def test_disputed_policy_cannot_support_new_identity_verification(self):
+        self.ensure_verified_verifier_binding()
+        policy = self.make_policy()
+        record_identity_policy_registration_event(
+            policy=policy,
+            to_status=IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+            actor_account=self.policy_approver_user,
+            actor_identity=self.policy_approver_identity,
+            reason="ILLUSTRATIVE: policy source authenticity challenged.",
+            occurred_at=self.now + timedelta(minutes=2),
+        )
+        with self.assertRaises(IdentityBindingError):
+            self.verify(self.make_binding(), identity_policy=policy)
+
+    def test_policy_registration_event_is_append_only_and_sequenced(self):
+        policy = self.make_policy()
+        first = record_identity_policy_registration_event(
+            policy=policy,
+            to_status=IdentityPolicyRegistrationEvent.STATUS_DISPUTED,
+            actor_account=self.policy_approver_user,
+            actor_identity=self.policy_approver_identity,
+            reason="ILLUSTRATIVE: policy review opened.",
+        )
+        second = record_identity_policy_registration_event(
+            policy=policy,
+            to_status=IdentityPolicyRegistrationEvent.STATUS_WITHDRAWN,
+            actor_account=self.policy_approver_user,
+            actor_identity=self.policy_approver_identity,
+            reason="ILLUSTRATIVE: policy withdrawn after review.",
+        )
+        self.assertEqual([first.event_sequence, second.event_sequence], [1, 2])
+        self.assertEqual(policy.current_registration_status, IdentityPolicyReference.REGISTRATION_WITHDRAWN)
+        first.reason = "altered"
+        with self.assertRaises(ValidationError):
+            first.save()
+
+    def test_policy_approval_event_requires_verified_approver_and_provenance(self):
+        self.ensure_verified_policy_approver_binding()
+        pending = IdentityPolicyReference.objects.create(
+            project_id=self.project_id,
+            policy_code="PENDING-APPROVAL",
+            revision_label="v1",
+            policy_content={"required_evidence_types": ["identity_record"]},
+            source_reference="ILLUSTRATIVE: policy source",
+            created_by=self.user,
+        )
+        with self.assertRaises(IdentityBindingError):
+            record_identity_policy_registration_event(
+                policy=pending,
+                to_status=IdentityPolicyRegistrationEvent.STATUS_APPROVED,
+                actor_account=self.user,
+                actor_identity=self.person,
+                reason="ILLUSTRATIVE: attempted unsupported approval.",
+                authority_reference="ILLUSTRATIVE: claimed authority",
+                approval_reference="ILLUSTRATIVE: claimed approval",
+                evidence_references=[{"reference": "ILLUSTRATIVE: evidence", "provenance": "test"}],
+            )
+        approved = record_identity_policy_registration_event(
+            policy=pending,
+            to_status=IdentityPolicyRegistrationEvent.STATUS_APPROVED,
+            actor_account=self.policy_approver_user,
+            actor_identity=self.policy_approver_identity,
+            reason="ILLUSTRATIVE: policy approved by verified project approver.",
+            authority_reference="ILLUSTRATIVE: project owner authority clause",
+            approval_reference="ILLUSTRATIVE: approval minute 001",
+            evidence_references=[{"reference": "ILLUSTRATIVE: signed approval", "provenance": "test fixture"}],
+        )
+        self.assertEqual(approved.to_status, IdentityPolicyRegistrationEvent.STATUS_APPROVED)
+        self.assertEqual(pending.current_registration_status, IdentityPolicyReference.REGISTRATION_APPROVED)

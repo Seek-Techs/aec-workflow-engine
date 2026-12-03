@@ -5,6 +5,8 @@ from django.utils import timezone
 
 from .identity import (
     IdentityBindingStatusEvent,
+    IdentityPolicyRegistrationEvent,
+    IdentityPolicyReference,
     IndividualAccountBinding,
 )
 
@@ -47,6 +49,7 @@ def create_pending_account_binding(
         actor_account=established_by,
         actor_identity=None,
         actor_kind=IdentityBindingStatusEvent.ACTOR_INDIVIDUAL,
+        actor_attribution_status=IdentityBindingStatusEvent.ATTRIBUTION_ACCOUNT_ONLY,
         actor_display_name=actor_display_name or established_by.get_username(),
         reason="Binding recorded; identity attribution remains pending verification.",
         evidence_references=evidence_references or [],
@@ -75,6 +78,13 @@ def record_binding_status_transition(
         actor_account=actor_account,
         actor_identity=actor_identity,
         actor_kind=actor_kind,
+        actor_attribution_status=(
+            IdentityBindingStatusEvent.ATTRIBUTION_SYSTEM if actor_kind == IdentityBindingStatusEvent.ACTOR_SYSTEM
+            else IdentityBindingStatusEvent.ATTRIBUTION_IMPORTED if actor_kind == IdentityBindingStatusEvent.ACTOR_IMPORTED
+            else IdentityBindingStatusEvent.ATTRIBUTION_VERIFIED_INDIVIDUAL if actor_identity is not None
+            else IdentityBindingStatusEvent.ATTRIBUTION_ACCOUNT_ONLY if actor_account is not None
+            else IdentityBindingStatusEvent.ATTRIBUTION_UNKNOWN
+        ),
         actor_display_name=actor_display_name,
         reason=reason,
         identity_policy=identity_policy,
@@ -85,6 +95,34 @@ def record_binding_status_transition(
     )
     if time_quality == IndividualAccountBinding.TIME_UNKNOWN:
         event.occurred_at = None
+    try:
+        event.save()
+    except ValidationError as exc:
+        raise IdentityBindingError(str(exc)) from exc
+    return event
+
+
+
+@transaction.atomic
+def record_identity_policy_registration_event(
+    *, policy, to_status, actor_account, reason, occurred_at=None,
+    actor_identity=None, authority_reference="", approval_reference="",
+    evidence_references=None,
+):
+    """Append a controlled policy registration approval/dispute/withdrawal event."""
+    locked = IdentityPolicyReference.objects.select_for_update().get(pk=policy.pk)
+    event = IdentityPolicyRegistrationEvent(
+        policy=locked,
+        from_status=locked.current_registration_status,
+        to_status=to_status,
+        actor_account=actor_account,
+        actor_identity=actor_identity,
+        authority_reference=authority_reference,
+        approval_reference=approval_reference,
+        evidence_references=evidence_references or [],
+        reason=reason,
+        occurred_at=occurred_at if occurred_at is not None else timezone.now(),
+    )
     try:
         event.save()
     except ValidationError as exc:
