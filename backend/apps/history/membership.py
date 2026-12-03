@@ -548,6 +548,8 @@ def _parse_time_bound(value):
 
 
 def _validate_source_time_bounds(context, key, quality, label):
+    if not isinstance(context, dict):
+        raise ValidationError({"source_time_context": f"{label} source-time context must be a structured object."})
     bounds = context.get(key)
     if (
         not isinstance(bounds, dict)
