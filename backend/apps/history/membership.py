@@ -634,11 +634,17 @@ def _reconstruct_lifecycle(events, at, view):
         else:
             include = occurrence != "after"
         if not include:
+            # A future predecessor is not part of the As Now Understood state
+            # at T, but a later sequence event must not leap over it and create
+            # a definite state if that later event is back-dated before T.
+            chronology_blocked = True
+            future_only = True
             continue
         visible.append(event)
 
         if occurrence == "after":
             future_only = True
+            chronology_blocked = True
             continue
         if occurrence == "unresolved":
             incomplete = True
@@ -663,6 +669,7 @@ def _reconstruct_lifecycle(events, at, view):
         )
         if effective == "after":
             future_only = True
+            chronology_blocked = True
             continue
         if effective == "unresolved":
             incomplete = True
