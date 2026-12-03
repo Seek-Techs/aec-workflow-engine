@@ -228,6 +228,52 @@ class MembershipAndRoleHistoryTests(TestCase):
         self.assertEqual(ended.from_status, RoleOccupancyEvent.STATUS_SUSPENDED)
         with self.assertRaises(ValidationError):
             ended.save()
+        role.role_label = "Silently changed role title"
+        with self.assertRaises(ValidationError):
+            role.save()
+        with self.assertRaises(ValidationError):
+            role.delete()
+        with self.assertRaises(ValidationError):
+            record_role_occupancy_transition(
+                role_occupancy=role,
+                to_status=RoleOccupancyEvent.STATUS_ACTIVE,
+                actor=self.user,
+                actor_display_name="Organisation Registrar",
+                occurred_at=self.now + timedelta(days=5),
+                effective_at=self.now + timedelta(days=5),
+                reason="Attempt to reopen a terminal role appointment",
+            )
+
+
+    def test_role_reconstruction_distinguishes_late_recorded_lifecycle_event(self):
+        occurred_start = self.now - timedelta(days=10)
+        role, appointed = self.start_role(
+            occurred_at=occurred_start,
+            effective_at=occurred_start,
+        )
+        query_time = self.now - timedelta(days=2)
+        RoleOccupancyEvent.objects.filter(pk=appointed.pk).update(
+            recorded_at=query_time - timedelta(days=2)
+        )
+        late_suspension_time = query_time - timedelta(days=1)
+        suspended = record_role_occupancy_transition(
+            role_occupancy=role,
+            to_status=RoleOccupancyEvent.STATUS_SUSPENDED,
+            actor=self.user,
+            actor_display_name="Imported appointment registrar",
+            actor_kind="imported",
+            occurred_at=late_suspension_time,
+            effective_at=late_suspension_time,
+            reason="ILLUSTRATIVE: back-entered role suspension",
+            source_reference="ILLUSTRATIVE: dated role appointment register",
+        )
+        self.assertGreater(suspended.recorded_at, query_time)
+
+        known = reconstruct_role_occupancy(role, query_time, "as_known_then")
+        understood = reconstruct_role_occupancy(role, query_time, "as_now_understood")
+        self.assertEqual(known["status"], RoleOccupancyEvent.STATUS_ACTIVE)
+        self.assertEqual(understood["status"], RoleOccupancyEvent.STATUS_SUSPENDED)
+        self.assertTrue(understood["events"][-1]["recorded_after_query_time"])
 
     def test_role_event_rejects_cross_project_scope(self):
         role, _ = self.start_role()
