@@ -134,6 +134,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Verified membership supersession actor requires a matching account binding';
   END IF;
+  IF NEW.actor_attribution_status <> 'verified_individual' AND NEW.actor_account_binding_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM history_individualaccountbinding b
+       WHERE b.binding_id = NEW.actor_account_binding_id AND b.project_id = NEW.project_id
+         AND b.account_user_id = NEW.actor_id
+     ) THEN
+    RAISE EXCEPTION 'Unverified membership supersession binding context must match project and account';
+  END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -157,6 +165,14 @@ BEGIN
       AND b.individual_id = NEW.actor_identity_id AND b.account_user_id = NEW.actor_id
   ) THEN
     RAISE EXCEPTION 'Verified role supersession actor requires a matching account binding';
+  END IF;
+  IF NEW.actor_attribution_status <> 'verified_individual' AND NEW.actor_account_binding_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM history_individualaccountbinding b
+       WHERE b.binding_id = NEW.actor_account_binding_id AND b.project_id = NEW.project_id
+         AND b.account_user_id = NEW.actor_id
+     ) THEN
+    RAISE EXCEPTION 'Unverified role supersession binding context must match project and account';
   END IF;
   RETURN NEW;
 END;
