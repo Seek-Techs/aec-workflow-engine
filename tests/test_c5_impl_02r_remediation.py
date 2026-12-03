@@ -204,6 +204,13 @@ class C5Impl02RemediationTests(TestCase):
         )
         self.assertEqual(event.supersession_id, relation.supersession_id)
         self.assertEqual(relation.successor_id, successor.membership_id)
+        reconstructed = reconstruct_project_membership(
+            predecessor, self.now + timedelta(days=2), "as_known_then"
+        )
+        self.assertEqual(
+            reconstructed["events"][-1]["supersession_relationship"]["successor_id"],
+            str(successor.membership_id),
+        )
         with self.assertRaises(ValidationError):
             ProjectMembershipSupersession.objects.create(
                 project_id=self.project_id,
@@ -273,7 +280,12 @@ class C5Impl02RemediationTests(TestCase):
             supersession=relation,
         )
         self.assertEqual(event.supersession_id, relation.supersession_id)
-        self.assertEqual(reconstruct_role_occupancy(predecessor, self.now + timedelta(days=2), "as_known_then")["status"], "superseded")
+        reconstructed = reconstruct_role_occupancy(predecessor, self.now + timedelta(days=2), "as_known_then")
+        self.assertEqual(reconstructed["status"], "superseded")
+        self.assertEqual(
+            reconstructed["events"][-1]["supersession_relationship"]["successor_id"],
+            str(successor.role_occupancy_id),
+        )
 
     def test_postgresql_trigger_rejects_cross_project_role_membership_link(self):
         membership, _ = self.membership(project_id=uuid.uuid4())
