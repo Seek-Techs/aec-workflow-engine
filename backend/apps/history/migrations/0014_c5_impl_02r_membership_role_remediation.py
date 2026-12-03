@@ -127,6 +127,19 @@ BEGIN
   IF NOT FOUND OR p_project <> NEW.project_id OR s_project <> NEW.project_id OR p_individual <> s_individual THEN
     RAISE EXCEPTION 'Membership supersession must preserve project and individual';
   END IF;
+  IF EXISTS (
+    WITH RECURSIVE successor_chain(node_id) AS (
+      SELECT NEW.successor_id
+      UNION
+      SELECT s.successor_id
+      FROM history_projectmembershipsupersession s
+      JOIN successor_chain chain ON s.predecessor_id = chain.node_id
+      WHERE s.supersession_id <> NEW.supersession_id
+    )
+    SELECT 1 FROM successor_chain WHERE node_id = NEW.predecessor_id
+  ) THEN
+    RAISE EXCEPTION 'Membership supersession cannot create a cycle';
+  END IF;
   IF NEW.actor_attribution_status = 'verified_individual' AND NOT EXISTS (
     SELECT 1 FROM history_individualaccountbinding b
     WHERE b.binding_id = NEW.actor_account_binding_id AND b.project_id = NEW.project_id
@@ -158,6 +171,19 @@ BEGIN
     FROM history_roleoccupancy WHERE role_occupancy_id = NEW.successor_id;
   IF NOT FOUND OR p_project <> NEW.project_id OR s_project <> NEW.project_id OR p_individual <> s_individual THEN
     RAISE EXCEPTION 'Role supersession must preserve project and individual';
+  END IF;
+  IF EXISTS (
+    WITH RECURSIVE successor_chain(node_id) AS (
+      SELECT NEW.successor_id
+      UNION
+      SELECT s.successor_id
+      FROM history_roleoccupancysupersession s
+      JOIN successor_chain chain ON s.predecessor_id = chain.node_id
+      WHERE s.supersession_id <> NEW.supersession_id
+    )
+    SELECT 1 FROM successor_chain WHERE node_id = NEW.predecessor_id
+  ) THEN
+    RAISE EXCEPTION 'Role supersession cannot create a cycle';
   END IF;
   IF NEW.actor_attribution_status = 'verified_individual' AND NOT EXISTS (
     SELECT 1 FROM history_individualaccountbinding b
