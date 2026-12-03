@@ -268,6 +268,45 @@ class C5Impl02RemediationTests(TestCase):
                         [str(membership.membership_id), str(role.role_occupancy_id)],
                     )
 
+    def test_postgresql_triggers_protect_stable_membership_and_role_identity(self):
+        membership, _ = self.membership()
+        role, _ = self.role()
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE history_projectmembership SET project_id = %s WHERE membership_id = %s",
+                        [str(uuid.uuid4()), str(membership.membership_id)],
+                    )
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE history_roleoccupancy SET individual_id = %s WHERE role_occupancy_id = %s",
+                        [str(uuid.uuid4()), str(role.role_occupancy_id)],
+                    )
+
+    def test_postgresql_trigger_protects_account_binding_identity_context(self):
+        binding = IndividualAccountBinding.objects.create(
+            project_id=self.project_id,
+            individual=self.individual,
+            account_provider="github",
+            account_subject="immutable-subject-for-db-guard",
+            account_user=self.user,
+            source_reference="ILLUSTRATIVE: binding source",
+            evidence_references=[],
+            established_by=self.user,
+            occurred_at=self.now,
+            effective_from=self.now,
+        )
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE history_individualaccountbinding SET account_subject = %s WHERE binding_id = %s",
+                        ["mutated-subject", str(binding.binding_id)],
+                    )
+
     def test_postgresql_trigger_rejects_cross_project_lifecycle_event(self):
         membership, event = self.membership()
         with self.assertRaises(DatabaseError):
