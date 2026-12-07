@@ -111,3 +111,12 @@ Passing CI and increment-level Project Owner acceptance do not automatically est
 - Closure PR: [#18](https://github.com/Seek-Techs/aec-workflow-engine/pull/18), open and unmerged at this update.
 - IA-03-04 is not satisfied: required CI status-check list on `main` is empty in accessible branch metadata; administrator-only protection details are inaccessible to the connected integration.
 - IA-03-05 must be refreshed after documentation integration. No C5-IMPL-03 implementation branch or code is authorised or created.
+
+
+## IA-03 post-merge baseline refresh — 7 December 2026
+
+- Integrated governance package PR #18: merge commit `d10b9a1ef7e154a6d646c448aa63dcf7578bd197`.
+- Post-merge main CI: run `47812749049`, successful on the exact merge SHA; Django check, migration consistency, PostgreSQL migrations, database health and pytest completed.
+- Latest history migration: `0014_c5_impl_02r_membership_role_remediation.py`, blob `e1715fc99643383bde9c65ced7fa253277048c6a`.
+- Refreshed baseline record v0.2 is being integrated through the documentation-only branch `governance/ia03-postmerge-baseline`; IA-03-05 remains partial pending that integration.
+- IA-03-01 through IA-03-03 are verified integrated on `main`; IA-03-04 remains open pending administrator evidence. No implementation branch or C5-IMPL-03 code/migration work is authorised.
