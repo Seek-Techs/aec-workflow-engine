@@ -4,7 +4,7 @@
 **Assessment authority:** AD-15  
 **Closure authority:** AD-16  
 **Repository:** `Seek-Techs/aec-workflow-engine`  
-**Status:** PARTIALLY COMPLETED — implementation gate remains CLOSED  
+**Status:** DOCUMENTATION PACKAGE UPDATED — PRECONDITIONS NOT YET CLOSED; implementation gate remains CLOSED  
 **Assessment date:** 7 December 2026
 
 ## 1. Summary
@@ -17,9 +17,9 @@ No C5-IMPL-03 implementation branch has been created. No application code, model
 
 | ID | Required control | Current disposition | Evidence / outstanding action |
 |---|---|---|---|
-| IA-03-01 | Record AD-14 and the complete approved Definition v0.2 | PARTIAL | AD-14 decision record is prepared in this branch. The exact complete approved Definition v0.2 source is not available in the repository or retrieved prior conversation record. It must be supplied and filed without reconstruction. |
-| IA-03-02 | Publish increment-specific Grant Representation vs Authority Evaluation test allocation | PARTIAL | Increment-specific allocation v0.1 is prepared. It must be checked line-by-line against the complete Definition v0.2 before closure. |
-| IA-03-03 | Align supporting documents and establish controlling baseline | PARTIAL | Crosswalk v0.1 records precedence and interpretation of the existing programme-level documents. Final section-by-section verification and cross-references require the complete Definition v0.2. |
+| IA-03-01 | Record AD-14 and the complete approved Definition v0.2 | PARTIAL — filing completed on governance branch; integration pending | AD-14 decision record is present. The complete supplied Definition v0.2 has been filed verbatim at `docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md` on `governance/ad16-ia03-closure`. PR #18 remains open and unmerged; retain PARTIAL until the repository-controlled PR integration is completed and the file is verified on `main`. |
+| IA-03-02 | Publish increment-specific Grant Representation vs Authority Evaluation test allocation | PARTIAL — cross-check completed on governance branch; integration pending | Allocation v0.1 now maps C5-AT-01–28 and C503-AC01–18 against Definition v0.2 §§14–15. It preserves representation-only tests and defers authority evaluation/delegation/integration. PR #18 remains open and unmerged; verify on `main` before closure. |
+| IA-03-03 | Align supporting documents and establish controlling baseline | PARTIAL — crosswalk updated on governance branch; integration pending | Crosswalk v0.1 now identifies the exact Definition v0.2 repository path and checks §§3–18 against the allocation and supporting documents. Broader programme specifications remain subordinate for this increment. PR #18 remains open and unmerged; verify the integrated records on `main` before closure. |
 | IA-03-04 | Protect main and enforce required checks, PR integration, no force push and no deletion | NOT SATISFIED | Live branch API reports `protected: true`; however required check contexts/checks are empty. Rulesets endpoint returns an empty list. Administrative protection endpoint returns 403 to the connected integration, so PR-review, force-push and deletion controls cannot be verified. |
 | IA-03-05 | Record baseline commit, migration state, verification and starting point | PARTIAL | Baseline record v0.1 captures main SHA, latest history migration and successful CI run. It is currently committed only on the governance closure branch; refresh against main after documentation integration and again before final implementation authorisation. |
 
@@ -49,7 +49,7 @@ Live GitHub branch metadata returned:
 
 The repository rulesets endpoint returned an empty list.
 
-The dedicated branch-protection and required-status-checks endpoints returned HTTP 403 (resource not accessible by integration). Therefore this register does not assert that PR review requirements, force-push restrictions or branch-deletion restrictions are configured.
+The dedicated branch-protection and required-status-checks endpoints returned HTTP 403 (resource not accessible by integration). Therefore this register does not assert that PR review requirements, force-push restrictions or branch-deletion restrictions are configured. Administrator-verifiable evidence is still required for those controls.
 
 **Disposition:** the fact that `main` is marked protected is positive evidence, but an empty required-check list means the required CI check is not demonstrated as mandatory. IA-03-04 remains open.
 
@@ -73,16 +73,14 @@ This is not the C5-IMPL-03 implementation branch. Its purpose is limited to prep
 4. `docs/implementation/C5-IMPL-03-IA-03-CROSSWALK-AND-DOCUMENT-CONTROL-v0.1.md`
 5. `docs/validation/C5-IMPL-03-BASELINE-AND-IA-03-05-RECORD-v0.1.md`
 
-The test allocation and crosswalk are explicitly provisional pending comparison with the complete approved Definition v0.2. The AD-14 record expressly states that it is not a verbatim replacement for that definition.
+The complete approved Definition v0.2 is now filed verbatim on the governance branch. The increment-specific allocation and crosswalk have been checked against it and updated; all three remain pending integration into `main`. The AD-14 decision record remains a decision summary, not a substitute for the complete definition.
 
 ## 6. Outstanding actions
 
-1. Obtain the exact complete approved C5-IMPL-03 Definition v0.2 and file it in repository-controlled records.
-2. Verify the increment-specific test allocation against that source and finalise it.
-3. Complete supporting-document alignment and update implementation status/build manifest cross-references.
-4. Configure and independently verify required CI checks, pull-request integration, disabled force pushes and disabled branch deletion for `main`.
-5. Integrate the documentation-only closure package through the repository's enforced pull-request process, then refresh the main baseline and CI evidence.
-6. Reassess all five preconditions and return to the Project Owner for a final implementation-authorisation decision.
+1. Complete repository integration of the filed Definition v0.2, AD-14/AD-16 records and updated supporting controls through PR #18.
+2. Obtain administrator-verifiable evidence for required CI check `test`, PR integration/review enforcement, disabled force pushes and disabled branch deletion on `main`.
+3. After documentation integration, refresh the main SHA, migration head and CI verification evidence; confirm the proposed implementation starting point.
+4. Reassess all five preconditions and return to the Project Owner for a final implementation-authorisation effectiveness decision.
 
 ## 7. Prohibitions pending final decision
 
