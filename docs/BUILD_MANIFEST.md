@@ -89,3 +89,14 @@ C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The ini
 - MVP readiness: UNESTABLISHED.
 
 Passing CI and increment-level Project Owner acceptance do not automatically establish HIS-01/HIS-02 acceptance or MVP readiness.
+
+
+## C5-IMPL-03 — precondition-closure documentation package (AD-16)
+
+- Status: precondition closure in progress; implementation not authorised to start until a final Project Owner decision.
+- Governance-only branch: `governance/ad16-ia03-closure`, based on main commit `3a7faf7a8b418d8ac02781a3fb5d14c236fee53c`.
+- Prepared records: `docs/decisions/AD-14-APPROVAL-C5-IMPL-03-DEFINITION-v0.2.md`, `docs/decisions/AD-16-IA-03-PRECONDITION-CLOSURE-AUTHORISATION.md`.
+- Prepared controls: `docs/validation/C5-IMPL-03-INCREMENT-TEST-ALLOCATION-v0.1.md`, `docs/implementation/C5-IMPL-03-IA-03-CROSSWALK-AND-DOCUMENT-CONTROL-v0.1.md`, `docs/validation/C5-IMPL-03-BASELINE-AND-IA-03-05-RECORD-v0.1.md`, and `docs/validation/C5-IMPL-03-IA-03-PRECONDITION-CLOSURE-REGISTER-v0.1.md`.
+- The complete approved C5-IMPL-03 Definition v0.2 is not yet present; the increment allocation and crosswalk are provisional until verified against it.
+- Main branch is reported protected, but required CI checks are not configured in the observed metadata (empty required-check list); remaining branch-protection controls are not fully verifiable through the connected integration.
+- No C5-IMPL-03 implementation branch or application/migration/test code is created.
