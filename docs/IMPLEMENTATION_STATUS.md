@@ -3,10 +3,10 @@
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
 **Conceptual baseline:** WP-02 frozen for the current validation scope  
-**Last accepted/integrated implementation increment:** C5-IMPL-01.R — Identity Foundation remediation (accepted and integrated under AD-5 to AD-7)  
+**Last accepted/integrated implementation increment:** C5-IMPL-02 — Membership and Role History (AD-10 merge authorised; integration pending execution)  
 **Main branch merge commit:** `df976deacc20505fd8e57362d2123ab0537e4358`  
-**Next work package:** C5-IMPL-02.R follow-up technical review and Project Owner acceptance assessment (PR #17 open, draft and unmerged)  
-**Governance:** Acceptance criteria unchanged; P5-T01 BLOCKED; MVP readiness not established.
+**Next work package:** Continue HIS-01 implementation sequencing after C5-IMPL-02 integration; broader HIS-01 acceptance remains outstanding  
+**Governance:** HIS-01 NOT PASSED; HIS-02 NOT PASSED; P5-T01 BLOCKED; MVP readiness UNESTABLISHED.
 
 ## Milestone 0 verification
 
@@ -172,3 +172,26 @@ C5-IMPL-01 and its bounded remediation C5-IMPL-01.R were accepted by the Project
 - MVP readiness: UNESTABLISHED.
 
 Implementation and passing CI do not automatically establish technical acceptance, Project Owner acceptance, HIS-01/HIS-02 acceptance or merge authority.
+
+
+## C5-IMPL-02 — Membership and Role History (AD-9 / AD-10)
+
+- PR [#17](https://github.com/Seek-Techs/aec-workflow-engine/pull/17), branch `implementation/c5-impl-02-membership-role-history`.
+- Project Owner acceptance assessment recorded as AD-9; formal decision record: `docs/decisions/AD-9-PROJECT-OWNER-ACCEPTANCE-C5-IMPL-02R.md`.
+- Accepted implementation head: `964a92806143b45808325237b189f726f3220702`.
+- Accepted verification: 287 passed, 0 failed, 0 skipped; Django system checks, migration consistency, PostgreSQL 17 migrations and database health verification passed.
+- C5-IMPL-02.R remediation addresses the six accepted review findings C5-TR-01 through C5-TR-06 and combined scenarios C5R-X01 through C5R-X08.
+- AD-10 authorises merge into `main`, conditional on updating the PR description, recording AD-9, updating implementation-status documentation and marking PR #17 ready for review.
+- Scope excludes ApprovalAuthority, Delegation, AuthorityExercise, project-wide Historical Reconstruction, Export Verification and overall MVP acceptance/readiness.
+- The independent-review obligations for C5-IMPL-08 and MVP-level validation remain unchanged.
+
+
+
+## Governance status after AD-10
+
+- HIS-01: **NOT PASSED**.
+- HIS-02: **NOT PASSED**.
+- P5-T01: **BLOCKED**.
+- MVP acceptance criteria: unchanged.
+- MVP readiness: **UNESTABLISHED**.
+
