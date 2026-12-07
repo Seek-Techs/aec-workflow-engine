@@ -4,7 +4,7 @@
 |---|---|
 | Product | AEC Workflow Intelligence Engine |
 | Last accepted/integrated implementation increment | C5-IMPL-01.R — Identity Foundation remediation (Project Owner accepted and integrated following AD-5 to AD-7) |
-| Next work package | Post-merge continuation of HIS-01.C implementation planning; PR #17 merge authorised under AD-10 and executed only after administrative preconditions |
+| Next work package | Continue the sequenced HIS-01 implementation work; C5-IMPL-02 is integrated, while HIS-01/HIS-02 acceptance remains outstanding |
 | Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
@@ -77,7 +77,7 @@ C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The ini
 - Accepted candidate head: `964a92806143b45808325237b189f726f3220702`.
 - Accepted verification evidence: 287 passed, 0 failed, 0 skipped; Django system checks, migration consistency, PostgreSQL 17 migrations and database health verification passed. See `docs/validation/C5-IMPL-02R-CI-VERIFICATION.md`.
 - Follow-up technical review is recorded in `docs/validation/C5-IMPL-02R-TECHNICAL-REVIEW.md`.
-- AD-10 authorises merge of PR #17 into `main`, subject to the administrative preconditions stated in AD-10.
+- PR #17 was merged into `main` on 7 December 2026 under AD-10; squash merge commit: `8fd6c60bb2be9979dacc23684fd62053c6749eb4`.
 - Scope is limited to C5-IMPL-02 and C5-IMPL-02.R Membership and Role History. It does not accept HIS-01, HIS-02, ApprovalAuthority, Delegation, AuthorityExercise, project-wide historical reconstruction, export verification or MVP readiness.
 
 ### Governance status
