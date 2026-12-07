@@ -1,7 +1,7 @@
 # C5-IMPL-03 — Increment-Specific Test Allocation v0.1
 
 **Work package:** HIS-01.C.5 / C5-IMPL-03  
-**Status:** Precondition-closure control document; subject to final cross-check against the complete approved Definition v0.2  
+**Status:** Cross-checked against the complete approved Definition v0.2; controlled precondition-closure document  
 **Controlling decision:** AD-14  
 **Implementation boundary:** C5-MIG-04  
 **Repository:** `Seek-Techs/aec-workflow-engine`
@@ -95,9 +95,27 @@ For C5-IMPL-03, the precedence is:
 
 This document does not rewrite the overall C.5 design acceptance matrix or remove later-increment requirements from the programme.
 
-## 8. Limitations pending final precondition verification
+## 8. Definition v0.2 cross-check and acceptance-criterion traceability
 
-This allocation was prepared from the accepted AD-14 decisions and the recorded C5-IMPL-03 scope. Before IA-03-02 is declared closed, it must be checked line-by-line against the complete repository-controlled Definition v0.2. That source document is not yet filed in the repository.
+The complete approved Definition v0.2 is filed at `docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md`. The allocation above was checked against its §§3, 5–15, particularly §§14–15. The following acceptance-criterion mapping is the implementation test allocation; it does not claim test execution or acceptance:
+
+| Definition v0.2 criterion | C5-IMPL-03 test responsibility |
+|---|---|
+| C503-AC01 | Stable project-scoped grant identity creation and retrieval; explicitly no authority verification implied. |
+| C503-AC02 | Immutable material grant revisions; prior revision remains retrievable. |
+| C503-AC03–05 | Distinct named-individual, role-based and combined holder-basis structures; conjunctive combined references; separate alternative bases. |
+| C503-AC06–08 | Typed scope dimensions, mandatory exact schema-version references, schema immutability and unresolved handling for missing/unsupported schemas. |
+| C503-AC09 | Exact source instrument/version/location or explicitly external provenance; no false registered-document assertion. |
+| C503-AC10 | Source precision, timezone, boundary semantics and unresolved ambiguous validity. |
+| C503-AC11 | Append-only attributable lifecycle events and per-grant historical reconstruction. |
+| C503-AC12 | Linear, acyclic revision lineage; predecessor/successor cardinality and invalid relationship rejection. |
+| C503-AC13 | Explicit source-supported split/merge supersession, provenance, acyclicity, duplicate rejection, concurrency and no implied inheritance. |
+| C503-AC14–15 | Both historical views and four reconstruction-quality states with deterministic primary-state precedence and preserved secondary conditions. |
+| C503-AC16 | Project/identity/role integrity at application and appropriate database boundaries. |
+| C503-AC17 | Existing identity, membership, role and evidence regression coverage; no mutation of existing decisions/snapshots. |
+| C503-AC18 | Negative scope-boundary tests proving excluded capabilities are not introduced. |
+
+The test implementation must identify exact test IDs, expected results, fixtures, environment, commit and CI evidence as required by Definition v0.2 §15.4. This mapping does not replace the detailed test cases or their execution evidence.
 
 ## 9. Governance
 
