@@ -34,7 +34,7 @@ These administrative actions do not alter the accepted implementation scope.
 
 ## Merge authorisation
 
-Subject to the administrative preconditions above, the Project Owner authorises merge of PR #17 into `main).
+Subject to the administrative preconditions above, the Project Owner authorises merge of PR #17 into `main`.
 
 The preconditions were completed. PR #17 was merged by squash on 7 December 2026.
 
