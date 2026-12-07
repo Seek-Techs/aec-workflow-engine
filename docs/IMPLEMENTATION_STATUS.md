@@ -218,3 +218,16 @@ Implementation and passing CI do not automatically establish technical acceptanc
 - IA-03-04 remains open: `main` is reported protected, but required status-check contexts/checks are empty; the connected integration cannot access administrator-only protection details. Administrator evidence is outstanding.
 - IA-03-05 remains partial: the existing baseline is still `3a7faf7a8b418d8ac02781a3fb5d14c236fee53c`; refresh after documentation integration and reverify migration/CI evidence.
 - No C5-IMPL-03 implementation branch, application code, models, migrations or implementation tests have been created. Coding remains NOT AUTHORISED.
+
+
+## IA-03 post-merge reassessment — 7 December 2026
+
+PR #18 (documentation-only governance package) was merged into `main` at `d10b9a1ef7e154a6d646c448aa63dcf7578bd197`. Post-merge push CI run `47812749049` completed successfully on that exact SHA; Django checks, migration consistency, PostgreSQL migrations, database health smoke test and pytest all completed successfully. Exact pytest count was not extracted.
+
+The complete approved Definition v0.2, AD-14 record, test allocation and supporting-document crosswalk are verified as integrated on `main`. IA-03-01, IA-03-02 and IA-03-03 are assessed COMPLETE, subject to final Project Owner acceptance in the effectiveness assessment.
+
+The post-merge baseline refresh records the main SHA, latest history migration `0014_c5_impl_02r_membership_role_remediation.py` (blob `e1715fc99643383bde9c65ced7fa253277048c6a`) and successful CI run. It is on `governance/ia03-postmerge-baseline` pending its own documentation-only PR integration; IA-03-05 remains PARTIAL.
+
+IA-03-04 remains OPEN. Live branch metadata reports `main` protected, but required status-check contexts/checks are empty. Administrator-verifiable evidence for required check `test`, PR integration/review enforcement, disabled force pushes and disabled branch deletion remains outstanding.
+
+No C5-IMPL-03 implementation branch, application code, model implementation, implementation tests or C5-MIG-04 has been created. Implementation Authorisation remains NOT EFFECTIVE. HIS-01 and HIS-02 remain NOT PASSED; P5-T01 remains BLOCKED; MVP readiness remains UNESTABLISHED.
