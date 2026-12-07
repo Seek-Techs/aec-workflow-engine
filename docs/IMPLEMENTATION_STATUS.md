@@ -3,9 +3,9 @@
 **Product:** AEC Workflow Intelligence Engine  
 **Implementation baseline:** AEC-MVIS-001 v0.1 (approved)  
 **Conceptual baseline:** WP-02 frozen for the current validation scope  
-**Last accepted/integrated implementation increment:** C5-IMPL-02 — Membership and Role History (AD-10 merge authorised; integration pending execution)  
+**Last accepted/integrated implementation increment:** C5-IMPL-02 — Membership and Role History (accepted and merged under AD-9 / AD-10)  
 **Main branch merge commit:** `df976deacc20505fd8e57362d2123ab0537e4358`  
-**Next work package:** Continue HIS-01 implementation sequencing after C5-IMPL-02 integration; broader HIS-01 acceptance remains outstanding  
+**Next work package:** Continue sequenced HIS-01 implementation; project-wide historical reconstruction and broader acceptance remain outstanding  
 **Governance:** HIS-01 NOT PASSED; HIS-02 NOT PASSED; P5-T01 BLOCKED; MVP readiness UNESTABLISHED.
 
 ## Milestone 0 verification
@@ -157,10 +157,10 @@ C5-IMPL-01 and its bounded remediation C5-IMPL-01.R were accepted by the Project
 ### Follow-up review and acceptance gates
 
 - Follow-up technical review: completed; recommendation to proceed to Project Owner acceptance assessment.
-- Project Owner acceptance assessment: pending.
-- Merge assessment: pending.
-- PR #17: open, draft and unmerged.
-- Merge authorisation: not granted.
+- Project Owner acceptance assessment: accepted under AD-9.
+- Merge assessment: completed; conditional readiness confirmed.
+- PR #17: closed and merged under AD-10; squash merge commit `8fd6c60bb2be9979dacc23684fd62053c6749eb4`.
+- Merge authorisation: granted under AD-10 and executed.
 
 ### Governance and readiness
 
@@ -181,7 +181,7 @@ Implementation and passing CI do not automatically establish technical acceptanc
 - Accepted implementation head: `964a92806143b45808325237b189f726f3220702`.
 - Accepted verification: 287 passed, 0 failed, 0 skipped; Django system checks, migration consistency, PostgreSQL 17 migrations and database health verification passed.
 - C5-IMPL-02.R remediation addresses the six accepted review findings C5-TR-01 through C5-TR-06 and combined scenarios C5R-X01 through C5R-X08.
-- AD-10 authorises merge into `main`, conditional on updating the PR description, recording AD-9, updating implementation-status documentation and marking PR #17 ready for review.
+- PR #17 was merged into `main` on 7 December 2026 under AD-10 after all stated administrative preconditions were completed. Squash merge commit: `8fd6c60bb2be9979dacc23684fd62053c6749eb4`.
 - Scope excludes ApprovalAuthority, Delegation, AuthorityExercise, project-wide Historical Reconstruction, Export Verification and overall MVP acceptance/readiness.
 - The independent-review obligations for C5-IMPL-08 and MVP-level validation remain unchanged.
 
