@@ -1,7 +1,7 @@
 # C5-IMPL-03 — IA-03 Supporting-Document Crosswalk and Control v0.1
 
 **Work package:** HIS-01.C.5 / C5-IMPL-03  
-**Status:** Precondition-closure control document  
+**Status:** Updated against the repository-controlled approved Definition v0.2; precondition-closure control document  
 **Controlling decision:** AD-14  
 **Implementation boundary:** C5-MIG-04
 
@@ -16,8 +16,8 @@ This crosswalk prevents earlier broad planning allocations from being interprete
 For the C5-IMPL-03 increment, apply this order:
 
 1. AD-14 — approval of the C5-IMPL-03 Implementation Definition v0.2.
-2. The complete repository-controlled C5-IMPL-03 Definition v0.2.
-3. C5-IMPL-03 Increment-Specific Test Allocation.
+2. The complete repository-controlled C5-IMPL-03 Definition v0.2 at `docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md`.
+3. C5-IMPL-03 Increment-Specific Test Allocation at `docs/validation/C5-IMPL-03-INCREMENT-TEST-ALLOCATION-v0.1.md`.
 4. This supporting-document crosswalk.
 5. Broader C.5 design, API/service, event/validation, implementation and migration/test planning documents.
 
@@ -62,14 +62,23 @@ C5-IMPL-03 must not invent project-specific rules for:
 
 Where Definition v0.2 or the authoritative source does not resolve a matter, preserve the appropriate unknown, incomplete, unresolved, contradictory or unsupported condition. Do not silently infer a rule.
 
-## 6. Required updates when the complete definition is filed
+## 6. Definition v0.2 filing and section-level alignment
 
-After the complete approved Definition v0.2 is placed in repository-controlled records:
-1. Replace this provisional crosswalk status with the exact repository path and commit.
-2. Verify every referenced section against the actual source.
-3. Amend any incorrect section reference or allocation.
-4. Update the implementation status and build manifest with the controlling baseline path.
-5. Preserve the overall design acceptance matrix and oracle unchanged unless a separately approved design decision requires otherwise.
+The complete approved Definition v0.2 is now recorded on the governance closure branch at:
+
+`docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md`
+
+The source was filed from the supplied complete document without reconstructing or substituting its contents. The repository file is the controlling increment-specific baseline once the documentation PR is integrated into `main`. The allocation and this crosswalk were checked against the actual definition, including:
+
+- §§3–4: included models, responsibilities and explicit exclusions;
+- §§5–7: holder-basis representation, separate revision/supersession relationships and mandatory immutable scope-schema versioning;
+- §§8–9: source provenance and validity precision/boundaries;
+- §§10–11: lifecycle events, two historical views and reconstruction-quality states;
+- §§12–13: project/database integrity and C5-MIG-04 boundary;
+- §§14–15: C503-AC01–18 and the grant-representation versus authority-evaluation test boundary;
+- §§16–18: technical gates, traceability and disposition of TR-03-01 through TR-03-06.
+
+The crosswalk does not claim that implementation tests have run or that any acceptance criterion has passed. The overall design acceptance matrix and ten-question oracle remain unchanged.
 
 ## 7. Governance
 
