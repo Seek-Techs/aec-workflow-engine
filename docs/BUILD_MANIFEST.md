@@ -4,7 +4,7 @@
 |---|---|
 | Product | AEC Workflow Intelligence Engine |
 | Last accepted/integrated implementation increment | C5-IMPL-01.R — Identity Foundation remediation (Project Owner accepted and integrated following AD-5 to AD-7) |
-| Next work package | Project Owner acceptance assessment for C5-IMPL-02.R, followed by a separate merge assessment (PR #17 remains open, draft and unmerged) |
+| Next work package | Post-merge continuation of HIS-01.C implementation planning; PR #17 merge authorised under AD-10 and executed only after administrative preconditions |
 | Milestone | 1 — EvidenceAsset, SHA-256 integrity, EvidenceLink, supersession, decision-basis snapshots and independent decision reconstruction |
 | Specification baseline | AEC-MVIS-001 v0.1 |
 | Runtime target | Python 3.12; Django 5.2.8; PostgreSQL 17 |
@@ -63,7 +63,7 @@ C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The ini
 - Governance unchanged: WP-02 frozen; HIS-01/HIS-02 NOT PASSED; P5-T01 BLOCKED; acceptance criteria unchanged; MVP readiness unestablished.
 
 
-## Current implementation status — 3 December 2026
+## Current implementation status — 7 December 2026
 
 ### C5-IMPL-01 and C5-IMPL-01.R
 
@@ -72,22 +72,13 @@ C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The ini
 
 ### C5-IMPL-02 — Membership and Role History
 
-- PR [#17](https://github.com/Seek-Techs/aec-workflow-engine/pull/17), branch `implementation/c5-impl-02-membership-role-history`.
-- Implemented and CI-verified at the original candidate head `7c03dd79a68b8228ab7277668a4ef1278f5fee47`: 259 passed in both push and pull-request workflows.
-- Project Owner accepted the implementation/verification report but explicitly withheld technical acceptance and merge authorisation.
-- Follow-up technical review identified C5-TR-01 through C5-TR-06; all six were accepted for remediation under AD-8.
-
-### C5-IMPL-02.R — Membership and Role History Remediation
-
-- Remediation definition approved under AD-8; scope strictly C5-TR-01 through C5-TR-06 and combined scenarios C5R-X01 through C5R-X08.
-- Implemented on the PR #17 branch with migration `history.0014_c5_impl_02r_membership_role_remediation`.
-- Tested source head: `1e6fce24201af9d23cddaee0aeaf0e670f277981`.
-- Push CI run [47171376584](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47171376584), run #299: 287/287 tests passed.
-- Pull-request CI run [47171385870](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47171385870), run #300: 287/287 tests passed.
-- Both runs passed Django checks, migration consistency, PostgreSQL 17 migrations and Django/database health smoke tests.
-- Implementation record: `docs/implementation/C5-IMPL-02R-MEMBERSHIP-ROLE-REMEDIATION-IMPLEMENTATION.md`.
-- CI verification record: `docs/validation/C5-IMPL-02R-CI-VERIFICATION.md`.
-- Follow-up technical review and Project Owner acceptance assessment remain separate gates. PR #17 remains open, draft and unmerged; merge authorisation has not been granted.
+- PR [#17](https://github.com/Seek-Techs/aec-workflow-engine/pull/17) on branch `implementation/c5-impl-02-membership-role-history`.
+- Implementation and remediation accepted by the Project Owner under AD-9.
+- Accepted candidate head: `964a92806143b45808325237b189f726f3220702`.
+- Accepted verification evidence: 287 passed, 0 failed, 0 skipped; Django system checks, migration consistency, PostgreSQL 17 migrations and database health verification passed. See `docs/validation/C5-IMPL-02R-CI-VERIFICATION.md`.
+- Follow-up technical review is recorded in `docs/validation/C5-IMPL-02R-TECHNICAL-REVIEW.md`.
+- AD-10 authorises merge of PR #17 into `main`, subject to the administrative preconditions stated in AD-10.
+- Scope is limited to C5-IMPL-02 and C5-IMPL-02.R Membership and Role History. It does not accept HIS-01, HIS-02, ApprovalAuthority, Delegation, AuthorityExercise, project-wide historical reconstruction, export verification or MVP readiness.
 
 ### Governance status
 
@@ -97,4 +88,4 @@ C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The ini
 - MVP acceptance criteria: unchanged.
 - MVP readiness: UNESTABLISHED.
 
-Passing CI does not automatically grant technical acceptance, Project Owner acceptance, HIS-01/HIS-02 acceptance or merge authority.
+Passing CI and increment-level Project Owner acceptance do not automatically establish HIS-01/HIS-02 acceptance or MVP readiness.
