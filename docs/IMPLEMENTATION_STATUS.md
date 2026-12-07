@@ -195,3 +195,26 @@ Implementation and passing CI do not automatically establish technical acceptanc
 - MVP acceptance criteria: unchanged.
 - MVP readiness: **UNESTABLISHED**.
 
+
+
+## C5-IMPL-03 — IA-03 precondition closure (AD-15 / AD-16)
+
+- C5-IMPL-03 Definition v0.2 was approved under AD-14 and is now filed verbatim on `governance/ad16-ia03-closure` at `docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md` (file commit `5596814fbd75f2c612487a42c86b0000737354d2`). PR #18 remains open/unmerged; IA-03-01 remains partial pending integration and verification on `main`.
+- AD-15 was approved with preconditions. AD-16 authorises closure of IA-03-01 through IA-03-05 only. The C5-IMPL-03 implementation gate remains closed pending a final Project Owner decision.
+- Governance closure branch: `governance/ad16-ia03-closure`, created from main commit `3a7faf7a8b418d8ac02781a3fb5d14c236fee53c`.
+- Closure artefacts on the governance branch: complete Definition v0.2, AD-14 and AD-16 decision records, updated C5-IMPL-03 increment-specific test allocation (including C503-AC01–18 mapping), updated supporting-document crosswalk, baseline record and IA-03 precondition closure register. The allocation and crosswalk have been checked against Definition v0.2 §§3–18; IA-03-02 and IA-03-03 remain partial pending integration on `main`.
+- Live GitHub metadata reports `main` as protected, but required status-check contexts and checks are empty. Administrative protection settings could not be fully inspected by the connected integration. IA-03-04 remains NOT SATISFIED.
+- Baseline observed: main `3a7faf7a8b418d8ac02781a3fb5d14c236fee53c`; latest history migration `0014_c5_impl_02r_membership_role_remediation`; CI run [47781048816](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47781048816) succeeded on the exact main SHA.
+- No C5-IMPL-03 implementation branch, application code, model, migration or implementation test has been created.
+- HIS-01 and HIS-02 remain NOT PASSED; P5-T01 remains BLOCKED; MVP readiness remains UNESTABLISHED.
+
+
+## C5-IMPL-03 IA-03 closure update — 7 December 2026
+
+- The complete approved Definition v0.2 was filed verbatim on `governance/ad16-ia03-closure` at `docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md`.
+- Increment-specific test allocation v0.1 was cross-checked against Definition v0.2 §§14–15 and updated to map C503-AC01–18 and the existing C5-AT allocation.
+- Supporting-document crosswalk v0.1 was updated against Definition v0.2 §§3–18 and identifies the exact controlling repository path.
+- PR [#18](https://github.com/Seek-Techs/aec-workflow-engine/pull/18) remains open and unmerged. IA-03-01, IA-03-02 and IA-03-03 remain partial pending integration and verification on `main`.
+- IA-03-04 remains open: `main` is reported protected, but required status-check contexts/checks are empty; the connected integration cannot access administrator-only protection details. Administrator evidence is outstanding.
+- IA-03-05 remains partial: the existing baseline is still `3a7faf7a8b418d8ac02781a3fb5d14c236fee53c`; refresh after documentation integration and reverify migration/CI evidence.
+- No C5-IMPL-03 implementation branch, application code, models, migrations or implementation tests have been created. Coding remains NOT AUTHORISED.

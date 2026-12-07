@@ -89,3 +89,25 @@ C.2 verification record: `docs/validation/HIS-01-C2-CI-VERIFICATION.md`. The ini
 - MVP readiness: UNESTABLISHED.
 
 Passing CI and increment-level Project Owner acceptance do not automatically establish HIS-01/HIS-02 acceptance or MVP readiness.
+
+
+## C5-IMPL-03 — precondition-closure documentation package (AD-16)
+
+- Status: precondition closure in progress; implementation not authorised to start until a final Project Owner decision.
+- Governance-only branch: `governance/ad16-ia03-closure`, based on main commit `3a7faf7a8b418d8ac02781a3fb5d14c236fee53c`.
+- Prepared records: `docs/decisions/AD-14-APPROVAL-C5-IMPL-03-DEFINITION-v0.2.md`, `docs/decisions/AD-16-IA-03-PRECONDITION-CLOSURE-AUTHORISATION.md`.
+- Prepared controls: `docs/validation/C5-IMPL-03-INCREMENT-TEST-ALLOCATION-v0.1.md`, `docs/implementation/C5-IMPL-03-IA-03-CROSSWALK-AND-DOCUMENT-CONTROL-v0.1.md`, `docs/validation/C5-IMPL-03-BASELINE-AND-IA-03-05-RECORD-v0.1.md`, and `docs/validation/C5-IMPL-03-IA-03-PRECONDITION-CLOSURE-REGISTER-v0.1.md`.
+- Complete approved Definition v0.2 filed verbatim on the governance closure branch at `docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md`; file commit `5596814fbd75f2c612487a42c86b0000737354d2`.
+- Increment-specific test allocation and supporting-document crosswalk updated against Definition v0.2 §§3–18, including C503-AC01–18 mapping. These governance records remain pending PR #18 integration into `main`.
+- Main branch is reported protected, but required CI checks are not configured in the observed metadata (empty required-check list); remaining branch-protection controls are not fully verifiable through the connected integration.
+- No C5-IMPL-03 implementation branch or application/migration/test code is created.
+
+
+## C5-IMPL-03 IA-03 closure package — 7 December 2026
+
+- Complete approved Definition v0.2: `docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md` on `governance/ad16-ia03-closure`.
+- Increment-specific test allocation: `docs/validation/C5-IMPL-03-INCREMENT-TEST-ALLOCATION-v0.1.md`; cross-checked to Definition v0.2 §§14–15 and C503-AC01–18.
+- Supporting-document crosswalk: `docs/implementation/C5-IMPL-03-IA-03-CROSSWALK-AND-DOCUMENT-CONTROL-v0.1.md`; aligned to Definition v0.2 §§3–18.
+- Closure PR: [#18](https://github.com/Seek-Techs/aec-workflow-engine/pull/18), open and unmerged at this update.
+- IA-03-04 is not satisfied: required CI status-check list on `main` is empty in accessible branch metadata; administrator-only protection details are inaccessible to the connected integration.
+- IA-03-05 must be refreshed after documentation integration. No C5-IMPL-03 implementation branch or code is authorised or created.
