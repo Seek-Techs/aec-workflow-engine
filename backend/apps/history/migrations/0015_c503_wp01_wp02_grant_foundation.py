@@ -43,4 +43,68 @@ class Migration(migrations.Migration):
        options={"ordering":["recorded_at","revision_id"]}),
       migrations.AddConstraint(model_name="approvalauthorityrevision",constraint=models.UniqueConstraint(fields=("authority","revision_label"),name="c503_authority_revision_label_uniq")),
       migrations.AddConstraint(model_name="approvalauthorityrevision",constraint=models.UniqueConstraint(condition=models.Q(("predecessor__isnull",False)),fields=("predecessor",),name="c503_authority_revision_successor_uniq")),
+
+        migrations.RunSQL(
+            sql=r"""
+            CREATE OR REPLACE FUNCTION c503_grant_project_integrity() RETURNS trigger AS $
+            DECLARE p_project uuid; s_project uuid; d_project uuid; r_project uuid; pred_authority uuid; pred_project uuid;
+            BEGIN
+              SELECT project_id INTO p_project FROM history_approvalauthority WHERE authority_id = NEW.authority_id;
+              IF NOT FOUND OR p_project <> NEW.project_id THEN RAISE EXCEPTION 'Grant revision must share project with authority identity'; END IF;
+              IF NEW.scope_schema_version_id IS NOT NULL THEN
+                SELECT project_id INTO s_project FROM history_scopeschemaversion WHERE version_id = NEW.scope_schema_version_id;
+                IF NOT FOUND OR s_project <> NEW.project_id THEN RAISE EXCEPTION 'Pinned scope schema must share project'; END IF;
+              END IF;
+              IF NEW.source_document_version_id IS NOT NULL THEN
+                SELECT project_id INTO d_project FROM history_documentversion WHERE revision_id = NEW.source_document_version_id;
+                IF NOT FOUND OR d_project <> NEW.project_id THEN RAI                  RAISE EXCEPTION 'Source document version must share project'; END IF;
+              END IF;
+              IF NEW.role_occupancy_id IS NOT NULL THEN
+                SELECT project_id INTO r_project FROM history_roleoccupancy WHERE role_occupancy_id = NEW.role_occupancy_id;
+                IF NOT FOUND OR r_project <> NEW.project_id THEN RAISE EXCEPTION 'Role occupancy must share project'; END IF;
+              END IF;
+              IF NEW.predecessor_id IS NOT NULL THEN
+                SELECT authority_id, project_id INTO pred_authority, pred_project FROM history_approvalauthorityrevision WHERE revision_id = NEW.predecessor_id;
+                IF NOT FOUND OR pred_authority <> NEW.authority_id OR pred_project <> NEW.project_id THEN
+                  RAISE EXCEPTION 'Revision predecessor must belong to same authority and project';
+                END IF;
+                IF NEW.predecessor_id = NEW.revision_id OR COALESCE(NEW.correction_reason, '') = '' THEN
+                  RAISE EXCEPTION 'Invalid revision predecessor or missing correction reason';
+                END IF;
+                PERFORM pg_advisory_xact_lock(hashtextextended(NEW.authority_id::text, 0));
+                IF EXISTS (
+                  WITH RECURSIVE chain(revision_id, predecessor_id) AS (
+                    SELECT revision_id, predecessor_id FROM history_approvalauthorityrevision WHERE revision_id = NEW.predecessor_id
+                    UNION ALL
+                    SELECT r.revision_id, r.predecessor_id FROM history_approvalauthorityrevision r
+                    JOIN chain c ON r.revision_id = c.predecessor_id
+                  )
+                  SELECT 1 FROM chain WHERE revision_id = NEW.revision_id
+                ) THEN RAISE EXCEPTION 'Grant revision lineage cannot contain a cycle'; END IF;
+              END IF;
+              RETURN NEW;
+            END;
+            $ LANGUAGE plpgsql;
+            CREATE TRIGGER c503_grant_project_integrity_trg BEFORE INSERT ON history_approvalauthorityrevision
+            FOR EACH ROW EXECUTE FUNCTION c503_grant_project_integrity();
+
+            CREATE OR REPLACE FUNCTION c503_immutable_record() RETURNS trigger AS $
+            BEGIN RAISE EXCEPTION 'C5-IMPL-03 grant foundation records are immutable'; END;
+            $ LANGUAGE plpgsql;
+            CREATE TRIGGER c503_scope_schema_immutable_trg BEFORE UPDATE OR DELETE ON history_scopeschemaversion
+            FOR EACH ROW EXECUTE FUNCTION c503_immutable_record();
+            CREATE TRIGGER c503_authority_immutable_trg BEFORE UPDATE OR DELETE ON history_approvalauthority
+            FOR EACH ROW EXECUTE FUNCTION c503_immutable_record();
+            CREATE TRIGGER c503_authority_revision_immutable_trg BEFORE UPDATE OR DELETE ON history_approvalauthorityrevision
+            FOR EACH ROW EXECUTE FUNCTION c503_immutable_record();
+            """,
+            reverse_sql=r"""
+            DROP TRIGGER IF EXISTS c503_authority_revision_immutable_trg ON history_approvalauthorityrevision;
+            DROP TRIGGER IF EXISTS c503_authority_immutable_trg ON history_approvalauthority;
+            DROP TRIGGER IF EXISTS c503_scope_schema_immutable_trg ON history_scopeschemaversion;
+            DROP FUNCTION IF EXISTS c503_immutable_record();
+            DROP TRIGGER IF EXISTS c503_grant_project_integrity_trg ON history_approvalauthorityrevision;
+            DROP FUNCTION IF EXISTS c503_grant_project_integrity();
+            """,
+        ),
     ]
