@@ -2,6 +2,7 @@ import uuid
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.db import DatabaseError, transaction
 from apps.history.grants import ApprovalAuthority, ApprovalAuthorityHolderBasis, ApprovalAuthorityRevision, ScopeSchemaVersion
 from apps.history.identity import IndividualIdentity
 from apps.history.membership import RoleOccupancy
@@ -72,3 +73,20 @@ class C503WP01WP02Tests(TestCase):
  def test_validity_unknown_precision_preserves_raw_source_value(self):
   r=self.revision(self.authority(),validity_precision="unknown",validity_start_source="after mobilisation",source_wording="ILLUSTRATIVE: validity begins after mobilisation")
   self.assertEqual(r.validity_start_source,"after mobilisation")
+
+ def test_postgresql_rejects_direct_mutation_of_registered_foundation_rows(self):
+  schema=self.schema()
+  authority=self.authority()
+  revision=self.revision(authority)
+  basis=self.basis(revision)
+  mutations=[
+   (ScopeSchemaVersion.objects.filter(pk=schema.pk),"version_label","tampered"),
+   (ApprovalAuthority.objects.filter(pk=authority.pk),"grant_reference","tampered"),
+   (ApprovalAuthorityRevision.objects.filter(pk=revision.pk),"issuer_name","tampered"),
+   (ApprovalAuthorityHolderBasis.objects.filter(pk=basis.pk),"source_wording","tampered"),
+  ]
+  for queryset,field,value in mutations:
+   with self.subTest(field=field):
+    with self.assertRaises(DatabaseError):
+     with transaction.atomic():
+      queryset.update(**{field:value})
