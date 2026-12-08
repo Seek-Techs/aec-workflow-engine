@@ -120,3 +120,13 @@ Passing CI and increment-level Project Owner acceptance do not automatically est
 - Latest history migration: `0014_c5_impl_02r_membership_role_remediation.py`, blob `e1715fc99643383bde9c65ced7fa253277048c6a`.
 - Refreshed baseline record v0.2 is being integrated through the documentation-only branch `governance/ia03-postmerge-baseline`; IA-03-05 remains partial pending that integration.
 - IA-03-01 through IA-03-03 are verified integrated on `main`; IA-03-04 remains open pending administrator evidence. No implementation branch or C5-IMPL-03 code/migration work is authorised.
+
+
+## Final IA-03 evidence update — 8 December 2026
+
+- PR #19 integrated the prior baseline refresh at main commit `3104773b3fecbb3a24bda2d8c04e2109250de0c9`.
+- Post-merge main CI run [47813414265](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47813414265) succeeded on that exact SHA; Django checks, migration consistency, PostgreSQL migrations, database health and pytest completed.
+- Latest history migration remains `0014_c5_impl_02r_membership_role_remediation.py`, blob `e1715fc99643383bde9c65ced7fa253277048c6a`.
+- Project Owner administrator attestation: PR-before-merge and one approval enabled; required GitHub Actions check `test` selected; force pushes and deletions unchecked; rule saved. Detailed API verification is unavailable to the connected integration (HTTP 403).
+- Final IA-03-05 baseline refresh is being integrated through a documentation-only PR. IA-03-05 remains pending verification on main.
+- C5-IMPL-03 implementation remains NOT AUTHORISED; no implementation branch, application code, tests or C5-MIG-04 migration.
