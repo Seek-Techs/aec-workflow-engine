@@ -3,11 +3,95 @@ import hashlib, json, uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.utils import timezone
+from .identity import _binding_is_verified_at
 
 def _canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
-class ScopeSchemaVersion(models.Model):
+
+class GrantCreatorAttributionMixin(models.Model):
+    """Immutable creator-attribution context for a grant foundation record."""
+    ATTRIBUTION_VERIFIED = "verified_individual"
+    ATTRIBUTION_ACCOUNT_ONLY = "account_only_unverified"
+    ATTRIBUTION_UNKNOWN = "unknown"
+    ATTRIBUTION_DISPUTED = "disputed"
+    ATTRIBUTION_IMPORTED = "imported_source"
+    ATTRIBUTION_CHOICES = [
+        (ATTRIBUTION_VERIFIED, "Verified individual"),
+        (ATTRIBUTION_ACCOUNT_ONLY, "Account only; individual unverified"),
+        (ATTRIBUTION_UNKNOWN, "Unknown"),
+        (ATTRIBUTION_DISPUTED, "Disputed"),
+        (ATTRIBUTION_IMPORTED, "Imported source"),
+    ]
+
+    creator_identity = models.ForeignKey(
+        "history.IndividualIdentity", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    creator_account_binding = models.ForeignKey(
+        "history.IndividualAccountBinding", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    creator_binding_status_event = models.ForeignKey(
+        "history.IdentityBindingStatusEvent", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    creator_attribution_status = models.CharField(
+        max_length=32, choices=ATTRIBUTION_CHOICES, default=ATTRIBUTION_ACCOUNT_ONLY
+    )
+
+    class Meta:
+        abstract = True
+
+    def clean(self):
+        super().clean()
+        status = self.creator_attribution_status
+        identity = self.creator_identity if self.creator_identity_id else None
+        binding = self.creator_account_binding if self.creator_account_binding_id else None
+        event = self.creator_binding_status_event if self.creator_binding_status_event_id else None
+
+        if status == self.ATTRIBUTION_VERIFIED:
+            if not (identity and binding and event):
+                raise ValidationError("Verified creator attribution requires an individual, exact account binding and status event.")
+            if binding.project_id != self.project_id or binding.individual_id != identity.individual_id:
+                raise ValidationError("Verified creator identity and account binding must match the grant project and individual.")
+            if binding.account_user_id != self.created_by_id:
+                raise ValidationError("Creator account binding must identify the authenticated creating account.")
+            if event.binding_id != binding.binding_id or event.to_status != "verified":
+                raise ValidationError("Creator status event must be the exact Verified event for the selected binding.")
+            latest = binding.status_events.order_by("-event_sequence").first()
+            if latest is None or latest.event_id != event.event_id:
+                raise ValidationError("Verified creator attribution must reference the latest recorded binding status at record creation.")
+            if not _binding_is_verified_at(binding, timezone.now()):
+                raise ValidationError("The creator binding does not establish Verified identity attribution at record creation.")
+        elif status == self.ATTRIBUTION_DISPUTED:
+            if identity is not None or binding is None or event is None:
+                raise ValidationError("Disputed creator attribution must preserve the disputed binding without asserting an individual.")
+            if binding.project_id != self.project_id or binding.account_user_id != self.created_by_id:
+                raise ValidationError("Disputed creator binding must match the grant project and authenticated account.")
+            if event.binding_id != binding.binding_id or event.to_status != "disputed":
+                raise ValidationError("Disputed creator attribution must reference the exact Disputed status event.")
+            latest = binding.status_events.order_by("-event_sequence").first()
+            if latest is None or latest.event_id != event.event_id:
+                raise ValidationError("Disputed creator attribution must reference the latest recorded binding status.")
+        elif status == self.ATTRIBUTION_ACCOUNT_ONLY:
+            if identity is not None:
+                raise ValidationError("Account-only creator attribution cannot assert a stable individual identity.")
+            if binding is not None:
+                if binding.project_id != self.project_id or binding.account_user_id != self.created_by_id or event is None:
+                    raise ValidationError("Unverified creator binding must match the project/account and preserve its exact status event.")
+                if event.binding_id != binding.binding_id or event.to_status not in {"pending", "revoked"}:
+                    raise ValidationError("Account-only creator attribution must reference a Pending or Revoked binding event.")
+                latest = binding.status_events.order_by("-event_sequence").first()
+                if latest is None or latest.event_id != event.event_id:
+                    raise ValidationError("Account-only creator attribution must reference the latest recorded binding status.")
+            elif event is not None:
+                raise ValidationError("A creator status event cannot be supplied without its account binding.")
+        elif status in {self.ATTRIBUTION_UNKNOWN, self.ATTRIBUTION_IMPORTED}:
+            if identity is not None or binding is not None or event is not None:
+                raise ValidationError("Unknown/imported creator attribution cannot assert an unverified identity or binding.")
+        else:
+            raise ValidationError("Unsupported creator attribution status.")
+
+class ScopeSchemaVersion(GrantCreatorAttributionMixin, models.Model):
     version_id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
     schema_id=models.UUIDField(default=uuid.uuid4,editable=False,db_index=True)
     project_id=models.UUIDField(db_index=True)
@@ -52,7 +136,7 @@ class ScopeSchemaVersion(models.Model):
         return super().save(*args,**kwargs)
     def delete(self,*args,**kwargs): raise ValidationError("Scope schema versions cannot be deleted.")
 
-class ApprovalAuthority(models.Model):
+class ApprovalAuthority(GrantCreatorAttributionMixin, models.Model):
     authority_id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
     project_id=models.UUIDField(db_index=True)
     grant_reference=models.CharField(max_length=160,blank=True)
@@ -61,12 +145,16 @@ class ApprovalAuthority(models.Model):
     class Meta:
         ordering=["recorded_at","authority_id"]
         constraints=[models.UniqueConstraint(fields=["project_id","grant_reference"],condition=~models.Q(grant_reference=""),name="c503_authority_ref_project_uniq")]
+    def clean(self):
+        super().clean()
+
     def save(self,*args,**kwargs):
         if not self._state.adding: raise ValidationError("ApprovalAuthority identity is stable; create a revision.")
+        self.full_clean()
         return super().save(*args,**kwargs)
     def delete(self,*args,**kwargs): raise ValidationError("ApprovalAuthority identities cannot be deleted.")
 
-class ApprovalAuthorityRevision(models.Model):
+class ApprovalAuthorityRevision(GrantCreatorAttributionMixin, models.Model):
     PRECISION_CHOICES=[("date","Date"),("datetime","Date-time"),("unknown","Unknown")]
     BOUNDARY_CHOICES=[("inclusive","Inclusive"),("exclusive","Exclusive"),("unresolved","Unresolved")]
     revision_id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
@@ -133,7 +221,7 @@ class ApprovalAuthorityRevision(models.Model):
     def delete(self,*args,**kwargs): raise ValidationError("Grant revisions cannot be deleted.")
 
 
-class ApprovalAuthorityHolderBasis(models.Model):
+class ApprovalAuthorityHolderBasis(GrantCreatorAttributionMixin, models.Model):
     """One explicit alternative basis; a combined row is conjunctive."""
     BASIS_NAMED="named_individual"
     BASIS_ROLE="role"
@@ -159,10 +247,10 @@ class ApprovalAuthorityHolderBasis(models.Model):
         if not self.source_reference.strip(): raise ValidationError("Each holder-basis alternative requires its source provenance.")
         if self.basis_type==self.BASIS_NAMED and (not self.named_individual_id or self.role_occupancy_id or self.role_reference):
             raise ValidationError("Named-individual basis requires only an exact IndividualIdentity.")
-        if self.basis_type==self.BASIS_ROLE and (self.named_individual_id or not (self.role_occupancy_id or self.role_reference)):
-            raise ValidationError("Role basis requires a role reference and no named individual.")
-        if self.basis_type==self.BASIS_COMBINED and (not self.named_individual_id or not (self.role_occupancy_id or self.role_reference)):
-            raise ValidationError("Combined basis requires both individual and role references.")
+        if self.basis_type==self.BASIS_ROLE and (self.named_individual_id or not self.role_occupancy_id):
+            raise ValidationError("Role basis requires an exact historical RoleOccupancy reference and no named individual.")
+        if self.basis_type==self.BASIS_COMBINED and (not self.named_individual_id or not self.role_occupancy_id):
+            raise ValidationError("Combined basis requires an exact named individual and historical RoleOccupancy reference.")
         if self.role_occupancy_id:
             if self.role_occupancy.project_id!=self.revision.project_id: raise ValidationError("Role occupancy must share the grant project.")
             if self.basis_type==self.BASIS_COMBINED and self.role_occupancy.individual_id!=self.named_individual_id:

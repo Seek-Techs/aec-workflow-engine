@@ -49,7 +49,8 @@ class C503WP01WP02Tests(TestCase):
  def test_holder_basis_alternatives_are_separate_records(self):
   r=self.revision(self.authority())
   self.basis(r)
-  self.basis(r,basis_type="role",named_individual=None,role_reference="PROJECT_DIRECTOR")
+  role=RoleOccupancy.objects.create(project_id=self.project,individual=self.person,role_code="PROJECT_DIRECTOR",role_label="Project Director",source_reference="ILLUSTRATIVE: appointment",created_by=self.user)
+  self.basis(r,basis_type="role",named_individual=None,role_occupancy=role,role_reference="PROJECT_DIRECTOR")
   self.assertEqual(r.holder_bases.count(),2)
  def test_combined_holder_basis_is_conjunctive(self):
   role=RoleOccupancy.objects.create(project_id=self.project,individual=self.person,role_code="DIRECTOR",role_label="Director",source_reference="ILLUSTRATIVE: appointment",created_by=self.user)
@@ -90,3 +91,79 @@ class C503WP01WP02Tests(TestCase):
     with self.assertRaises(DatabaseError):
      with transaction.atomic():
       queryset.update(**{field:value})
+
+ def test_role_basis_rejects_free_text_without_historical_occupancy(self):
+  r=self.revision(self.authority())
+  with self.assertRaises(ValidationError):
+   self.basis(r,basis_type="role",named_individual=None,role_reference="PROJECT_DIRECTOR")
+
+ def test_combined_basis_rejects_free_text_without_historical_occupancy(self):
+  r=self.revision(self.authority())
+  with self.assertRaises(ValidationError):
+   self.basis(r,basis_type="individual_and_role",role_reference="PROJECT_DIRECTOR")
+
+ def test_creator_account_only_attribution_preserves_pending_binding_and_event(self):
+  from apps.history.identity_services import create_pending_account_binding
+  binding,event=create_pending_account_binding(
+   project_id=self.project,individual=self.person,account_provider="github",
+   account_subject="ILLUSTRATIVE: account-subject",source_reference="ILLUSTRATIVE: binding source",
+   established_by=self.user,account_user=self.user,
+  )
+  authority=ApprovalAuthority.objects.create(
+   project_id=self.project,created_by=self.user,creator_account_binding=binding,
+   creator_binding_status_event=event,creator_attribution_status="account_only_unverified",
+  )
+  self.assertEqual(authority.creator_account_binding_id,binding.binding_id)
+  self.assertEqual(authority.creator_binding_status_event_id,event.event_id)
+  self.assertIsNone(authority.creator_identity_id)
+
+ def test_creator_cannot_claim_verified_identity_from_pending_binding(self):
+  from apps.history.identity_services import create_pending_account_binding
+  binding,event=create_pending_account_binding(
+   project_id=self.project,individual=self.person,account_provider="github",
+   account_subject="ILLUSTRATIVE: account-subject-2",source_reference="ILLUSTRATIVE: binding source",
+   established_by=self.user,account_user=self.user,
+  )
+  with self.assertRaises(ValidationError):
+   ApprovalAuthority.objects.create(
+    project_id=self.project,created_by=self.user,creator_identity=self.person,
+    creator_account_binding=binding,creator_binding_status_event=event,
+    creator_attribution_status="verified_individual",
+   )
+
+ def test_schema_database_trigger_rejects_mismatched_digest_on_direct_insert(self):
+  from django.db import connection, DatabaseError, transaction
+  import hashlib, json
+  from django.utils import timezone
+  definition={"dimensions":[{"code":"area","value_type":"string","operators":["eq"]}]}
+  wrong_digest="0"*64
+  with self.assertRaises(DatabaseError):
+   with transaction.atomic():
+    with connection.cursor() as cursor:
+     cursor.execute(
+      """INSERT INTO history_scopeschemaversion
+      (version_id,schema_id,project_id,schema_code,version_label,definition,
+       comparison_semantics_version,canonical_sha256,source_reference,recorded_at,created_by_id,creator_attribution_status)
+      VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s)""",
+      [uuid.uuid4(),uuid.uuid4(),self.project,"AUTH_SCOPE","DIRECT-SQL",json.dumps(definition),
+       "1","0"*64,"ILLUSTRATIVE: direct SQL",timezone.now(),self.user.pk,"account_only_unverified"],
+     )
+
+ def test_schema_database_trigger_accepts_matching_digest_on_direct_insert(self):
+  from django.db import connection
+  import hashlib, json
+  from django.utils import timezone
+  definition={"dimensions":[{"code":"area","value_type":"string","operators":["eq"]}]}
+  canonical=json.dumps(definition,sort_keys=True,separators=(",",":"),ensure_ascii=False)
+  digest=hashlib.sha256(canonical.encode()).hexdigest()
+  version_id=uuid.uuid4()
+  with connection.cursor() as cursor:
+   cursor.execute(
+    """INSERT INTO history_scopeschemaversion
+    (version_id,schema_id,project_id,schema_code,version_label,definition,
+     comparison_semantics_version,canonical_sha256,source_reference,recorded_at,created_by_id,creator_attribution_status)
+    VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s)""",
+    [version_id,uuid.uuid4(),self.project,"AUTH_SCOPE","DIRECT-SQL-VALID",json.dumps(definition),
+     "1",digest,"ILLUSTRATIVE: direct SQL",timezone.now(),self.user.pk,"account_only_unverified"],
+   )
+  self.assertTrue(ScopeSchemaVersion.objects.filter(pk=version_id).exists())
