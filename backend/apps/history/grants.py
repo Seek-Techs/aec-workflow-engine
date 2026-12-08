@@ -23,7 +23,8 @@ class ScopeSchemaVersion(models.Model):
         ordering=["schema_code","version_label","version_id"]
         constraints=[
             models.UniqueConstraint(fields=["project_id","schema_id","version_label"],name="c503_scope_schema_ver_uniq"),
-            models.UniqueConstraint(fields=["project_id","schema_code","version_label"],name="c503_scope_schema_code_ver_uniq")]
+            models.UniqueConstraint(fields=["project_id","schema_code","version_label"],name="c503_scope_schema_code_ver_uniq"),
+            models.UniqueConstraint(fields=["project_id","schema_id","schema_code"],name="c503_scope_schema_identity_code_uniq")]
     def clean(self):
         super().clean()
         if not self.schema_code.strip() or not self.version_label.strip() or not self.source_reference.strip() or not self.comparison_semantics_version.strip():
@@ -38,7 +39,7 @@ class ScopeSchemaVersion(models.Model):
             if not isinstance(code,str) or not code.strip() or code in seen:
                 raise ValidationError({"definition":"Dimension codes must be non-empty and unique."})
             seen.add(code)
-            if d["value_type"] not in {"string","integer","decimal","boolean","date","datetime","uuid","json"}:
+            if not isinstance(d["value_type"],str) or d["value_type"] not in {"string","integer","decimal","boolean","date","datetime","uuid","json"}:
                 raise ValidationError({"definition":f"Unsupported value type for {code}."})
             if not isinstance(d["operators"],list) or not d["operators"] or not all(isinstance(x,str) and x for x in d["operators"]):
                 raise ValidationError({"definition":f"Explicit operators required for {code}."})
@@ -67,8 +68,6 @@ class ApprovalAuthority(models.Model):
     def delete(self,*args,**kwargs): raise ValidationError("ApprovalAuthority identities cannot be deleted.")
 
 class ApprovalAuthorityRevision(models.Model):
-    HOLDER_NAMED="named_individual"; HOLDER_ROLE="role"; HOLDER_COMBINED="individual_and_role"
-    HOLDER_CHOICES=[(HOLDER_NAMED,"Named individual"),(HOLDER_ROLE,"Role"),(HOLDER_COMBINED,"Named individual acting in role")]
     PRECISION_CHOICES=[("date","Date"),("datetime","Date-time"),("unknown","Unknown")]
     BOUNDARY_CHOICES=[("inclusive","Inclusive"),("exclusive","Exclusive"),("unresolved","Unresolved")]
     revision_id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
@@ -77,11 +76,6 @@ class ApprovalAuthorityRevision(models.Model):
     revision_label=models.CharField(max_length=80)
     predecessor=models.ForeignKey("self",on_delete=models.PROTECT,null=True,blank=True,related_name="successor")
     correction_reason=models.TextField(blank=True)
-    holder_basis_type=models.CharField(max_length=24,choices=HOLDER_CHOICES)
-    named_individual=models.ForeignKey("history.IndividualIdentity",on_delete=models.PROTECT,null=True,blank=True,related_name="authority_grant_revisions")
-    role_occupancy=models.ForeignKey("history.RoleOccupancy",on_delete=models.PROTECT,null=True,blank=True,related_name="authority_grant_revisions")
-    role_reference=models.CharField(max_length=160,blank=True)
-    organisation_id=models.UUIDField(null=True,blank=True)
     permitted_action=models.JSONField()
     matter_conditions=models.JSONField(default=dict,blank=True)
     subject_conditions=models.JSONField(default=dict,blank=True)
@@ -124,16 +118,6 @@ class ApprovalAuthorityRevision(models.Model):
         if self.source_document_version_id and self.source_document_version.project_id!=self.project_id: raise ValidationError("Source DocumentVersion must share project.")
         if self.scope_schema_version_id and self.scope_schema_version.project_id!=self.project_id: raise ValidationError("Pinned schema must share project.")
         if self.authority_id and self.authority.project_id!=self.project_id: raise ValidationError("Revision and grant identity must share project.")
-        if self.holder_basis_type==self.HOLDER_NAMED and (not self.named_individual_id or self.role_occupancy_id or self.role_reference):
-            raise ValidationError("Named basis requires only an IndividualIdentity.")
-        if self.holder_basis_type==self.HOLDER_ROLE and (self.named_individual_id or not (self.role_occupancy_id or self.role_reference)):
-            raise ValidationError("Role basis requires a role reference and no named individual.")
-        if self.holder_basis_type==self.HOLDER_COMBINED and (not self.named_individual_id or not (self.role_occupancy_id or self.role_reference)):
-            raise ValidationError("Combined basis requires both individual and role references.")
-        if self.role_occupancy_id:
-            if self.role_occupancy.project_id!=self.project_id: raise ValidationError("Role occupancy must share project.")
-            if self.holder_basis_type==self.HOLDER_COMBINED and self.role_occupancy.individual_id!=self.named_individual_id:
-                raise ValidationError("Combined basis must identify the same individual as the role occupant.")
         if self.predecessor_id:
             p=self.predecessor
             if p.authority_id!=self.authority_id or p.project_id!=self.project_id: raise ValidationError("Predecessor must belong to same grant and project.")
@@ -142,11 +126,52 @@ class ApprovalAuthorityRevision(models.Model):
             while cursor:
                 if cursor.pk in seen: raise ValidationError("Revision lineage must be acyclic.")
                 seen.add(cursor.pk); cursor=cursor.predecessor
-        if self.validity_precision=="unknown" and (self.validity_start_source or self.validity_end_source):
-            raise ValidationError("Unknown validity precision conflicts with supplied source validity values.")
     def save(self,*args,**kwargs):
         if not self._state.adding: raise ValidationError("Grant revisions are immutable; create a new revision.")
         with transaction.atomic():
             self.full_clean()
             return super().save(*args,**kwargs)
     def delete(self,*args,**kwargs): raise ValidationError("Grant revisions cannot be deleted.")
+
+
+class ApprovalAuthorityHolderBasis(models.Model):
+    """One explicit alternative basis; a combined row is conjunctive."""
+    BASIS_NAMED="named_individual"
+    BASIS_ROLE="role"
+    BASIS_COMBINED="individual_and_role"
+    BASIS_CHOICES=[(BASIS_NAMED,"Named individual"),(BASIS_ROLE,"Role"),(BASIS_COMBINED,"Named individual acting in role")]
+    basis_id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
+    revision=models.ForeignKey(ApprovalAuthorityRevision,on_delete=models.PROTECT,related_name="holder_bases")
+    basis_type=models.CharField(max_length=24,choices=BASIS_CHOICES)
+    named_individual=models.ForeignKey("history.IndividualIdentity",on_delete=models.PROTECT,null=True,blank=True,related_name="authority_holder_bases")
+    role_occupancy=models.ForeignKey("history.RoleOccupancy",on_delete=models.PROTECT,null=True,blank=True,related_name="authority_holder_bases")
+    role_reference=models.CharField(max_length=160,blank=True)
+    organisation_id=models.UUIDField(null=True,blank=True)
+    source_reference=models.TextField()
+    source_wording=models.TextField(blank=True)
+    basis_fingerprint=models.CharField(max_length=64,editable=False)
+    created_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name="created_authority_holder_bases")
+    recorded_at=models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering=["recorded_at","basis_id"]
+        constraints=[models.UniqueConstraint(fields=["revision","basis_fingerprint"],name="c503_holder_basis_fingerprint_uniq")]
+    def clean(self):
+        super().clean()
+        if not self.source_reference.strip(): raise ValidationError("Each holder-basis alternative requires its source provenance.")
+        if self.basis_type==self.BASIS_NAMED and (not self.named_individual_id or self.role_occupancy_id or self.role_reference):
+            raise ValidationError("Named-individual basis requires only an exact IndividualIdentity.")
+        if self.basis_type==self.BASIS_ROLE and (self.named_individual_id or not (self.role_occupancy_id or self.role_reference)):
+            raise ValidationError("Role basis requires a role reference and no named individual.")
+        if self.basis_type==self.BASIS_COMBINED and (not self.named_individual_id or not (self.role_occupancy_id or self.role_reference)):
+            raise ValidationError("Combined basis requires both individual and role references.")
+        if self.role_occupancy_id:
+            if self.role_occupancy.project_id!=self.revision.project_id: raise ValidationError("Role occupancy must share the grant project.")
+            if self.basis_type==self.BASIS_COMBINED and self.role_occupancy.individual_id!=self.named_individual_id:
+                raise ValidationError("Combined basis must identify the same individual as the role occupant.")
+    def save(self,*args,**kwargs):
+        if not self._state.adding: raise ValidationError("Holder-basis records are immutable; create a new grant revision.")
+        payload={"basis_type":self.basis_type,"named_individual":str(self.named_individual_id or ""),"role_occupancy":str(self.role_occupancy_id or ""),"role_reference":self.role_reference,"organisation_id":str(self.organisation_id or ""),"source_reference":self.source_reference,"source_wording":self.source_wording}
+        self.basis_fingerprint=hashlib.sha256(_canonical(payload).encode()).hexdigest()
+        self.full_clean()
+        return super().save(*args,**kwargs)
+    def delete(self,*args,**kwargs): raise ValidationError("Holder-basis records cannot be deleted.")
