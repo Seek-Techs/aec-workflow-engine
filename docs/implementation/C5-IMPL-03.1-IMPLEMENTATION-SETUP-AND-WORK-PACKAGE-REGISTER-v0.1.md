@@ -4,7 +4,7 @@
 **Workstream:** HIS-01.C.5  
 **Work package:** C5-IMPL-03 — Authority Grant Identity, Scope and Lifecycle  
 **Milestone:** C5-IMPL-03.1 — Implementation Setup  
-**Status:** Setup in progress; implementation branch established; work-package decomposition prepared  
+**Status:** COMPLETE — controlled implementation branch established and work-package decomposition filed; implementation code not yet started  
 **Authorisation:** EFFECTIVE under Project Owner decision AD-20  
 **Approved implementation baseline:** `8230d410dd481a702db241fc84fc663571f856a3`  
 **Definition:** `docs/implementation/C5-IMPL-03-IMPLEMENTATION-DEFINITION-v0.2.md`  
@@ -18,7 +18,7 @@ The controlling implementation definition is v0.2, approved under AD-14. AD-20 m
 
 ## 2. Baseline and branch
 
-The implementation branch was created from the exact Project Owner-approved baseline:
+The implementation branch was created from the exact Project Owner-approved baseline. Setup record commit: `9bf12e29d392fe63b89cf1d0437036caa83f59ac` (subsequently updated to record milestone completion):
 
 - Branch: `implementation/c5-impl-03`
 - Starting commit: `8230d410dd481a702db241fc84fc663571f856a3`
@@ -157,7 +157,7 @@ The implementation branch was created from the exact approved baseline SHA. It c
 ## 10. Continuing project status
 
 - C5-IMPL-03 Implementation Authorisation: EFFECTIVE.
-- C5-IMPL-03.1 Implementation Setup: branch established; work-package decomposition prepared.
+- C5-IMPL-03.1 Implementation Setup: COMPLETE; controlled branch established and work-package decomposition filed.
 - C5-IMPL-03 technical acceptance: NOT YET ASSESSED.
 - C5-IMPL-03 implementation completion: NOT YET EVIDENCED.
 - WP-02: FROZEN.
