@@ -57,7 +57,7 @@ class Migration(migrations.Migration):
               END IF;
               IF NEW.source_document_version_id IS NOT NULL THEN
                 SELECT project_id INTO d_project FROM history_documentversion WHERE revision_id = NEW.source_document_version_id;
-                IF NOT FOUND OR d_project <> NEW.project_id THEN RAI                  RAISE EXCEPTION 'Source document version must share project'; END IF;
+                IF NOT FOUND OR d_project <> NEW.project_id THEN RAISE EXCEPTION 'Source document version must share project'; END IF;
               END IF;
               IF NEW.role_occupancy_id IS NOT NULL THEN
                 SELECT project_id INTO r_project FROM history_roleoccupancy WHERE role_occupancy_id = NEW.role_occupancy_id;
