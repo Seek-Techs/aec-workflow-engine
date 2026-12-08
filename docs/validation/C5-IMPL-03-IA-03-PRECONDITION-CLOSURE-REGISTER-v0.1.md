@@ -39,7 +39,7 @@ No C5-IMPL-03 implementation branch has been created. No application code, model
 
 ### 3.2 Branch-protection observations (current reassessment)
 
-Live GitHub branch metadata returned:
+**Initial live metadata observation (before the Project Owner's subsequent configuration):**
 
 - `protected: true`
 - `protection.enabled: true`
@@ -47,11 +47,20 @@ Live GitHub branch metadata returned:
 - Required status-check contexts: empty
 - Required status-check checks: empty
 
-The repository rulesets endpoint previously returned an empty list; the classic branch-protection rule was subsequently configured by the Project Owner, as attested below.
+The repository rulesets endpoint returned an empty list during that initial observation. This was a time-specific observation and is not presented as the final branch-protection configuration.
 
-The dedicated branch-protection and required-status-checks endpoints returned HTTP 403 (resource not accessible by integration). Therefore this register does not assert that PR review requirements, force-push restrictions or branch-deletion restrictions are configured. Administrator-verifiable evidence is still required for those controls.
+**Subsequent Project Owner administrator attestation:**
 
-**Disposition:** the initial metadata check did not show a required status-check context. The Project Owner subsequently configured the classic branch-protection rule and reports that `test` is selected and required, PR review is enabled, and force-push/deletion options are unchecked. Because the integration cannot inspect the detailed rule (HTTP 403), the configuration is recorded as administrator-attested, not independently API-verified.
+The Project Owner subsequently reported that the classic `main` branch-protection rule was configured and saved with:
+- Require a pull request before merging enabled.
+- Require approvals enabled with one approval.
+- Require status checks enabled, with GitHub Actions check `test` selected.
+- Allow force pushes unchecked.
+- Allow deletions unchecked.
+
+**Verification limitation and disposition:**
+
+The dedicated branch-protection and required-status-checks endpoints returned HTTP 403 (resource not accessible by the connected integration). Consequently, the subsequent settings are recorded as **administrator-attested, not independently API-verified**. The earlier empty required-check observation is retained as historical context only; it must not be read as a statement that the subsequently saved rule still has no required check.
 
 ## 4. Governance closure branch
 
