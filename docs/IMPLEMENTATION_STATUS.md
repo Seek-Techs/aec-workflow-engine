@@ -231,3 +231,16 @@ The post-merge baseline refresh records the main SHA, latest history migration `
 IA-03-04 remains OPEN. Live branch metadata reports `main` protected, but required status-check contexts/checks are empty. Administrator-verifiable evidence for required check `test`, PR integration/review enforcement, disabled force pushes and disabled branch deletion remains outstanding.
 
 No C5-IMPL-03 implementation branch, application code, model implementation, implementation tests or C5-MIG-04 has been created. Implementation Authorisation remains NOT EFFECTIVE. HIS-01 and HIS-02 remain NOT PASSED; P5-T01 remains BLOCKED; MVP readiness remains UNESTABLISHED.
+
+
+## Final IA-03 evidence update — 8 December 2026
+
+PR #19 integrated the post-PR #18 baseline refresh at main commit `3104773b3fecbb3a24bda2d8c04e2109250de0c9`. Post-merge CI run [47813414265](https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/47813414265) completed successfully on that exact SHA. The test job passed dependency installation, Django system check, migration consistency, PostgreSQL migrations, Django/database health smoke test and pytest. Exact pytest count was not extracted.
+
+The Project Owner has provided administrator confirmation that the classic `main` branch-protection rule was saved with Require a pull request before merging enabled, Require approvals enabled with one approval, Require status checks enabled with GitHub Actions check `test` selected, and Allow force pushes and Allow deletions unchecked. The connected integration receives HTTP 403 when requesting detailed branch protection, so the configuration is recorded as administrator-attested and not independently API-verified.
+
+The final IA-03-05 baseline refresh records main SHA `3104773b3fecbb3a24bda2d8c04e2109250de0c9`, latest history migration 0014 (blob `e1715fc99643383bde9c65ced7fa253277048c6a`) and successful CI run `47813414265`. It is being integrated through a documentation-only PR. IA-03-05 remains partial until that record is verified on main.
+
+Provisional precondition disposition: IA-03-01 COMPLETE; IA-03-02 COMPLETE; IA-03-03 COMPLETE; IA-03-04 ADMINISTRATOR-ATTESTED (direct API verification unavailable); IA-03-05 pending final baseline-record integration and verification. C5-IMPL-03 Implementation Authorisation remains NOT EFFECTIVE pending final Project Owner assessment and acceptance.
+
+No C5-IMPL-03 implementation branch, application code, models, implementation tests or C5-MIG-04 migration has been created. HIS-01 and HIS-02 remain NOT PASSED; P5-T01 remains BLOCKED; MVP readiness remains UNESTABLISHED.
