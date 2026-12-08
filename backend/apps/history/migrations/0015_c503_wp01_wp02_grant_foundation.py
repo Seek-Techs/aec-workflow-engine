@@ -88,9 +88,9 @@ class Migration(migrations.Migration):
             CREATE TRIGGER c503_grant_project_integrity_trg BEFORE INSERT ON history_approvalauthorityrevision
             FOR EACH ROW EXECUTE FUNCTION c503_grant_project_integrity();
 
-            CREATE OR REPLACE FUNCTION c503_immutable_record() RETURNS trigger AS $
+            CREATE OR REPLACE FUNCTION c503_immutable_record() RETURNS trigger AS $c503$
             BEGIN RAISE EXCEPTION 'C5-IMPL-03 grant foundation records are immutable'; END;
-            $ LANGUAGE plpgsql;
+            $c503$ LANGUAGE plpgsql;
             CREATE TRIGGER c503_scope_schema_immutable_trg BEFORE UPDATE OR DELETE ON history_scopeschemaversion
             FOR EACH ROW EXECUTE FUNCTION c503_immutable_record();
             CREATE TRIGGER c503_authority_immutable_trg BEFORE UPDATE OR DELETE ON history_approvalauthority
