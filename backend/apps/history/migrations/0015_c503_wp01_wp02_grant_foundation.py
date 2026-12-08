@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
     dependencies=[("history","0014_c5_impl_02r_membership_role_remediation"),migrations.swappable_dependency(settings.AUTH_USER_MODEL)]
     operations=[
       migrations.CreateModel(name="ScopeSchemaVersion",fields=[
-       ("version_id",models.UUIDField(default=uuid.uuid4,editable=False,primary_key=True,serialize=False)),("schema_id",models.UUIDField(db_index=True,default=uuid.uuid4)),
+       ("version_id",models.UUIDField(default=uuid.uuid4,editable=False,primary_key=True,serialize=False)),("schema_id",models.UUIDField(db_index=True,default=uuid.uuid4,editable=False)),
        ("project_id",models.UUIDField(db_index=True)),("schema_code",models.CharField(max_length=100)),("version_label",models.CharField(max_length=80)),
        ("definition",models.JSONField()),("comparison_semantics_version",models.CharField(max_length=80)),("canonical_sha256",models.CharField(editable=False,max_length=64)),
        ("source_reference",models.TextField()),("recorded_at",models.DateTimeField(auto_now_add=True)),
