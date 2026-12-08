@@ -808,4 +808,4 @@ from .membership import (  # noqa: E402,F401
 
 
 # C5-IMPL-03 WP01/WP02 grant representation.
-from .grants import ApprovalAuthority, ApprovalAuthorityRevision, ScopeSchemaVersion  # noqa: E402,F401
+from .grants import ApprovalAuthority, ApprovalAuthorityHolderBasis, ApprovalAuthorityRevision, ScopeSchemaVersion  # noqa: E402,F401
