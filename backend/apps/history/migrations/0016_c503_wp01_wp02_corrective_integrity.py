@@ -48,7 +48,7 @@ DECLARE
   event_binding uuid;
   event_project uuid;
   event_status text;
-  event_sequence integer;
+  selected_event_sequence integer;
   latest_sequence integer;
   event_occurred timestamptz;
   event_effective timestamptz;
@@ -66,11 +66,11 @@ BEGIN
       RAISE EXCEPTION 'Verified creator account binding must match project, account and individual identity';
     END IF;
     SELECT binding_id, project_id, to_status, event_sequence, occurred_at, effective_at, recorded_at, time_quality
-      INTO event_binding, event_project, event_status, event_sequence, event_occurred, event_effective, event_recorded, event_time_quality
+      INTO event_binding, event_project, event_status, selected_event_sequence, event_occurred, event_effective, event_recorded, event_time_quality
       FROM history_identitybindingstatusevent WHERE event_id = NEW.creator_binding_status_event_id;
     SELECT MAX(event_sequence) INTO latest_sequence FROM history_identitybindingstatusevent WHERE binding_id = NEW.creator_account_binding_id;
     IF event_binding IS NULL OR event_binding <> NEW.creator_account_binding_id OR event_project <> NEW.project_id
-       OR event_status <> 'verified' OR event_sequence IS DISTINCT FROM latest_sequence
+       OR event_status <> 'verified' OR selected_event_sequence IS DISTINCT FROM latest_sequence
        OR event_time_quality <> 'exact' OR event_occurred IS NULL
        OR event_recorded > NEW.recorded_at OR COALESCE(event_effective, event_occurred) > NEW.recorded_at
        OR (binding_effective_from IS NOT NULL AND binding_effective_from > NEW.recorded_at)
@@ -84,12 +84,12 @@ BEGIN
     SELECT project_id, account_user_id INTO binding_project, binding_account
       FROM history_individualaccountbinding WHERE binding_id = NEW.creator_account_binding_id;
     SELECT binding_id, project_id, to_status, event_sequence, recorded_at
-      INTO event_binding, event_project, event_status, event_sequence, event_recorded
+      INTO event_binding, event_project, event_status, selected_event_sequence, event_recorded
       FROM history_identitybindingstatusevent WHERE event_id = NEW.creator_binding_status_event_id;
     SELECT MAX(event_sequence) INTO latest_sequence FROM history_identitybindingstatusevent WHERE binding_id = NEW.creator_account_binding_id;
     IF binding_project IS NULL OR binding_project <> NEW.project_id OR binding_account <> NEW.created_by_id
        OR event_binding <> NEW.creator_account_binding_id OR event_project <> NEW.project_id OR event_status <> 'disputed'
-       OR event_sequence IS DISTINCT FROM latest_sequence OR event_recorded > NEW.recorded_at THEN
+       OR selected_event_sequence IS DISTINCT FROM latest_sequence OR event_recorded > NEW.recorded_at THEN
       RAISE EXCEPTION 'Disputed creator attribution must reference the latest matching Disputed binding event';
     END IF;
   ELSIF NEW.creator_attribution_status = 'account_only_unverified' THEN
@@ -103,12 +103,12 @@ BEGIN
       SELECT project_id, account_user_id INTO binding_project, binding_account
         FROM history_individualaccountbinding WHERE binding_id = NEW.creator_account_binding_id;
       SELECT binding_id, project_id, to_status, event_sequence, recorded_at
-        INTO event_binding, event_project, event_status, event_sequence, event_recorded
+        INTO event_binding, event_project, event_status, selected_event_sequence, event_recorded
         FROM history_identitybindingstatusevent WHERE event_id = NEW.creator_binding_status_event_id;
       SELECT MAX(event_sequence) INTO latest_sequence FROM history_identitybindingstatusevent WHERE binding_id = NEW.creator_account_binding_id;
       IF binding_project IS NULL OR binding_project <> NEW.project_id OR binding_account <> NEW.created_by_id
          OR event_binding <> NEW.creator_account_binding_id OR event_project <> NEW.project_id OR event_status NOT IN ('pending', 'revoked')
-         OR event_sequence IS DISTINCT FROM latest_sequence OR event_recorded > NEW.recorded_at THEN
+         OR selected_event_sequence IS DISTINCT FROM latest_sequence OR event_recorded > NEW.recorded_at THEN
         RAISE EXCEPTION 'Unverified creator attribution must reference the latest matching Pending or Revoked event';
       END IF;
     ELSIF NEW.creator_binding_status_event_id IS NOT NULL THEN

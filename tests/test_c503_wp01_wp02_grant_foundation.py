@@ -167,3 +167,35 @@ class C503WP01WP02Tests(TestCase):
      "1",digest,"ILLUSTRATIVE: direct SQL",timezone.now(),self.user.pk,"account_only_unverified"],
    )
   self.assertTrue(ScopeSchemaVersion.objects.filter(pk=version_id).exists())
+
+ def test_postgresql_creator_trigger_rejects_unsubstantiated_verified_identity(self):
+  from django.db import connection, DatabaseError, transaction
+  from django.utils import timezone
+  with self.assertRaises(DatabaseError):
+   with transaction.atomic():
+    with connection.cursor() as cursor:
+     cursor.execute(
+      """INSERT INTO history_approvalauthority
+      (authority_id,project_id,grant_reference,created_by_id,recorded_at,
+       creator_attribution_status,creator_identity_id,creator_account_binding_id,creator_binding_status_event_id)
+      VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+      [uuid.uuid4(),self.project,"ILLUSTRATIVE:DIRECT-SQL",self.user.pk,timezone.now(),
+       "verified_individual",None,None,None],
+     )
+
+ def test_postgresql_holder_trigger_rejects_role_basis_without_role_occupancy(self):
+  from django.db import connection, DatabaseError, transaction
+  from django.utils import timezone
+  revision=self.revision(self.authority())
+  with self.assertRaises(DatabaseError):
+   with transaction.atomic():
+    with connection.cursor() as cursor:
+     cursor.execute(
+      """INSERT INTO history_approvalauthorityholderbasis
+      (basis_id,revision_id,basis_type,named_individual_id,role_occupancy_id,role_reference,
+       organisation_id,source_reference,source_wording,basis_fingerprint,created_by_id,recorded_at,
+       creator_attribution_status)
+      VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+      [uuid.uuid4(),revision.revision_id,"role",None,None,"PROJECT_DIRECTOR",None,
+       "ILLUSTRATIVE: role clause","","a"*64,self.user.pk,timezone.now(),"account_only_unverified"],
+     )
