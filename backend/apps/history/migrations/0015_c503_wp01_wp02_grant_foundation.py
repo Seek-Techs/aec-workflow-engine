@@ -15,7 +15,6 @@ class Migration(migrations.Migration):
        options={"ordering":["schema_code","version_label","version_id"]}),
       migrations.AddConstraint(model_name="scopeschemaversion",constraint=models.UniqueConstraint(fields=("project_id","schema_id","version_label"),name="c503_scope_schema_ver_uniq")),
       migrations.AddConstraint(model_name="scopeschemaversion",constraint=models.UniqueConstraint(fields=("project_id","schema_code","version_label"),name="c503_scope_schema_code_ver_uniq")),
-      migrations.AddConstraint(model_name="scopeschemaversion",constraint=models.UniqueConstraint(fields=("project_id","schema_id","schema_code"),name="c503_scope_schema_identity_code_uniq")),
       migrations.CreateModel(name="ApprovalAuthority",fields=[
        ("authority_id",models.UUIDField(default=uuid.uuid4,editable=False,primary_key=True,serialize=False)),("project_id",models.UUIDField(db_index=True)),
        ("grant_reference",models.CharField(blank=True,max_length=160)),("recorded_at",models.DateTimeField(auto_now_add=True)),
@@ -57,6 +56,18 @@ class Migration(migrations.Migration):
 
         migrations.RunSQL(
             sql=r"""
+
+            CREATE OR REPLACE FUNCTION c503_scope_schema_identity_guard() RETURNS trigger AS $c503$
+            BEGIN
+              PERFORM pg_advisory_xact_lock(hashtextextended(NEW.project_id::text || ':' || NEW.schema_id::text, 0));
+              IF EXISTS (SELECT 1 FROM history_scopeschemaversion s WHERE s.project_id=NEW.project_id AND s.schema_id=NEW.schema_id AND s.schema_code<>NEW.schema_code) THEN
+                RAISE EXCEPTION 'A stable scope schema identity cannot change its schema code';
+              END IF;
+              RETURN NEW;
+            END;
+            $c503$ LANGUAGE plpgsql;
+            CREATE TRIGGER c503_scope_schema_identity_guard_trg BEFORE INSERT ON history_scopeschemaversion
+            FOR EACH ROW EXECUTE FUNCTION c503_scope_schema_identity_guard();
             CREATE OR REPLACE FUNCTION c503_grant_project_integrity() RETURNS trigger AS $c503$
             DECLARE p_project uuid; s_project uuid; d_project uuid; r_project uuid; pred_authority uuid; pred_project uuid;
             BEGIN
@@ -69,10 +80,6 @@ class Migration(migrations.Migration):
               IF NEW.source_document_version_id IS NOT NULL THEN
                 SELECT project_id INTO d_project FROM history_documentversion WHERE revision_id = NEW.source_document_version_id;
                 IF NOT FOUND OR d_project <> NEW.project_id THEN RAISE EXCEPTION 'Source document version must share project'; END IF;
-              END IF;
-              IF NEW.role_occupancy_id IS NOT NULL THEN
-                SELECT project_id INTO r_project FROM history_roleoccupancy WHERE role_occupancy_id = NEW.role_occupancy_id;
-                IF NOT FOUND OR r_project <> NEW.project_id THEN RAISE EXCEPTION 'Role occupancy must share project'; END IF;
               END IF;
               IF NEW.predecessor_id IS NOT NULL THEN
                 SELECT authority_id, project_id INTO pred_authority, pred_project FROM history_approvalauthorityrevision WHERE revision_id = NEW.predecessor_id;
@@ -133,6 +140,8 @@ class Migration(migrations.Migration):
             DROP TRIGGER IF EXISTS c503_holder_basis_immutable_trg ON history_approvalauthorityholderbasis;
             DROP TRIGGER IF EXISTS c503_holder_basis_integrity_trg ON history_approvalauthorityholderbasis;
             DROP FUNCTION IF EXISTS c503_holder_basis_integrity();
+            DROP TRIGGER IF EXISTS c503_scope_schema_identity_guard_trg ON history_scopeschemaversion;
+            DROP FUNCTION IF EXISTS c503_scope_schema_identity_guard();
             DROP TRIGGER IF EXISTS c503_authority_revision_immutable_trg ON history_approvalauthorityrevision;
             DROP TRIGGER IF EXISTS c503_authority_immutable_trg ON history_approvalauthority;
             DROP TRIGGER IF EXISTS c503_scope_schema_immutable_trg ON history_scopeschemaversion;
