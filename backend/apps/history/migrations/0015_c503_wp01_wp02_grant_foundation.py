@@ -46,7 +46,7 @@ class Migration(migrations.Migration):
 
         migrations.RunSQL(
             sql=r"""
-            CREATE OR REPLACE FUNCTION c503_grant_project_integrity() RETURNS trigger AS $
+            CREATE OR REPLACE FUNCTION c503_grant_project_integrity() RETURNS trigger AS $c503$
             DECLARE p_project uuid; s_project uuid; d_project uuid; r_project uuid; pred_authority uuid; pred_project uuid;
             BEGIN
               SELECT project_id INTO p_project FROM history_approvalauthority WHERE authority_id = NEW.authority_id;
@@ -84,7 +84,7 @@ class Migration(migrations.Migration):
               END IF;
               RETURN NEW;
             END;
-            $ LANGUAGE plpgsql;
+            $c503$ LANGUAGE plpgsql;
             CREATE TRIGGER c503_grant_project_integrity_trg BEFORE INSERT ON history_approvalauthorityrevision
             FOR EACH ROW EXECUTE FUNCTION c503_grant_project_integrity();
 
