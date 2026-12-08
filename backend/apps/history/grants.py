@@ -23,8 +23,7 @@ class ScopeSchemaVersion(models.Model):
         ordering=["schema_code","version_label","version_id"]
         constraints=[
             models.UniqueConstraint(fields=["project_id","schema_id","version_label"],name="c503_scope_schema_ver_uniq"),
-            models.UniqueConstraint(fields=["project_id","schema_code","version_label"],name="c503_scope_schema_code_ver_uniq"),
-            models.UniqueConstraint(fields=["project_id","schema_id","schema_code"],name="c503_scope_schema_identity_code_uniq")]
+            models.UniqueConstraint(fields=["project_id","schema_code","version_label"],name="c503_scope_schema_code_ver_uniq")]
     def clean(self):
         super().clean()
         if not self.schema_code.strip() or not self.version_label.strip() or not self.source_reference.strip() or not self.comparison_semantics_version.strip():
