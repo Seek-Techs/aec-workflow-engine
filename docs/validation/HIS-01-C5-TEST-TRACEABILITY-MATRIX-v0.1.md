@@ -83,7 +83,7 @@ The following planned acceptance cases supplement C5-AT-01–28 for the WP03 typ
 | WP03-HARM-05 | Resolution preserves original unresolved assertion. | Definition §22.1; increment allocation §10. |
 | WP03-HARM-06 | Source mapping supports source-justified one-to-many/many-to-one without duplicate-edge test overlap. | Definition §22.2; increment allocation §10. |
 | WP03-HARM-07 | Mapping project and exact-revision consistency are enforced. | Definition §22.2; increment allocation §10. |
-| WP03-HARM-08 | JSON Pointer follows RFC 6901 field-relative rules, including malformed escape and invalid array-index rejection. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-08 | JSON Pointer follows RFC 6901 field-relative rules, including malformed syntax/escape rejection and invalid, out-of-range, leading-zero and '-' array-index rejection. | Definition §22.2; increment allocation §10. |
 | WP03-HARM-09 | Pointer resolution is reproducible against exact immutable revision/source field. | Definition §22.2; increment allocation §10. |
 | WP03-HARM-10 | Material source/typed discrepancy blocks positive scope interpretation. | Definition §22.2; event specification §15. |
 | WP03-HARM-11 | Duplicate mapping edges are prevented by explicit uniqueness integrity. | Definition §22.2; event specification §15; increment allocation §10; Gatty1 R-03 observation. |
