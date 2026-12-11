@@ -89,3 +89,21 @@ WP03-HARM-01–12 are planned traceability cases only. No code, migrations or au
 - WP03 implementation: NOT AUTHORISED.
 
 This report does not authorise coding, migrations, model changes, implementation-test code or implementation activity. Merge remains subject to normal review and branch-protection controls.
+
+
+## 6. REV-01–REV-06 documentation remediation and re-review
+
+Following the Project Owner's instruction of 11 December 2026, the six findings from the PR #26 content review were corrected on the existing documentation-only branch.
+
+- REV-01: Definition §22.5 now records the approved BR-02 disposition; unrecovered source items remain UNRECOVERED.
+- REV-02: the logical records table now defines UnresolvedScopeAssertion, UnresolvedScopeAssertionResolution and ApprovalAuthorityScopeSourceMapping and their relationships.
+- REV-03: the traceability matrix now references Definition §§22.1–22.3 as applicable.
+- REV-04: HARM-06 is cardinality, HARM-07 is project/revision integrity and HARM-11 is duplicate-edge uniqueness.
+- REV-05: pointer tests now include malformed syntax/escapes and invalid array-index forms; structural errors are rejected rather than reclassified as unresolved meaning.
+- REV-06: the Design Resolution Register records the BR-02 disposition condition as SATISFIED.
+
+The five parent specifications were re-read for consistency. The exact mapping-edge uniqueness key is (grant_revision_id, source_field_name, source_json_pointer, target_scope_id). It permits source-supported one-to-many and many-to-one mappings while rejecting duplicate edges. The same-project/exact-revision rule and field-relative RFC 6901 semantics are aligned across the parent specifications.
+
+**Content re-review: REV-01–REV-06 RESOLVED on the PR branch; no additional blocking inconsistency identified within the review scope.** This is a content assessment, not a separately authenticated external reviewer sign-off or a GitHub review event. PR merge and post-merge verification remain pending.
+
+OQ-WP03-11 remains OPEN. WP03 remains NOT READY and NOT AUTHORISED. All WP03-HARM cases remain PLANNED, NOT EXECUTED. No implementation code, models, migrations, application logic, implementation-test code or WP03 development activity is included or authorised.
