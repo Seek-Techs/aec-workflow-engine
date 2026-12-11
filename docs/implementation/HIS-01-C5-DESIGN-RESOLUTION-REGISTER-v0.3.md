@@ -433,7 +433,7 @@ OQ-WP03-11 remains OPEN until evidence establishes all of the following:
 - JSON Pointer root, missing, escaping, array-index and exact immutable-revision resolution semantics are controlled.
 - Acceptance/test traceability covers schema-pin cases, unresolved preservation/resolution, mapping integrity, pointer handling and material-discrepancy blocking.
 - Gatty1's R-03 uniqueness/integrity observation is carried into the controlled test baseline.
-- Unrecovered WP03 source material has a formal Project Owner disposition; no missing source requirements/tests are reconstructed by inference.
+- BR-02 source-governance disposition of unrecovered WP03 source material — SATISFIED by formal Project Owner approval dated 11 December 2026. The source items remain UNRECOVERED; no missing source requirements/tests are reconstructed by inference.
 - Cross-document review confirms no competing operative representation or contradictory parent wording remains.
 - The Project Owner explicitly accepts closure. Closure does not itself authorise WP03 implementation.
 
