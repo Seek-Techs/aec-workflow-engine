@@ -418,8 +418,8 @@ Unchanged:
 4. An unresolved-only revision may remain unpinned. A mixed revision requires the exact schema pin for typed scope. Null pin, no typed rows or empty source JSON never means unrestricted scope.
 5. An unresolved assertion cannot establish/extend authority, satisfy a required typed dimension, produce a positive scope match or evidence unrestricted scope. No silent conversion is permitted.
 6. Resolution creates separately traceable typed scope under the exact immutable schema; the original unresolved assertion remains unchanged and retrievable.
-7. Source mapping supports one-to-many and many-to-one only where source meaning supports it. Each mapping row is one explicit edge; duplicate edges and cross-project/wrong-revision edges are prohibited.
-8. Source locations use source_field_name and field-relative RFC 6901 JSON Pointer. Empty pointer means root; missing pointer is not root; escaping and array-index semantics are explicit.
+7. Source mapping supports one-to-many and many-to-one only where source meaning supports it. Each mapping row is one ApprovalAuthorityScopeSourceMapping edge. Enforce uniqueness on (grant_revision_id, source_field_name, source_json_pointer, target_scope_id), rejecting duplicate edges without prohibiting supported cardinalities. Source and target must belong to the same project and exact grant revision.
+8. Source locations use source_field_name and field-relative RFC 6901 JSON Pointer. Empty pointer means the named field root; missing pointer is not root. Reject malformed non-empty pointer syntax and escape tokens other than ~0/~1. Reject invalid/out-of-range array indexes, including non-canonical leading-zero indexes and '-' when resolving an existing array value. Structural errors are not unresolved source meaning and must not fall back to root.
 9. Material discrepancies remain explicit and block positive scope interpretation until authorised disposition.
 10. Do not introduce a general-purpose GrantScopeSourceAssertion entity unless a later evidenced design review demonstrates necessity.
 
