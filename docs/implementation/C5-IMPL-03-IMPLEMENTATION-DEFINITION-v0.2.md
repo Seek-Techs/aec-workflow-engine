@@ -952,7 +952,7 @@ It remains bounded by C5-MIG-04 and does not introduce delegation, authority ver
 
 **Status: SUBMITTED FOR PROJECT OWNER CONSIDERATION — IMPLEMENTATION NOT AUTHORISED.**
 
-## 19. WP03 harmonisation clarification — DEC-01 and TECH-01
+## 22. WP03 harmonisation clarification — DEC-01 and TECH-01
 
 ### 19.1 Scope-schema pin and unresolved assertions (superseding §§4.2 and 7.1–7.3 to the extent of inconsistency)
 
