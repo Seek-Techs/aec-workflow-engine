@@ -87,6 +87,6 @@ The following planned acceptance cases supplement C5-AT-01–28 for the WP03 typ
 | WP03-HARM-09 | Pointer resolution is reproducible against exact immutable revision/source field. | Definition §8; increment allocation §9. |
 | WP03-HARM-10 | Material source/typed discrepancy blocks positive scope interpretation. | Definition §8; event specification §15. |
 | WP03-HARM-11 | Duplicate mapping edges are prevented by explicit uniqueness integrity. | Increment allocation §9; Gatty1 R-03 observation. |
-| WP03-HARM-12 | TECH-01 T31-A–T31-G immutability checks remain allocated. | Definition §19.3; increment allocation §9. |
+| WP03-HARM-12 | TECH-01 T31-A–T31-G immutability checks remain allocated. | Definition §22.3; increment allocation §9. |
 
 All WP03-HARM cases are PLANNED, NOT EXECUTED. They are acceptance/test traceability only and do not authorise implementation or test coding.
