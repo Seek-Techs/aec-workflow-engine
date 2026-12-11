@@ -13,18 +13,20 @@ PIG-WP03-01 remains PASS — accepted by the Project Owner. Gatty1's R-03 observ
 
 ## 2. Repository changes
 
-| Priority | Blocker | Proposed controlled change | State on this documentation branch |
+| Priority | Blocker | Controlled change | State on this documentation branch |
 |---|---|---|---|
 | 1 | BR-05 | File approved WP03-§5-DEC-01 as standalone decision record | Filed; PR review/merge pending |
 | 2 | BR-01 | Harmonise five parent specifications | Amendments staged; merge and post-merge consistency verification pending |
 | 3 | BR-06 | Add OQ-WP03-11 and closure conditions | Register entry staged; OQ remains OPEN |
 | 4 | BR-03 | Correct WP03 acceptance/test traceability | Planned traceability staged; no test execution claimed |
 | 5 | BR-04 | Incorporate mapping integrity, uniqueness and JSON Pointer | Requirements and planned tests staged; no implementation enforcement claimed |
-| 6 | BR-02 | Present formal source-gap disposition proposal | Proposal only; explicit Project Owner decision pending |
+| 6 | BR-02 | Formally disposition unrecovered source materials | CLOSED — Project Owner approved source-governance disposition on 11 December 2026 |
 
-## 3. BR-02 — formal disposition proposal
+## 3. BR-02 — approved source-governance disposition
 
 ### 3.1 Unrecovered source materials
+
+The following remain explicitly UNRECOVERED:
 
 - WP03-AC13–AC18.
 - WP03-T18–T40, including original wording and numbering gaps.
@@ -36,18 +38,37 @@ PIG-WP03-01 remains PASS — accepted by the Project Owner. Gatty1's R-03 observ
 
 These materials remain UNRECOVERED. No text, numbering, test intent or disposition has been reconstructed by inference. C503-AC01–AC18 are not substitutes for WP03-AC13–AC18.
 
-### 3.2 Proposed Project Owner disposition
+### 3.2 Project Owner decision — APPROVED
 
-The Project Owner is invited to approve this controlled limitation:
+On 11 December 2026, the Project Owner formally approved the BR-02 disposition proposal:
 
-1. Record every item above as UNRECOVERED and preserve known identifier ranges and numbering gaps exactly.
-2. Do not reconstruct missing acceptance criteria, tests, open questions, checklist items or reviewer dispositions from working drafts, C503 criteria, assistant-generated content or technical inference.
-3. Use the recovered authoritative WP03 v0.1 source (WP03-AC01–AC12 and WP03-T01–T17) plus separately identified, explicitly approved post-v0.1 decisions/clarifications (including DEC-01 and TECH-01) as the available WP03 source baseline.
-4. Treat WP03-HARM-01–12 as newly derived planned tests for approved DEC-01/TECH-01 semantics, not as replacements or reconstructions of WP03-T18–T40.
-5. Keep missing original criteria/tests outside the claimed coverage statement. The definition must state this limitation and must not claim complete historical source recovery.
-6. If missing source material is later recovered, assess it as a controlled delta before definition freeze or implementation; do not silently overwrite the approved baseline.
+> The identified WP03 source materials shall be formally recorded as unrecovered source limitations.
+>
+> The WP03 baseline may rely upon:
+> - recovered authoritative WP03 v0.1 material;
+> - approved Project Owner decisions, including DEC-01 and TECH-01;
+> - accepted harmonisation outcomes; and
+> - explicitly approved subsequent requirements.
+>
+> The unrecovered source items shall remain explicitly marked as unrecovered.
+>
+> No acceptance criterion, test definition, open-question record, review package content or checklist requirement shall be reconstructed, inferred or treated as recovered evidence without an independently verifiable source.
 
-**Proposed disposition:** ACCEPT THE UNRECOVERED SOURCE LIMITATION, subject to the controls above. This is a proposal, not an approved decision. BR-02 remains OPEN until the Project Owner explicitly accepts or rejects it.
+**Disposition: APPROVED. BR-02 is CLOSED as a source-governance disposition.**
+
+This closure is limited to the formal treatment of unrecovered source materials. It does not establish that the missing materials have been recovered, does not establish complete historical source coverage, and does not close any other readiness blocker or gate.
+
+If any missing source material is later recovered, it must be independently verified and processed as a controlled delta. It must not silently overwrite or be treated as part of the accepted baseline.
+
+### 3.3 Explicit limits of the decision
+
+The Project Owner expressly confirmed that BR-02 closure does not:
+
+- close OQ-WP03-11;
+- freeze the WP03 definition;
+- establish WP03 readiness;
+- authorise WP03 implementation; or
+- grant WP03 implementation authority.
 
 ## 4. Test and evidence status
 
@@ -56,14 +77,15 @@ WP03-HARM-01–12 are planned traceability cases only. No code, migrations or au
 ## 5. Governance status
 
 - PIG-WP03-01: PASS — Project Owner accepted.
-- OQ-WP03-11: OPEN — semantic direction approved; closure evidence and Owner closure decision pending.
+- BR-02: CLOSED — approved source-governance disposition; unrecovered items remain explicitly unrecovered.
+- OQ-WP03-11: OPEN — semantic direction approved; closure evidence and separate Owner closure decision pending.
 - BR-01: amendments staged; merge and post-merge verification pending.
-- BR-02: OPEN — formal disposition proposal awaits Project Owner decision.
 - BR-03: traceability staged; validation and merge pending.
 - BR-04: integrity and pointer requirements incorporated into planned baseline; implementation enforcement not tested or claimed.
 - BR-05: DEC-01 record staged; merge pending.
 - BR-06: OQ-WP03-11 entry staged; OQ remains OPEN pending closure conditions.
 - WP03 definition: NOT FROZEN.
+- WP03 readiness: NOT READY.
 - WP03 implementation: NOT AUTHORISED.
 
 This report does not authorise coding, migrations, model changes, implementation-test code or implementation activity. Merge remains subject to normal review and branch-protection controls.
