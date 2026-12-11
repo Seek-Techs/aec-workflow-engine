@@ -121,7 +121,7 @@ The test implementation must identify exact test IDs, expected results, fixtures
 
 This document is a precondition-closure artefact. It does not authorise coding, migration work, implementation branch creation, technical acceptance, merge or wider HIS-01/HIS-02 acceptance.
 
-## 9. WP03 harmonisation acceptance/test allocation
+## 10. WP03 harmonisation acceptance/test allocation
 
 The following planned cases derive from Project Owner-approved WP03-§5-DEC-01 Option A, TECH-01 and the accepted PIG-WP03-01 harmonisation package. They are new harmonisation traceability identifiers, not reconstructions of missing WP03-T18–T40. All are PLANNED and NOT EXECUTED.
 
