@@ -76,7 +76,7 @@ The following planned acceptance cases supplement C5-AT-01–28 for the WP03 typ
 
 | Traceability ID | Controlled semantic requirement | Planned test allocation |
 |---|---|---|
-| WP03-HARM-01 | Typed scope requires exact immutable schema pin. | Definition §7.1; increment allocation §9. |
+| WP03-HARM-01 | Typed scope requires exact immutable schema pin. | Definition §7.1; increment allocation §10. |
 | WP03-HARM-02 | Unresolved-only revision may be unpinned; mixed revision requires pin for typed records. | Definition §§7.1, 7.3; increment allocation §9. |
 | WP03-HARM-03 | Null pin/empty typed rows/empty source JSON do not mean unrestricted. | Definition §7.1; increment allocation §9. |
 | WP03-HARM-04 | Unresolved assertions cannot establish authority, satisfy typed dimensions or produce positive match. | Definition §§4.3, 7.3; increment allocation §9. |
