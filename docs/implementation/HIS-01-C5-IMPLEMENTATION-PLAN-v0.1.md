@@ -560,7 +560,7 @@ Unchanged:
 
 **Plan conclusion:** This plan establishes the proposed controlled route from the accepted C.5 design to an implementable, testable authority-history capability. It is not evidence that the capability has been implemented, verified or accepted.
 
-## 19. WP03-specific readiness gate and harmonised source semantics
+## 20. WP03-specific readiness gate and harmonised source semantics
 
 This section qualifies the programme-level gate table in §2.2 for WP03.
 
