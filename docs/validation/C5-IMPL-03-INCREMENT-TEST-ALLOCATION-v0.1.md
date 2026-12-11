@@ -132,9 +132,9 @@ The following planned cases derive from Project Owner-approved WP03-§5-DEC-01 O
 | WP03-HARM-03 | Null pin, empty typed collection and empty source JSON do not mean unrestricted. | No positive unrestricted-scope outcome. |
 | WP03-HARM-04 | Unresolved assertion is distinct from operative typed scope. | Cannot establish/extend authority, satisfy typed dimension, produce positive match or evidence unrestricted scope. |
 | WP03-HARM-05 | Original unresolved assertion and provenance remain immutable after resolution. | New typed scope/resolution separately attributable; original assertion remains retrievable. |
-| WP03-HARM-06 | Source mapping supports source-justified one-to-many and many-to-one edges. | Each row is one edge; duplicate source/target edge rejected. |
+| WP03-HARM-06 | Source mapping supports source-justified one-to-many and many-to-one edges. | Each row is one edge; supported cardinality is preserved. Duplicate-edge rejection is allocated separately to HARM-11. |
 | WP03-HARM-07 | Mapping project and revision consistency enforced. | Cross-project, wrong-parent and wrong-revision relationships rejected. |
-| WP03-HARM-08 | JSON Pointer follows RFC 6901 field-relative semantics. | Test empty root, missing pointer, ~0, ~1, nested object and array index. |
+| WP03-HARM-08 | JSON Pointer follows RFC 6901 field-relative semantics and rejects structurally invalid references. | Test empty root, missing pointer, malformed pointer syntax, invalid escapes (for example ~2), valid ~0/~1 decoding, nested objects, valid array indexes, invalid/out-of-range indexes and non-canonical leading-zero indexes. Structural errors must be rejected, not reclassified as unresolved source meaning or resolved as root. |
 | WP03-HARM-09 | Pointer resolves against exact immutable grant revision and named source field. | Missing pointer is not root; source JSON unchanged; resolution reproducible. |
 | WP03-HARM-10 | Material source/typed discrepancy blocks positive scope interpretation. | No automatic backfill, overwrite, silent reconciliation or permissive-source selection. |
 | WP03-HARM-11 | Duplicate mapping edges prevented by explicit uniqueness integrity. | Repeated source-field/pointer-to-scope edge rejected at persistence boundary. |
