@@ -120,3 +120,24 @@ The test implementation must identify exact test IDs, expected results, fixtures
 ## 9. Governance
 
 This document is a precondition-closure artefact. It does not authorise coding, migration work, implementation branch creation, technical acceptance, merge or wider HIS-01/HIS-02 acceptance.
+
+## 9. WP03 harmonisation acceptance/test allocation
+
+The following planned cases derive from Project Owner-approved WP03-§5-DEC-01 Option A, TECH-01 and the accepted PIG-WP03-01 harmonisation package. They are new harmonisation traceability identifiers, not reconstructions of missing WP03-T18–T40. All are PLANNED and NOT EXECUTED.
+
+| Test ID | Required assertion | Expected evidence / negative condition |
+|---|---|---|
+| WP03-HARM-01 | Operative typed scope requires exact immutable schema pin. | Typed revision without pin rejected; exact version identity retrievable. |
+| WP03-HARM-02 | Unresolved-only revision may be unpinned; mixed revision requires pin for typed records. | Unresolved-only remains unresolved; mixed typed scope without pin rejected. |
+| WP03-HARM-03 | Null pin, empty typed collection and empty source JSON do not mean unrestricted. | No positive unrestricted-scope outcome. |
+| WP03-HARM-04 | Unresolved assertion is distinct from operative typed scope. | Cannot establish/extend authority, satisfy typed dimension, produce positive match or evidence unrestricted scope. |
+| WP03-HARM-05 | Original unresolved assertion and provenance remain immutable after resolution. | New typed scope/resolution separately attributable; original assertion remains retrievable. |
+| WP03-HARM-06 | Source mapping supports source-justified one-to-many and many-to-one edges. | Each row is one edge; duplicate source/target edge rejected. |
+| WP03-HARM-07 | Mapping project and revision consistency enforced. | Cross-project, wrong-parent and wrong-revision relationships rejected. |
+| WP03-HARM-08 | JSON Pointer follows RFC 6901 field-relative semantics. | Test empty root, missing pointer, ~0, ~1, nested object and array index. |
+| WP03-HARM-09 | Pointer resolves against exact immutable grant revision and named source field. | Missing pointer is not root; source JSON unchanged; resolution reproducible. |
+| WP03-HARM-10 | Material source/typed discrepancy blocks positive scope interpretation. | No automatic backfill, overwrite, silent reconciliation or permissive-source selection. |
+| WP03-HARM-11 | Duplicate mapping edges prevented by explicit uniqueness integrity. | Repeated source-field/pointer-to-scope edge rejected at persistence boundary. |
+| WP03-HARM-12 | TECH-01 T31-A–T31-G immutability checks retained. | Direct PostgreSQL verification of schema definition/semantics identity and revision pin immutability. |
+
+These cases do not recreate missing original WP03 acceptance criteria or test IDs. WP03-AC13–AC18 and WP03-T18–T40 remain UNRECOVERED. C503-AC01–AC18 are not substitutes. Test code and execution remain prohibited until separate WP03 implementation authorisation.

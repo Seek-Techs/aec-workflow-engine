@@ -403,3 +403,42 @@ Unchanged:
 - MVP readiness unestablished.
 - No C.5 application implementation, migrations, APIs, or CI acceptance is claimed.
 - PR #11 remains a design-only pull request until separately reviewed and explicitly authorised for merge.
+
+## 18. OQ-WP03-11 — WP02 source assertions and WP03 typed scope
+
+**Question:** How should the four existing WP02 revision JSON fields relate to WP03 typed scope and unresolved source assertions without creating competing operative representations?
+
+**Project Owner semantic direction:** APPROVED — WP03-§5-DEC-01 Option A, 8 December 2026.
+
+### 18.1 Approved semantics
+
+1. Preserve permitted_action, matter_conditions, subject_conditions and limits_conditions as immutable grant-revision content assertions.
+2. Represent operative typed scope separately through ApprovalAuthorityScope, under the exact immutable ScopeSchemaVersion pinned to the parent revision.
+3. Preserve valid but uninterpretable source assertions through UnresolvedScopeAssertion; preserve later attributable dispositions through UnresolvedScopeAssertionResolution.
+4. An unresolved-only revision may remain unpinned. A mixed revision requires the exact schema pin for typed scope. Null pin, no typed rows or empty source JSON never means unrestricted scope.
+5. An unresolved assertion cannot establish/extend authority, satisfy a required typed dimension, produce a positive scope match or evidence unrestricted scope. No silent conversion is permitted.
+6. Resolution creates separately traceable typed scope under the exact immutable schema; the original unresolved assertion remains unchanged and retrievable.
+7. Source mapping supports one-to-many and many-to-one only where source meaning supports it. Each mapping row is one explicit edge; duplicate edges and cross-project/wrong-revision edges are prohibited.
+8. Source locations use source_field_name and field-relative RFC 6901 JSON Pointer. Empty pointer means root; missing pointer is not root; escaping and array-index semantics are explicit.
+9. Material discrepancies remain explicit and block positive scope interpretation until authorised disposition.
+10. Do not introduce a general-purpose GrantScopeSourceAssertion entity unless a later evidenced design review demonstrates necessity.
+
+### 18.2 Closure conditions
+
+OQ-WP03-11 remains OPEN until evidence establishes all of the following:
+
+- All five parent specifications consistently incorporate the approved semantics.
+- WP03 definition distinguishes typed scope, unresolved assertions and immutable WP02 source assertions.
+- Mapping cardinality, uniqueness, project/revision integrity, provenance and correction history are explicit.
+- JSON Pointer root, missing, escaping, array-index and exact immutable-revision resolution semantics are controlled.
+- Acceptance/test traceability covers schema-pin cases, unresolved preservation/resolution, mapping integrity, pointer handling and material-discrepancy blocking.
+- Gatty1's R-03 uniqueness/integrity observation is carried into the controlled test baseline.
+- Unrecovered WP03 source material has a formal Project Owner disposition; no missing source requirements/tests are reconstructed by inference.
+- Cross-document review confirms no competing operative representation or contradictory parent wording remains.
+- The Project Owner explicitly accepts closure. Closure does not itself authorise WP03 implementation.
+
+### 18.3 Status
+
+**OPEN — semantic direction approved; implementation-readiness closure evidence pending.**
+
+No automatic backfill, deletion, overwrite, silent reinterpretation, coding, migration or implementation-test activity is authorised by this entry.

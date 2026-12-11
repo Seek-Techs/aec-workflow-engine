@@ -100,3 +100,19 @@ Exact field and table normalisation; UUID/foreign-key implementation details con
 ## 13. Governance
 
 WP-02 remains frozen. HIS-01 and HIS-02 remain NOT PASSED. P5-T01 remains BLOCKED. Acceptance criteria remain unchanged and MVP readiness remains unestablished. This specification does not authorise implementation.
+
+## 14. WP03 typed scope and unresolved-source harmonisation
+
+This section supplements §6 and supersedes any inconsistent implication elsewhere in this specification.
+
+The four WP02 JSON fields permitted_action, matter_conditions, subject_conditions and limits_conditions remain immutable grant-revision content assertions. They are not overwritten, deleted, backfilled or silently reinterpreted by WP03.
+
+ApprovalAuthorityScope represents operative typed scope and must be associated with the exact parent ApprovalAuthorityRevision and exact immutable ScopeSchemaVersion. A typed-scope revision requires that pin. An unresolved-only revision may remain unpinned. A mixed revision requires the exact pin for its typed records. Null pin, no typed rows or an empty source JSON object never establishes unrestricted scope or absence of conditions.
+
+UnresolvedScopeAssertion preserves valid source information whose meaning cannot be established. It is not operative scope and cannot establish/extend authority, satisfy a required typed dimension, produce a positive scope match or evidence unrestricted scope. Preserve original wording, source instrument/version/location, source field/pointer, grant/revision, reason, provenance/evidence, actor/attribution quality and occurrence/recording times. UnresolvedScopeAssertionResolution records later attributable disposition without mutating the original assertion.
+
+Source-to-typed-scope mapping is explicit and project/revision-consistent. One source location may support multiple typed scope records and multiple source locations may support one typed scope record only where source meaning supports it. Each row is one explicit edge; duplicate edges are prohibited. Preserve mapping provenance and correction/supersession history; no silent reassignment or deletion.
+
+Source locations use source_field_name and a field-relative RFC 6901 source_json_pointer. Empty pointer "" means the root of the named source field; missing/invalid pointer is not root. Apply RFC 6901 escaping for ~ and / and preserve array-index resolution against the exact immutable grant revision. Original source JSON remains unchanged.
+
+Material discrepancy between WP02 assertions and WP03 typed scope remains explicit and blocks positive scope interpretation wherever material. No automatic backfill, overwrite, silent conversion or selection of the more permissive representation is permitted.

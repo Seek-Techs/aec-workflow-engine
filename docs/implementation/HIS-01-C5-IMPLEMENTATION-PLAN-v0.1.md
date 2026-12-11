@@ -559,3 +559,13 @@ Unchanged:
 - C5-IMPL-01 — Identity Foundation is in candidate implementation PR #13; CI verification and owner acceptance remain pending.
 
 **Plan conclusion:** This plan establishes the proposed controlled route from the accepted C.5 design to an implementable, testable authority-history capability. It is not evidence that the capability has been implemented, verified or accepted.
+
+## 19. WP03-specific readiness gate and harmonised source semantics
+
+This section qualifies the programme-level gate table in §2.2 for WP03.
+
+AD-20 records programme-level C5-IMPL-03 implementation authorisation as effective within its approved definition and boundaries. It does not dispense with the separate WP03-specific readiness gate. WP03 remains NOT AUTHORISED until the Project Owner separately accepts the completed WP03 readiness assessment, closes or formally dispositions all WP03 readiness blockers, and issues explicit WP03 implementation authorisation. A documentation merge, independent review PASS or CI result does not satisfy that gate.
+
+For WP03, the four WP02 JSON fields permitted_action, matter_conditions, subject_conditions and limits_conditions remain immutable source assertions. Operative typed scope requires the exact immutable schema pin. An unresolved-only revision may be unpinned; a mixed revision requires the pin for typed records. Null pin, empty typed scope and empty source JSON do not mean unrestricted scope.
+
+Source-to-typed mapping must be explicit, source-supported, provenance-backed, project/revision-consistent and support one-to-many/many-to-one only where source meaning supports it. Each mapping row is one edge; duplicate edges are prohibited. Source locations use source_field_name and field-relative RFC 6901 JSON Pointer with distinct root, missing-pointer, escaping and array-index semantics. Material discrepancies remain visible and block positive scope interpretation until authorised disposition.
