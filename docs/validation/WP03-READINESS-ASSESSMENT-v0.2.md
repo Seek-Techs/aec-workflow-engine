@@ -10,7 +10,9 @@
 
 **WP03 readiness remains NOT READY. WP03 implementation remains NOT AUTHORISED.**
 
-The documentation remediation has been staged in a documentation-only pull request. The proposed changes are not yet merged into main. BR-02 also remains open because the formal disposition of unrecovered source material is presented as a proposal and requires an explicit Project Owner decision. OQ-WP03-11 remains open pending all closure conditions and an explicit Owner closure decision.
+The documentation remediation is staged in documentation-only PR #26 and is not yet merged into main. The Project Owner has now formally approved the BR-02 source-governance disposition. Accordingly, **BR-02 is CLOSED for the limited purpose of formally accepting the identified unrecovered source materials as explicit source limitations**. The source materials themselves remain unrecovered and must not be reconstructed or represented as recovered evidence.
+
+OQ-WP03-11 remains OPEN pending its separate closure conditions and an explicit Project Owner closure decision. BR-02 closure does not close OQ-WP03-11, freeze the definition, establish readiness or authorise implementation.
 
 ## 2. Baseline
 
@@ -19,6 +21,7 @@ The documentation remediation has been staged in a documentation-only pull reque
 - DEC-01 Option A: Project Owner approved 8 December 2026.
 - TECH-01 Option A: Project Owner approved; T31-A–T31-G remain future verification cases.
 - Gatty1 R-03 observation: explicit mapping uniqueness/integrity attention retained.
+- BR-02 disposition: Project Owner APPROVED on 11 December 2026; BR-02 CLOSED as a source-governance disposition only.
 - AD-20: programme-level C5-IMPL-03 authorisation remains effective within its scope; it does not close the separate WP03-specific gate.
 
 ## 3. BR-01–BR-06 status
@@ -26,29 +29,31 @@ The documentation remediation has been staged in a documentation-only pull reque
 | Blocker | Staged remediation | Current disposition |
 |---|---|---|
 | BR-01 | Harmonisation addenda applied to the five parent specifications in PR #26. | STAGED — merge and post-merge cross-document verification pending. |
-| BR-02 | Formal proposal to accept unrecovered source limitations without reconstruction. | OPEN — Project Owner decision required. |
+| BR-02 | Project Owner approved the unrecovered-source disposition without reconstruction. | CLOSED — source-governance disposition only; identified source items remain UNRECOVERED. |
 | BR-03 | WP03-HARM-01–12 planned traceability added to increment allocation and matrix. | STAGED — review/merge pending; tests not executed. |
 | BR-04 | Mapping cardinality, explicit edge uniqueness, project/revision integrity, provenance and RFC 6901 semantics incorporated into planned baseline. | STAGED — review/merge pending; no implementation enforcement claimed. |
 | BR-05 | Standalone DEC-01 repository record filed on PR branch. | STAGED — merge pending. |
-| BR-06 | OQ-WP03-11 entry and explicit closure conditions added to Design Resolution Register. | STAGED — OQ remains OPEN until conditions and Owner closure decision are satisfied. |
+| BR-06 | OQ-WP03-11 entry and explicit closure conditions added to Design Resolution Register. | STAGED — OQ remains OPEN until conditions and separate Owner closure decision are satisfied. |
 
-## 4. Source completeness and proposed disposition
+## 4. Source completeness and approved disposition
 
 The following remain UNRECOVERED: WP03-AC13–AC18; WP03-T18–T40; OQ-WP03-01–10; the authoritative WP03 v0.2 source/review package; the original C1–C12 checklist; the four-part workflow_5.docx; and original review allocation/disposition records associated with the missing package.
 
 No missing wording, requirement, test intent, numbering or disposition has been reconstructed. C503-AC01–AC18 are not substitutes for WP03-AC13–AC18.
 
-The proposed disposition is to accept these source gaps as an explicit limitation, use recovered WP03 v0.1 (AC01–AC12 and T01–T17) plus separately approved later decisions/clarifications as the available baseline, and require any subsequently recovered material to be handled as a controlled delta. This proposal is not yet approved. BR-02 remains open.
+On 11 December 2026, the Project Owner approved the formal treatment of these items as unrecovered source limitations. The WP03 baseline may rely on recovered authoritative WP03 v0.1 material, approved Project Owner decisions including DEC-01 and TECH-01, accepted harmonisation outcomes, and explicitly approved subsequent requirements. No missing source content may be reconstructed, inferred or treated as recovered evidence without an independently verifiable source.
+
+**BR-02 is CLOSED as a source-governance disposition.** This does not mean that any listed source item has been recovered or that historical source coverage is complete. Any subsequently recovered item must be independently verified and handled as a controlled delta.
 
 ## 5. Definition and test traceability
 
-The staged documents now express the DEC-01 distinction between operative typed scope and unresolved assertions, preserve the four WP02 JSON fields as immutable assertions, and specify explicit source-to-scope mapping. RFC 6901 root, missing-pointer, escaping, array-index and exact immutable-revision semantics are identified. The new WP03-HARM-01–12 cases cover the approved semantics and Gatty1's R-03 observation.
+The staged documents express the DEC-01 distinction between operative typed scope and unresolved assertions, preserve the four WP02 JSON fields as immutable assertions, and specify explicit source-to-scope mapping. RFC 6901 root, missing-pointer, escaping, array-index and exact immutable-revision semantics are identified. The new WP03-HARM-01–12 cases cover the approved semantics and Gatty1's R-03 observation.
 
 These cases are PLANNED, NOT EXECUTED. No implementation test code, migration or database constraint has been created or verified. T31-A–T31-G remain future direct-PostgreSQL verification cases.
 
 ## 6. OQ-WP03-11 closure
 
-**OQ-WP03-11 remains OPEN.** Its semantic direction is approved, but closure requires: merged and consistent parent specifications; complete controlled mapping and pointer requirements; acceptance/test traceability; formal disposition of unrecovered source material; independent consistency review; and explicit Project Owner closure acceptance.
+**OQ-WP03-11 remains OPEN.** Its semantic direction is approved, and BR-02 source-governance disposition is now complete. OQ closure still requires: merged and consistent parent specifications; complete controlled mapping and pointer requirements; acceptance/test traceability; independent consistency review; and a separate explicit Project Owner closure acceptance.
 
 Closing OQ-WP03-11 will not itself authorise WP03 implementation.
 
@@ -56,17 +61,18 @@ Closing OQ-WP03-11 will not itself authorise WP03 implementation.
 
 **Recommendation: DO NOT AUTHORISE WP03 IMPLEMENTATION.**
 
-Before reassessment, require: PR #26 review and merge; post-merge verification of all changed documents; Project Owner decision on BR-02; closure evidence for OQ-WP03-11; and confirmation that no unreconciled source/specification contradiction remains.
+Before reassessment, require: PR #26 review and merge; post-merge verification of all changed documents; closure evidence for OQ-WP03-11; and confirmation that no unreconciled source/specification contradiction remains. BR-02 is no longer a pending Owner decision, but its source limitations remain part of the controlled baseline.
 
 ## 8. Governance statement
 
 - PIG-WP03-01: PASS — ACCEPTED.
 - BR-01: STAGED — pending merge and verification.
-- BR-02: OPEN — Owner disposition required.
+- BR-02: CLOSED — approved source-governance disposition; source items remain UNRECOVERED.
 - BR-03: STAGED — planned traceability, not executed tests.
 - BR-04: STAGED — planned integrity/pointer controls, not implemented.
 - BR-05: STAGED — DEC-01 record pending merge.
 - BR-06: STAGED — OQ-WP03-11 remains OPEN.
+- OQ-WP03-11: OPEN — separate closure conditions and Owner acceptance pending.
 - WP03 definition: NOT FROZEN.
 - WP03 readiness: NOT READY.
 - WP03 implementation: NOT AUTHORISED.
