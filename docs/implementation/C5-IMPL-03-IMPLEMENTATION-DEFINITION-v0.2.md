@@ -954,7 +954,7 @@ It remains bounded by C5-MIG-04 and does not introduce delegation, authority ver
 
 ## 22. WP03 harmonisation clarification — DEC-01 and TECH-01
 
-### 19.1 Scope-schema pin and unresolved assertions (superseding §§4.2 and 7.1–7.3 to the extent of inconsistency)
+### 22.1 Scope-schema pin and unresolved assertions (superseding §§4.2 and 7.1–7.3 to the extent of inconsistency)
 
 Operative typed ApprovalAuthorityScope records require the exact immutable ScopeSchemaVersion. Each typed scope record must reference that version directly or inherit it only through a strictly enforced, unambiguous parent-revision relationship.
 
@@ -966,7 +966,7 @@ UnresolvedScopeAssertion is not ApprovalAuthorityScope. It cannot establish or e
 
 Structurally invalid typed records are not made acceptable by labelling them unresolved. Cross-project, wrong-parent, missing-schema-for-typed-scope and schema-mismatch conditions are structural integrity failures. Do not silently repair or substitute a newer schema.
 
-### 19.2 WP02 source assertions and source mapping (supplementing §8)
+### 22.2 WP02 source assertions and source mapping (supplementing §8)
 
 The four existing WP02 JSON fields — permitted_action, matter_conditions, subject_conditions and limits_conditions — remain immutable grant-revision content assertions. WP03 typed scope is a separately traceable interpretation; it does not overwrite, delete, backfill or silently reinterpret those fields.
 
@@ -976,14 +976,14 @@ A source location is identified by source_field_name and a field-relative RFC 69
 
 Material discrepancies between WP02 source assertions and WP03 typed scope remain explicit, attributable and unresolved until authorised disposition. They block positive scope interpretation wherever material. The evaluator must not choose whichever representation produces a positive result.
 
-### 19.3 TECH-01 immutable schema interpretation
+### 22.3 TECH-01 immutable schema interpretation
 
 Preserve the WP01 canonical_sha256 calculation over canonicalised ScopeSchemaVersion.definition unchanged. Preserve comparison_semantics_version as a separate mandatory field and exact ScopeSchemaVersion.version_id as authoritative schema identity. Retain application-level and PostgreSQL whole-row immutability controls. T31-A–T31-G remain required direct-PostgreSQL verification cases. No composite fingerprint, external signing, privileged-operator tamper-resistance or runtime semantics-version support is claimed.
 
-### 19.4 WP03-specific readiness gate
+### 22.4 WP03-specific readiness gate
 
 Programme-level AD-20 does not close the separate WP03-specific readiness gate. WP03 implementation remains NOT AUTHORISED until the Project Owner separately accepts the completed WP03 readiness assessment and issues explicit WP03 implementation authorisation. No coding, migration, model, implementation-test or implementation-branch activity is authorised by this definition.
 
-### 19.5 Source completeness qualification
+### 22.5 Source completeness qualification
 
 WP03-AC13–AC18, WP03-T18–T40, OQ-WP03-01–10, the original C1–C12 checklist, four-part workflow_5.docx and the separate authoritative WP03 v0.2 source/review package remain UNRECOVERED. They are not reconstructed by this definition. C503-AC01–AC18 are not substitutes for missing WP03 acceptance criteria. Their disposition requires a separate Project Owner decision.
