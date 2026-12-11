@@ -76,17 +76,17 @@ The following planned acceptance cases supplement C5-AT-01–28 for the WP03 typ
 
 | Traceability ID | Controlled semantic requirement | Planned test allocation |
 |---|---|---|
-| WP03-HARM-01 | Typed scope requires exact immutable schema pin. | Definition §7.1; increment allocation §10. |
-| WP03-HARM-02 | Unresolved-only revision may be unpinned; mixed revision requires pin for typed records. | Definition §§7.1, 7.3; increment allocation §9. |
-| WP03-HARM-03 | Null pin/empty typed rows/empty source JSON do not mean unrestricted. | Definition §7.1; increment allocation §9. |
-| WP03-HARM-04 | Unresolved assertions cannot establish authority, satisfy typed dimensions or produce positive match. | Definition §§4.3, 7.3; increment allocation §9. |
-| WP03-HARM-05 | Resolution preserves original unresolved assertion. | Definition §§7.3, 8; increment allocation §9. |
-| WP03-HARM-06 | Source mapping supports source-justified one-to-many/many-to-one. | Definition §8; increment allocation §9. |
-| WP03-HARM-07 | Mapping uniqueness and project/revision integrity are enforced. | Definition §8; increment allocation §9. |
-| WP03-HARM-08 | JSON Pointer follows RFC 6901 field-relative rules. | Definition §8; increment allocation §9. |
-| WP03-HARM-09 | Pointer resolution is reproducible against exact immutable revision/source field. | Definition §8; increment allocation §9. |
-| WP03-HARM-10 | Material source/typed discrepancy blocks positive scope interpretation. | Definition §8; event specification §15. |
-| WP03-HARM-11 | Duplicate mapping edges are prevented by explicit uniqueness integrity. | Increment allocation §9; Gatty1 R-03 observation. |
-| WP03-HARM-12 | TECH-01 T31-A–T31-G immutability checks remain allocated. | Definition §22.3; increment allocation §9. |
+| WP03-HARM-01 | Typed scope requires exact immutable schema pin. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-02 | Unresolved-only revision may be unpinned; mixed revision requires pin for typed records. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-03 | Null pin/empty typed rows/empty source JSON do not mean unrestricted. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-04 | Unresolved assertions cannot establish authority, satisfy typed dimensions or produce positive match. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-05 | Resolution preserves original unresolved assertion. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-06 | Source mapping supports source-justified one-to-many/many-to-one without duplicate-edge test overlap. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-07 | Mapping project and exact-revision consistency are enforced. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-08 | JSON Pointer follows RFC 6901 field-relative rules, including malformed escape and invalid array-index rejection. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-09 | Pointer resolution is reproducible against exact immutable revision/source field. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-10 | Material source/typed discrepancy blocks positive scope interpretation. | Definition §22.2; event specification §15. |
+| WP03-HARM-11 | Duplicate mapping edges are prevented by explicit uniqueness integrity. | Definition §22.2; event specification §15; increment allocation §10; Gatty1 R-03 observation. |
+| WP03-HARM-12 | TECH-01 T31-A–T31-G immutability checks remain allocated. | Definition §22.3; increment allocation §10. |
 
 All WP03-HARM cases are PLANNED, NOT EXECUTED. They are acceptance/test traceability only and do not authorise implementation or test coding.
