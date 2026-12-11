@@ -130,6 +130,8 @@ UnresolvedScopeAssertion is not operative typed scope. It cannot establish/exten
 
 Source-to-scope mapping supports one-to-many and many-to-one only where source meaning supports it. Each row is one explicit edge. Duplicate edges, cross-project relationships and wrong-revision relationships are rejected. Preserve exact source_field_name and field-relative RFC 6901 source_json_pointer. Empty pointer means the named field root; missing/invalid pointer is not root. Apply RFC 6901 escaping and array-index semantics. Resolve against the exact immutable grant revision; do not alter source JSON.
 
-Mapping integrity requires an explicit uniqueness rule for the source-field/pointer-to-target-scope edge, plus project and revision consistency. Preserve provenance and correction/supersession history. Do not silently reassign mappings.
+Mapping integrity requires an explicit uniqueness rule on (grant_revision_id, source_field_name, source_json_pointer, target_scope_id). This rejects a duplicate edge while preserving source-supported one-to-many and many-to-one mappings. Enforce same-project and exact-grant-revision consistency between source and target. Preserve provenance and correction/supersession history. Do not silently reassign mappings.
+
+For JSON Pointer resolution, accept the empty string only as the root of the named source field; otherwise require valid RFC 6901 pointer syntax. Reject malformed pointer syntax and escape sequences other than ~0 and ~1. Reject invalid or out-of-range array indexes, including non-canonical leading-zero indexes; a structural pointer error is not an unresolved source assertion and must never fall back to the root. Resolve only against the exact immutable grant revision and named source field.
 
 The evaluator must not choose whichever representation produces a positive result or silently reconcile material discrepancies.
