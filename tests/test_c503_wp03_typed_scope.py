@@ -543,3 +543,275 @@ class C503WP03TypedScopeTests(TestCase):
         self.create_scope()
         with self.assertRaises(IrreversibleError):
             migration.reverse_wp03_if_empty(global_apps, None)
+
+
+    def _raw_scope_insert(self, *, project_id=None, schema_version_id=None, revision_id=None):
+        import json
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO history_approvalauthorityscope
+                (scope_id, project_id, dimension_code, typed_value, comparison_operator,
+                 subject_reference, source_wording, occurred_at, recorded_at,
+                 creator_identity_id, creator_account_binding_id, creator_binding_status_event_id,
+                 creator_attribution_status, created_by_id, revision_id, schema_version_id)
+                VALUES (%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                [uuid.uuid4(), project_id or self.project, "work_package", json.dumps("N1-DRAIN"), "eq",
+                 "", "", None, timezone.now(), None, None, None, "account_only_unverified",
+                 self.user.pk, revision_id or self.revision.revision_id,
+                 schema_version_id or self.schema.version_id],
+            )
+
+    def _raw_assertion_insert(self, *, project_id=None, revision_id=None, disputed_scope_id=None):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO history_unresolvedscopeassertion
+                (assertion_id, project_id, source_field_name, source_json_pointer,
+                 original_wording, reason, source_reference, occurred_at, recorded_at,
+                 creator_identity_id, creator_account_binding_id, creator_binding_status_event_id,
+                 creator_attribution_status, created_by_id, disputed_scope_id, revision_id)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                [uuid.uuid4(), project_id or self.project, "permitted_action", "/code", "",
+                 "ILLUSTRATIVE: direct SQL assertion", "ILLUSTRATIVE: direct SQL",
+                 None, timezone.now(), None, None, None, "account_only_unverified",
+                 self.user.pk, disputed_scope_id, revision_id or self.revision.revision_id],
+            )
+
+    def _raw_mapping_insert(self, *, project_id=None, revision_id=None, target_scope_id=None,
+                            source_pointer="/code", supersedes_mapping_id=None):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO history_approvalauthorityscopesourcemapping
+                (mapping_id, project_id, source_field_name, source_json_pointer,
+                 mapping_reason, source_reference, correction_reason, occurred_at, recorded_at,
+                 creator_identity_id, creator_account_binding_id, creator_binding_status_event_id,
+                 creator_attribution_status, created_by_id, revision_id, supersedes_mapping_id, target_scope_id)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                [uuid.uuid4(), project_id or self.project, "permitted_action", source_pointer,
+                 "ILLUSTRATIVE: direct SQL mapping", "ILLUSTRATIVE: direct SQL",
+                 "ILLUSTRATIVE: correction" if supersedes_mapping_id else "",
+                 None, timezone.now(), None, None, None, "account_only_unverified",
+                 self.user.pk, revision_id or self.revision.revision_id,
+                 supersedes_mapping_id, target_scope_id],
+            )
+
+    def test_postgresql_rejects_scope_with_schema_other_than_parent_pin(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        other_schema = ScopeSchemaVersion.objects.create(
+            project_id=self.project,
+            schema_code="AUTH_SCOPE",
+            version_label="3.0",
+            definition=self.schema.definition,
+            comparison_semantics_version="3",
+            source_reference="ILLUSTRATIVE: other schema",
+            created_by=self.user,
+        )
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                self._raw_scope_insert(schema_version_id=other_schema.version_id)
+
+    def test_postgresql_rejects_assertion_disputed_scope_from_other_revision(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        authority = ApprovalAuthority.objects.create(project_id=self.project, created_by=self.user)
+        other_revision = ApprovalAuthorityRevision.objects.create(
+            authority=authority,
+            project_id=self.project,
+            revision_label="DISPUTED-SCOPE",
+            permitted_action={"code": "approve_work"},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: INSTRUMENT-DISPUTED",
+            source_reference="ILLUSTRATIVE: source",
+            source_location={"page": 4},
+            scope_schema_version=self.schema,
+            created_by=self.user,
+        )
+        disputed = self.create_scope(revision=other_revision)
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                self._raw_assertion_insert(disputed_scope_id=disputed.scope_id)
+
+    def test_postgresql_rejects_mapping_target_from_other_revision(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        authority = ApprovalAuthority.objects.create(project_id=self.project, created_by=self.user)
+        other_revision = ApprovalAuthorityRevision.objects.create(
+            authority=authority,
+            project_id=self.project,
+            revision_label="MAPPING-TARGET",
+            permitted_action={"code": "approve_work"},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: INSTRUMENT-MAPPING",
+            source_reference="ILLUSTRATIVE: source",
+            source_location={"page": 5},
+            scope_schema_version=self.schema,
+            created_by=self.user,
+        )
+        other_scope = self.create_scope(revision=other_revision)
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                self._raw_mapping_insert(target_scope_id=other_scope.scope_id)
+
+    def test_postgresql_rejects_resolution_resulting_scope_from_other_revision(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        assertion = self.create_assertion()
+        authority = ApprovalAuthority.objects.create(project_id=self.project, created_by=self.user)
+        other_revision = ApprovalAuthorityRevision.objects.create(
+            authority=authority,
+            project_id=self.project,
+            revision_label="RESOLUTION-TARGET",
+            permitted_action={"code": "approve_work"},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: INSTRUMENT-RESOLUTION",
+            source_reference="ILLUSTRATIVE: source",
+            source_location={"page": 6},
+            scope_schema_version=self.schema,
+            created_by=self.user,
+        )
+        other_scope = self.create_scope(revision=other_revision)
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO history_unresolvedscopeassertionresolution
+                        (resolution_id, project_id, sequence_no, disposition_code, materiality_outcome,
+                         reason, source_reference, actor_kind, actor_display_name, actor_organisation_id,
+                         occurred_at, recorded_at, time_quality, effective_at, actor_id, assertion_id,
+                         resulting_scope_id, supersedes_resolution_id)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        [uuid.uuid4(), self.project, 1, "typed_scope_recorded", "not_applicable",
+                         "ILLUSTRATIVE: wrong revision", "ILLUSTRATIVE: direct SQL",
+                         "individual", self.user.get_username(), None, timezone.now(), timezone.now(),
+                         "exact", None, self.user.pk, assertion.assertion_id, other_scope.scope_id, None],
+                    )
+
+    def test_postgresql_rejects_mapping_correction_sequence_gap(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        scope = self.create_scope()
+        mapping = self.create_mapping(scope)
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO history_approvalauthorityscopesourcemappingcorrection
+                        (correction_id, project_id, correction_sequence, corrected_mapping_reason,
+                         corrected_source_reference, correction_reason, actor_kind, actor_display_name,
+                         actor_organisation_id, occurred_at, recorded_at, time_quality, actor_id, mapping_id)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        [uuid.uuid4(), self.project, 2, "ILLUSTRATIVE: corrected rationale",
+                         "ILLUSTRATIVE: corrected source", "ILLUSTRATIVE: correction",
+                         "individual", self.user.get_username(), None, timezone.now(), timezone.now(),
+                         "exact", self.user.pk, mapping.mapping_id],
+                    )
+
+    def test_postgresql_rejects_second_mapping_successor(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        first_scope = self.create_scope()
+        second_scope = self.create_scope()
+        original = self.create_mapping(first_scope, source_json_pointer="/code")
+        self.create_mapping(
+            first_scope, source_json_pointer="/area",
+            supersedes_mapping=original, correction_reason="First changed edge.",
+        )
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                self._raw_mapping_insert(
+                    target_scope_id=second_scope.scope_id,
+                    source_pointer="/area",
+                    supersedes_mapping_id=original.mapping_id,
+                )
+
+    def test_postgresql_rejects_missing_wp03_evidence_target(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        asset = EvidenceAsset.objects.create(
+            project_id=self.project,
+            file=SimpleUploadedFile("missing-target.txt", b"evidence", content_type="text/plain"),
+            file_name="missing-target.txt",
+            media_type="text/plain",
+            file_size=8,
+            content_hash="e" * 64,
+            uploaded_by=self.user,
+        )
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                EvidenceLink.objects.create(
+                    evidence_asset=asset,
+                    target_type="unresolved_scope_assertion",
+                    target_record_id=uuid.uuid4(),
+                    target_revision_id=self.revision.revision_id,
+                    purpose=EvidenceLink.PURPOSE_SUPPORTS,
+                    created_by=self.user,
+                )
+
+    def test_postgresql_rejects_cross_project_wp03_evidence_asset(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        assertion = self.create_assertion()
+        asset = EvidenceAsset.objects.create(
+            project_id=uuid.uuid4(),
+            file=SimpleUploadedFile("cross-project.txt", b"evidence", content_type="text/plain"),
+            file_name="cross-project.txt",
+            media_type="text/plain",
+            file_size=8,
+            content_hash="f" * 64,
+            uploaded_by=self.user,
+        )
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                EvidenceLink.objects.create(
+                    evidence_asset=asset,
+                    target_type="unresolved_scope_assertion",
+                    target_record_id=assertion.assertion_id,
+                    target_revision_id=self.revision.revision_id,
+                    purpose=EvidenceLink.PURPOSE_SUPPORTS,
+                    created_by=self.user,
+                )
+
+    def test_postgresql_update_and_delete_are_blocked_for_all_wp03_tables(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        scope = self.create_scope()
+        assertion = self.create_assertion()
+        mapping = self.create_mapping(scope)
+        resolution = self.create_resolution(assertion)
+        correction = ApprovalAuthorityScopeSourceMappingCorrection.objects.create(
+            project_id=self.project,
+            mapping=mapping,
+            correction_sequence=1,
+            corrected_mapping_reason="Corrected mapping rationale.",
+            corrected_source_reference="ILLUSTRATIVE: corrected source",
+            correction_reason="ILLUSTRATIVE: correction basis",
+            actor=self.user,
+            actor_kind="individual",
+            actor_display_name=self.user.get_username(),
+            occurred_at=timezone.now(),
+            time_quality="exact",
+        )
+        mutations = [
+            (ApprovalAuthorityScope.objects.filter(pk=scope.pk), {"typed_value": "CHANGED"}),
+            (UnresolvedScopeAssertion.objects.filter(pk=assertion.pk), {"reason": "CHANGED"}),
+            (UnresolvedScopeAssertionResolution.objects.filter(pk=resolution.pk), {"reason": "CHANGED"}),
+            (ApprovalAuthorityScopeSourceMapping.objects.filter(pk=mapping.pk), {"mapping_reason": "CHANGED"}),
+            (ApprovalAuthorityScopeSourceMappingCorrection.objects.filter(pk=correction.pk), {"correction_reason": "CHANGED"}),
+        ]
+        for queryset, values in mutations:
+            with self.subTest(operation="update", model=queryset.model.__name__):
+                with self.assertRaises(DatabaseError):
+                    with transaction.atomic():
+                        queryset.update(**values)
+        deletions = [
+            ApprovalAuthorityScope.objects.filter(pk=scope.pk),
+            UnresolvedScopeAssertion.objects.filter(pk=assertion.pk),
+            UnresolvedScopeAssertionResolution.objects.filter(pk=resolution.pk),
+            ApprovalAuthorityScopeSourceMapping.objects.filter(pk=mapping.pk),
+            ApprovalAuthorityScopeSourceMappingCorrection.objects.filter(pk=correction.pk),
+        ]
+        for queryset in deletions:
+            with self.subTest(operation="delete", model=queryset.model.__name__):
+                with self.assertRaises(DatabaseError):
+                    with transaction.atomic():
+                        queryset.delete()
