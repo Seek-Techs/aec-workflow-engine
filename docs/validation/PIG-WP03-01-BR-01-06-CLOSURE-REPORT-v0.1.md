@@ -172,3 +172,22 @@ The current governance position is:
 - WP03-HARM-01–12: PLANNED, NOT EXECUTED.
 
 This addendum records a governance decision only. It does not evidence implementation, database enforcement, test execution or implementation acceptance. No WP03 application code, models, migrations, application logic, implementation-test code or WP03 development activity is authorised. Separate explicit Project Owner implementation authorisation remains mandatory after the fresh readiness assessment.
+
+
+## 7.6 Superseding current-status clarification — 14 December 2026
+
+This section supersedes the pre-acceptance OQ status in §7.2 (BR-06) and §7.3. Those statements accurately record the assessment before the Project Owner's decision; they are not the current status.
+
+The Project Owner expressly accepted OQ-WP03-11 closure on 14 December 2026. **OQ-WP03-11 is CLOSED.** BR-02 remains CLOSED as a source-governance disposition only, and the identified source materials remain UNRECOVERED.
+
+PR #27 was merged on 14 December 2026 (merge commit `0349dfe559b43a3b65a26e2b0f2fee747693295f`). Gatty1's GitHub review was APPROVED. Django foundation CI run #392 completed SUCCESS; its steps included Django checks, migration consistency, migration execution, database smoke test and pytest. This is foundation CI evidence, not WP03-HARM or T31 test execution.
+
+The fresh WP03 Readiness Assessment v0.4 concludes **NOT READY**. The complete C5-IMPL-03 Definition v0.2 remains submitted for Project Owner consideration under §§19 and 21; the OQ closure decision does not accept that complete definition, freeze WP03, establish readiness or authorise implementation.
+
+Current governance status:
+- OQ-WP03-11: CLOSED.
+- C5-IMPL-03 Definition v0.2: Project Owner consideration pending.
+- WP03 definition: NOT FROZEN.
+- WP03 readiness: NOT READY.
+- WP03 implementation: NOT AUTHORISED.
+- WP03-HARM-01–12 and TECH-01 T31-A–T31-G: PLANNED, NOT EXECUTED.
