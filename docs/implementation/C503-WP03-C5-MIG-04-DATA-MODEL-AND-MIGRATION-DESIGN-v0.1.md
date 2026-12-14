@@ -1,9 +1,9 @@
-# C503-WP03 — C5-MIG-04 Implementation Design and Data-Model Specification v0.1
+# C503-WP03 — C5-MIG-04 Implementation Design and Data-Model Specification v0.2
 
 **Product:** AEC Workflow Intelligence Engine  
 **Workstream:** HIS-01.C.5 / C5-IMPL-03  
 **Increment:** C503-WP03 — Typed Grant Scope and Unresolved Source Traceability  
-**Status:** DRAFT FOR INDEPENDENT TECHNICAL REVIEW  
+**Status:** DESIGN FROZEN v0.2 — APPROVED FOR WP03 IMPLEMENTATION  
 **Design baseline:** `main` at `e307f2bc123cbbce253ec36e687dde5efdf39b33`  
 **Controlling definition:** C5-IMPL-03 Implementation Definition v0.2, including §§22.1–22.3  
 **Owner authorisation:** Explicit Project Owner instruction, 14 December 2026; implementation activity authorised within C5-IMPL-03 v0.2 and C5-MIG-04 boundaries  
@@ -175,7 +175,7 @@ erDiagram
       uuid resulting_scope_id FK
       text reason
     }
-    ApprovalAuthorityScopeSourceMapping {
+    ApprovalAuthorityScopeSourceMappingCorrection ||--o{ ApprovalAuthorityScopeSourceMapping : corrects_metadata_for\n    ApprovalAuthorityScopeSourceMapping {
       uuid mapping_id PK
       uuid revision_id FK
       uuid scope_id FK
@@ -231,7 +231,7 @@ The diagram shows logical cardinality only. Physical constraints below are autho
 | `original_wording` | Text | Where textual wording exists | Preserve the source wording; do not rewrite the parent JSON. |
 | `reason` | Text | Yes | Why the source assertion cannot currently be represented as typed scope. |
 | `source_reference` | Text | Yes | Provenance reference; the exact grant revision remains the controlling source container. |
-| `evidence_link` | FK to existing EvidenceLink, PROTECT | Optional | Supporting evidence, if a registered evidence link exists. |
+
 | `created_by` | FK to authenticated account, PROTECT | Yes | Recording account. |
 | `creator attribution fields` | Existing grant attribution pattern | Yes | Preserve attribution quality; do not infer a person from an account. |
 | `occurred_at` | Timestamp with time zone, nullable | Where known | Source occurrence time. |
@@ -241,7 +241,7 @@ The diagram shows logical cardinality only. Physical constraints below are autho
 
 1. The assertion must point to a valid value in one of the four immutable WP02 JSON fields on its exact parent revision.
 2. A malformed pointer, invalid escape token, invalid array index or missing path is a structural error. It must be rejected, not recorded as unresolved source meaning.
-3. The original assertion, source field, pointer, parent revision, wording, reason, provenance, evidence and attribution remain retrievable.
+3. The original assertion, source field, pointer, parent revision, wording, reason, provenance and attribution remain retrievable; supporting evidence is linked through the existing EvidenceLink target mechanism.
 4. An unresolved assertion cannot establish or extend authority, satisfy a required typed dimension, produce a positive scope match or evidence unrestricted scope.
 5. An unresolved assertion must not be silently converted into an `ApprovalAuthorityScope`.
 6. An unresolved-only revision may have a NULL `scope_schema_version`; this does not mean unrestricted scope.
@@ -353,7 +353,7 @@ For each typed scope row, validate against the exact `ScopeSchemaVersion.definit
 5. Any required subject/reference is present and structurally valid.
 6. The exact `comparison_semantics_version` is retained and retrievable from the pinned schema version.
 
-Do not silently coerce values or substitute a schema. **Decimal representation — frozen decision DD-06:** where a pinned schema dimension has `value_type = "decimal"`, the JSON value is a JSON string containing a canonical base-10 decimal, never a JSON number or binary float. Apply the schema's precision/scale constraints before canonicalisation. Canonical form has no leading plus sign, no exponent, no unnecessary leading zeroes, no trailing fractional zeroes, no decimal point for an integer, and represents all zero values as `"0"`. The accepted grammar is `-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?`; reject negative zero and non-canonical input rather than silently coercing it. Parse with exact decimal arithmetic in Python and validate the same lexical/value contract in PostgreSQL. This changes no `ScopeSchemaVersion.canonical_sha256` rule because that digest remains exclusively over the immutable schema definition.
+Do not silently coerce values or substitute a schema. **Decimal representation — frozen decision DD-06:** where a pinned schema dimension has `value_type = "decimal"`, the JSON value is a JSON string containing a canonical base-10 decimal, never a JSON number or binary float. Apply the schema's precision/scale constraints before canonicalisation. Canonical form has no leading plus sign, no exponent, no unnecessary leading zeroes, no trailing fractional zeroes, no decimal point for an integer, and represents all zero values as `"0"`. The accepted grammar is `-?(0|[1-9][0-9]*)(\.[0-9]*[1-9])?`; reject negative zero and non-canonical input rather than silently coercing it. Parse with exact decimal arithmetic in Python and validate the same lexical/value contract in PostgreSQL. This changes no `ScopeSchemaVersion.canonical_sha256` rule because that digest remains exclusively over the immutable schema definition.
 
 ### 6.3 Schema immutability and digest
 
