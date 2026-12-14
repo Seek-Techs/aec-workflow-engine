@@ -639,7 +639,7 @@ class UnresolvedScopeAssertionResolution(models.Model):
         raise ValidationError("Resolution history cannot be deleted.")
 
 
-class ApprovalAuthorityScopeSourceMapping(models.Model):
+class ApprovalAuthorityScopeSourceMapping(GrantCreatorAttributionMixin, models.Model):
     """One immutable edge from an exact WP02 source pointer to one typed scope row."""
     mapping_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     project_id = models.UUIDField(db_index=True)
@@ -659,19 +659,6 @@ class ApprovalAuthorityScopeSourceMapping(models.Model):
     correction_reason = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_scope_source_mappings"
-    )
-    creator_identity = models.ForeignKey(
-        "history.IndividualIdentity", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
-    )
-    creator_account_binding = models.ForeignKey(
-        "history.IndividualAccountBinding", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
-    )
-    creator_binding_status_event = models.ForeignKey(
-        "history.IdentityBindingStatusEvent", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
-    )
-    creator_attribution_status = models.CharField(
-        max_length=32, choices=GrantCreatorAttributionMixin.ATTRIBUTION_CHOICES,
-        default=GrantCreatorAttributionMixin.ATTRIBUTION_ACCOUNT_ONLY,
     )
     occurred_at = models.DateTimeField(null=True, blank=True)
     recorded_at = models.DateTimeField(auto_now_add=True)
