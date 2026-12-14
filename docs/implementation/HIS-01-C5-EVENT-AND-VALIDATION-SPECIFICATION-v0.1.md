@@ -117,3 +117,21 @@ Implement the complete C5-AT-01–28 suite, including two-view tests and later m
 ## 14. Governance
 
 WP-02 remains frozen. HIS-01/HIS-02 remain NOT PASSED. P5-T01 remains BLOCKED. Acceptance criteria and MVP readiness are unchanged. This specification does not authorise implementation.
+
+## 15. WP03 scope-schema, unresolved assertion and source-mapping validation contract
+
+This section supplements §9 and is a later-evaluator/data-contract requirement; it does not authorise authority-evaluator implementation under WP03.
+
+Operative typed ApprovalAuthorityScope records must use the exact immutable ScopeSchemaVersion pinned to their parent revision. No newer or convenient schema may be substituted. An unresolved-only revision may be unpinned because it contains no operative typed scope; a mixed revision must carry the exact schema pin for its typed records.
+
+Null schema pin, empty typed-scope collection and empty WP02 source JSON do not establish unrestricted scope or absence of conditions. The four WP02 JSON fields remain immutable source assertions. WP03 typed scope is a separate interpretation linked through explicit source mapping.
+
+UnresolvedScopeAssertion is not operative typed scope. It cannot establish/extend authority, satisfy a material typed dimension, produce a positive scope match or evidence unrestricted scope. It remains visible in reconstruction and is not silently converted, discarded or overwritten. Material unresolved assertions and material source/typed discrepancies prevent a positive scope/authority assessment.
+
+Source-to-scope mapping supports one-to-many and many-to-one only where source meaning supports it. Each row is one explicit edge. Duplicate edges, cross-project relationships and wrong-revision relationships are rejected. Preserve exact source_field_name and field-relative RFC 6901 source_json_pointer. Empty pointer means the named field root; missing/invalid pointer is not root. Apply RFC 6901 escaping and array-index semantics. Resolve against the exact immutable grant revision; do not alter source JSON.
+
+Mapping integrity requires an explicit uniqueness rule on (grant_revision_id, source_field_name, source_json_pointer, target_scope_id). This rejects a duplicate edge while preserving source-supported one-to-many and many-to-one mappings. Enforce same-project and exact-grant-revision consistency between source and target. Preserve provenance and correction/supersession history. Do not silently reassign mappings.
+
+For JSON Pointer resolution, accept the empty string only as the root of the named source field; otherwise require valid RFC 6901 pointer syntax. Reject malformed pointer syntax and escape sequences other than ~0 and ~1. Reject invalid or out-of-range array indexes, including non-canonical leading-zero indexes; a structural pointer error is not an unresolved source assertion and must never fall back to the root. Resolve only against the exact immutable grant revision and named source field.
+
+The evaluator must not choose whichever representation produces a positive result or silently reconcile material discrepancies.

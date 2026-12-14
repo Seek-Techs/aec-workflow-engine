@@ -69,3 +69,24 @@ A test is not passed merely because its code exists. It must have executed succe
 ## 6. Current status
 
 All rows are PLANNED, not executed. No C.5 implementation, migration, API or CI test result is claimed. WP-02 remains frozen; HIS-01/HIS-02 remain NOT PASSED; P5-T01 remains BLOCKED; acceptance criteria and MVP readiness remain unchanged.
+
+## 7. WP03 harmonisation traceability
+
+The following planned acceptance cases supplement C5-AT-01–28 for the WP03 typed-scope representation boundary. They do not replace the Design Acceptance Matrix, allocate later authority evaluation to WP03, or reconstruct missing original WP03 test identifiers.
+
+| Traceability ID | Controlled semantic requirement | Planned test allocation |
+|---|---|---|
+| WP03-HARM-01 | Typed scope requires exact immutable schema pin. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-02 | Unresolved-only revision may be unpinned; mixed revision requires pin for typed records. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-03 | Null pin/empty typed rows/empty source JSON do not mean unrestricted. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-04 | Unresolved assertions cannot establish authority, satisfy typed dimensions or produce positive match. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-05 | Resolution preserves original unresolved assertion. | Definition §22.1; increment allocation §10. |
+| WP03-HARM-06 | Source mapping supports source-justified one-to-many/many-to-one without duplicate-edge test overlap. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-07 | Mapping project and exact-revision consistency are enforced. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-08 | JSON Pointer follows RFC 6901 field-relative rules, including malformed syntax/escape rejection and invalid, out-of-range, leading-zero and '-' array-index rejection. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-09 | Pointer resolution is reproducible against exact immutable revision/source field. | Definition §22.2; increment allocation §10. |
+| WP03-HARM-10 | Material source/typed discrepancy blocks positive scope interpretation. | Definition §22.2; event specification §15. |
+| WP03-HARM-11 | Duplicate mapping edges are prevented by explicit uniqueness integrity. | Definition §22.2; event specification §15; increment allocation §10; Gatty1 R-03 observation. |
+| WP03-HARM-12 | TECH-01 T31-A–T31-G immutability checks remain allocated. | Definition §22.3; increment allocation §10. |
+
+All WP03-HARM cases are PLANNED, NOT EXECUTED. They are acceptance/test traceability only and do not authorise implementation or test coding.

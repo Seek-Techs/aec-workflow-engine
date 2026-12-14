@@ -951,3 +951,39 @@ It preserves deterministic revision lineage, explicitly sourced grant supersessi
 It remains bounded by C5-MIG-04 and does not introduce delegation, authority verification, AuthorityExercise, decision integration, multi-party approval, project-wide reconstruction or export verification.
 
 **Status: SUBMITTED FOR PROJECT OWNER CONSIDERATION — IMPLEMENTATION NOT AUTHORISED.**
+
+## 22. WP03 harmonisation clarification — DEC-01 and TECH-01
+
+### 22.1 Scope-schema pin and unresolved assertions (superseding §§4.2 and 7.1–7.3 to the extent of inconsistency)
+
+Operative typed ApprovalAuthorityScope records require the exact immutable ScopeSchemaVersion. Each typed scope record must reference that version directly or inherit it only through a strictly enforced, unambiguous parent-revision relationship.
+
+A revision containing only separately represented UnresolvedScopeAssertion records may have scope_schema_version = NULL because it contains no operative typed scope. A mixed revision containing typed scope and unresolved assertions must carry the exact schema pin for its typed records. The unresolved assertions do not inherit typed status from the revision pin.
+
+A null schema pin, empty typed-scope collection or empty source JSON object must never be interpreted as unrestricted scope or absence of conditions. Express unrestricted scope must be represented explicitly under the applicable immutable schema.
+
+UnresolvedScopeAssertion is not ApprovalAuthorityScope. It cannot establish or extend authority, satisfy a required typed dimension, produce a positive scope-match result or evidence unrestricted scope. It must not be silently converted to typed scope. Preserve original wording, source instrument/version/location, grant/revision, reason, provenance/evidence, actor/attribution quality, occurrence/recording times and correction/resolution history. A later resolution creates a separately attributable typed-scope record under the exact immutable schema; the original unresolved assertion remains unchanged and retrievable.
+
+Structurally invalid typed records are not made acceptable by labelling them unresolved. Cross-project, wrong-parent, missing-schema-for-typed-scope and schema-mismatch conditions are structural integrity failures. Do not silently repair or substitute a newer schema.
+
+### 22.2 WP02 source assertions and source mapping (supplementing §8)
+
+The four existing WP02 JSON fields — permitted_action, matter_conditions, subject_conditions and limits_conditions — remain immutable grant-revision content assertions. WP03 typed scope is a separately traceable interpretation; it does not overwrite, delete, backfill or silently reinterpret those fields.
+
+Source-to-typed-scope mapping is an explicit ApprovalAuthorityScopeSourceMapping relationship. Each mapping row represents one edge from one exact source location to one exact ApprovalAuthorityScope record. One-to-many and many-to-one mapping are permitted only where source meaning supports them. Enforce edge uniqueness on (grant_revision_id, source_field_name, source_json_pointer, target_scope_id); this rejects duplicate edges without prohibiting supported cardinalities. Each edge must be project- and exact-revision-consistent, attributable, provenance-backed and historically traceable. Corrections/supersessions must not silently reassign or erase the original edge.
+
+A source location is identified by source_field_name and a field-relative RFC 6901 source_json_pointer. The empty pointer "" identifies the root value of the named source field; it is not a missing pointer. A missing pointer is not root. For non-empty pointers, require valid RFC 6901 syntax and reject malformed pointer syntax and escape tokens other than ~0 and ~1. Reject invalid or out-of-range array indexes, including non-canonical leading-zero indexes; structural pointer errors must not be reclassified as unresolved source meaning or silently resolved as root. Resolve against the exact immutable grant revision and named source field. The original JSON remains unchanged.
+
+Material discrepancies between WP02 source assertions and WP03 typed scope remain explicit, attributable and unresolved until authorised disposition. They block positive scope interpretation wherever material. The evaluator must not choose whichever representation produces a positive result.
+
+### 22.3 TECH-01 immutable schema interpretation
+
+Preserve the WP01 canonical_sha256 calculation over canonicalised ScopeSchemaVersion.definition unchanged. Preserve comparison_semantics_version as a separate mandatory field and exact ScopeSchemaVersion.version_id as authoritative schema identity. Retain application-level and PostgreSQL whole-row immutability controls. T31-A–T31-G remain required direct-PostgreSQL verification cases. No composite fingerprint, external signing, privileged-operator tamper-resistance or runtime semantics-version support is claimed.
+
+### 22.4 WP03-specific readiness gate
+
+Programme-level AD-20 does not close the separate WP03-specific readiness gate. WP03 implementation remains NOT AUTHORISED until the Project Owner separately accepts the completed WP03 readiness assessment and issues explicit WP03 implementation authorisation. No coding, migration, model, implementation-test or implementation-branch activity is authorised by this definition.
+
+### 22.5 Source completeness qualification
+
+WP03-AC13–AC18, WP03-T18–T40, OQ-WP03-01–10, the original C1–C12 checklist, four-part workflow_5.docx and the separate authoritative WP03 v0.2 source/review package remain UNRECOVERED. They are not reconstructed by this definition. C503-AC01–AC18 are not substitutes for missing WP03 acceptance criteria. The Project Owner approved the source-governance disposition on 11 December 2026: the identified materials are formally recorded as UNRECOVERED source limitations, and BR-02 is CLOSED for that disposition only. No missing requirement, test, open-question record, review-package content or checklist item is reconstructed or inferred. This does not close OQ-WP03-11, freeze the WP03 definition, establish readiness or authorise implementation.
