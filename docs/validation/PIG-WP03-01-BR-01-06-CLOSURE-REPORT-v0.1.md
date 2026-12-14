@@ -144,3 +144,31 @@ The remaining condition is explicit Project Owner acceptance of OQ-WP03-11 closu
 ### 7.4 Continuing governance boundary
 
 WP03 definition: NOT FROZEN. WP03 readiness: NOT READY. WP03 implementation: NOT AUTHORISED. All WP03-HARM cases remain PLANNED, NOT EXECUTED. No application code, models, migrations, application logic, implementation-test code or WP03 development activity is authorised.
+
+
+## 7.5 Project Owner decision closing OQ-WP03-11 — 14 December 2026
+
+The Project Owner formally reviewed the merged PR #26 harmonisation updates, post-merge verification evidence, approved DEC-01 and TECH-01, the updated Design Resolution Register, WP03 Readiness Assessment v0.3 and the independent review evidence.
+
+**Decision: ACCEPT OQ-WP03-11 CLOSURE.**
+
+The Project Owner accepted that the approved semantic direction, source-preservation requirements, mapping requirements, unresolved-assertion handling and closure conditions are satisfactorily documented at the current baseline.
+
+**OQ-WP03-11: CLOSED**, effective 14 December 2026, by explicit Project Owner acceptance.
+
+This decision does not:
+- authorise WP03 implementation;
+- freeze the WP03 definition;
+- establish WP03 readiness; or
+- grant implementation authority.
+
+The current governance position is:
+- PIG-WP03-01: PASS — ACCEPTED.
+- BR-02: CLOSED — source-governance disposition only; unrecovered source materials remain UNRECOVERED.
+- OQ-WP03-11: CLOSED — Project Owner acceptance recorded 14 December 2026.
+- WP03 definition: NOT FROZEN.
+- WP03 readiness: NOT READY — separate fresh readiness assessment required.
+- WP03 implementation: NOT AUTHORISED.
+- WP03-HARM-01–12: PLANNED, NOT EXECUTED.
+
+This addendum records a governance decision only. It does not evidence implementation, database enforcement, test execution or implementation acceptance. No WP03 application code, models, migrations, application logic, implementation-test code or WP03 development activity is authorised. Separate explicit Project Owner implementation authorisation remains mandatory after the fresh readiness assessment.
