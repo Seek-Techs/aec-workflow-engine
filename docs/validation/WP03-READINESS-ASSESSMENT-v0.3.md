@@ -105,7 +105,7 @@ No inference is made that the planned WP03-HARM cases have been executed. No imp
 
 ## 7. Required next decisions and controls
 
-1. Record the final result of post-merge CI run #390 in the post-merge verification record.
+1. Preserve the successful post-merge CI run #390 result in the controlled verification record (completed in this assessment).
 2. The Project Owner explicitly accepts or declines closure of OQ-WP03-11. If accepted, record the decision in the Design Resolution Register and preserve the OQ closure evidence.
 3. Complete a separate WP03 readiness reassessment after the OQ decision and all remaining required evidence is available.
 4. The Project Owner must issue a separate, explicit WP03 implementation authorisation before any WP03 implementation activity.
