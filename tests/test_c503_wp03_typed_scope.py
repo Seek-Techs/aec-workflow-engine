@@ -157,8 +157,6 @@ class C503WP03TypedScopeTests(TestCase):
                     )
 
     def test_unresolved_assertion_can_exist_without_schema_pin(self):
-        self.revision.scope_schema_version = None
-        self.revision.save = lambda *args, **kwargs: None  # existing revision remains immutable
         # Build an unresolved-only revision through a separate immutable grant.
         authority = ApprovalAuthority.objects.create(project_id=uuid.uuid4(), created_by=self.user)
         project = authority.project_id
@@ -353,32 +351,41 @@ class C503WP03TypedScopeTests(TestCase):
         if connection.vendor != "postgresql":
             self.skipTest("Direct integrity trigger test requires PostgreSQL.")
         other_project = uuid.uuid4()
+        import json
         with self.assertRaises(DatabaseError):
             with transaction.atomic():
-                ApprovalAuthorityScope.objects.create(
-                    project_id=other_project,
-                    revision=self.revision,
-                    schema_version=self.schema,
-                    dimension_code="work_package",
-                    typed_value="N1-DRAIN",
-                    comparison_operator="eq",
-                    created_by=self.user,
-                )
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO history_approvalauthorityscope
+                        (scope_id, project_id, dimension_code, typed_value, comparison_operator,
+                         subject_reference, source_wording, occurred_at, recorded_at,
+                         creator_identity_id, creator_account_binding_id, creator_binding_status_event_id,
+                         creator_attribution_status, created_by_id, revision_id, schema_version_id)
+                        VALUES (%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        [uuid.uuid4(), other_project, "work_package", json.dumps("N1-DRAIN"), "eq",
+                         "", "", None, timezone.now(), None, None, None, "account_only_unverified",
+                         self.user.pk, self.revision.revision_id, self.schema.version_id],
+                    )
 
     def test_postgresql_rejects_direct_invalid_json_pointer(self):
         if connection.vendor != "postgresql":
             self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        import json
         with self.assertRaises(DatabaseError):
             with transaction.atomic():
-                UnresolvedScopeAssertion.objects.create(
-                    project_id=self.project,
-                    revision=self.revision,
-                    source_field_name="permitted_action",
-                    source_json_pointer="/missing",
-                    reason="ILLUSTRATIVE: direct SQL bypass attempt",
-                    source_reference="ILLUSTRATIVE: direct SQL",
-                    created_by=self.user,
-                )
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO history_unresolvedscopeassertion
+                        (assertion_id, project_id, source_field_name, source_json_pointer,
+                         original_wording, reason, source_reference, occurred_at, recorded_at,
+                         creator_identity_id, creator_account_binding_id, creator_binding_status_event_id,
+                         creator_attribution_status, created_by_id, disputed_scope_id, revision_id)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        [uuid.uuid4(), self.project, "permitted_action", "/missing", "",
+                         "ILLUSTRATIVE: direct SQL bypass attempt", "ILLUSTRATIVE: direct SQL",
+                         None, timezone.now(), None, None, None, "account_only_unverified",
+                         self.user.pk, None, self.revision.revision_id],
+                    )
 
     def test_postgresql_rejects_direct_update_of_immutable_scope(self):
         if connection.vendor != "postgresql":
