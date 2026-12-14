@@ -896,9 +896,7 @@ This definition does not claim that implementation-level test execution has occu
 
 **Technical review:** Completed with disposition ACCEPT WITH CLARIFICATIONS.
 
-**Implementation Definition v0.2:** Prepared incorporating AD-13 amendments.
-
-**Project Owner consideration:** Pending.
+**Implementation Definition v0.2:** ACCEPTED BY THE PROJECT OWNER FOR GOVERNANCE PURPOSES on 14 December 2026; AD-13 amendments approved.
 
 **Implementation coding:** Not authorised.
 
@@ -931,16 +929,14 @@ No acceptance criterion is automatically upgraded by this definition.
 
 **Submitted document:** C5-IMPL-03 Implementation Definition v0.2.
 
-**Submission purpose:** Project Owner assessment of the revised implementation definition before implementation authorisation is considered.
+**Project Owner determination:** APPROVED on 14 December 2026. The four determinations and their exact qualifications are recorded in `docs/decisions/DEC-C5-IMPL-03-OWNER-ACCEPTANCE-2026-12-14.md`.
 
-**Requested determination:**
+1. AD-13 amendments incorporated — APPROVED, YES.
+2. C5-MIG-04 scope preserved — APPROVED, YES, with explicit inventory identification of `UnresolvedScopeAssertion`, `UnresolvedScopeAssertionResolution` and `ApprovalAuthorityScopeSourceMapping`, including associated integrity, traceability and history requirements.
+3. Revised acceptance criteria and test boundary suitable — APPROVED, YES.
+4. Proceed to a separate implementation-authorisation decision — APPROVED, CONDITIONALLY YES.
 
-1. Confirm that all AD-13 amendments have been incorporated.
-2. Confirm that the accepted C5-MIG-04 scope remains intact.
-3. Confirm that the revised acceptance criteria and test boundary are suitable for the implementation stage.
-4. Determine whether the definition may proceed to a separate implementation-authorisation decision.
-
-This submission does not request or imply permission to begin coding.
+This decision accepts Definition v0.2 for governance purposes and permits progression to a separate WP03 implementation-authorisation consideration. It does not authorise implementation or permit coding, migrations or implementation-test activity.
 
 **Definition conclusion**
 
@@ -950,7 +946,7 @@ It preserves deterministic revision lineage, explicitly sourced grant supersessi
 
 It remains bounded by C5-MIG-04 and does not introduce delegation, authority verification, AuthorityExercise, decision integration, multi-party approval, project-wide reconstruction or export verification.
 
-**Status: SUBMITTED FOR PROJECT OWNER CONSIDERATION — IMPLEMENTATION NOT AUTHORISED.**
+**Status: ACCEPTED BY PROJECT OWNER FOR GOVERNANCE PURPOSES — SEPARATE READINESS ASSESSMENT AND IMPLEMENTATION-AUTHORISATION DECISION REQUIRED — IMPLEMENTATION NOT AUTHORISED.**
 
 ## 22. WP03 harmonisation clarification — DEC-01 and TECH-01
 
@@ -995,4 +991,18 @@ The Project Owner subsequently accepted closure of OQ-WP03-11 on 14 December 202
 
 The closure is limited to the harmonised semantic direction, source-preservation requirements, mapping requirements, unresolved-assertion handling and documented closure conditions. It does not recover the listed source materials, accept the complete C5-IMPL-03 Definition v0.2, freeze the WP03 definition, establish WP03 readiness or authorise WP03 implementation.
 
-The Definition v0.2 Project Owner consideration recorded in §§19 and 21 remains pending unless and until the Project Owner separately determines the matters requested in §21. The separate WP03 readiness and implementation-authorisation gate in §22.4 remains in force. WP03-HARM-01–12 and TECH-01 T31-A–T31-G remain planned and unexecuted.
+The Definition v0.2 Project Owner consideration recorded in §§19 and 21 was subsequently determined by the Project Owner on 14 December 2026, as recorded in §23 and the dedicated decision record. The definition is accepted for governance purposes and may proceed to a separate WP03 implementation-authorisation consideration. The separate WP03 readiness and implementation-authorisation gate in §22.4 remains in force. WP03-HARM-01–12 and TECH-01 T31-A–T31-G remain planned and unexecuted.
+
+
+# 23. Project Owner decision — Definition v0.2 governance acceptance — 14 December 2026
+
+The Project Owner approved all four determinations in the decision record at `docs/decisions/DEC-C5-IMPL-03-OWNER-ACCEPTANCE-2026-12-14.md`:
+
+1. AD-13 amendments incorporated — APPROVED, YES.
+2. C5-MIG-04 scope preserved — APPROVED, YES. The implementation inventory must explicitly identify `UnresolvedScopeAssertion`, `UnresolvedScopeAssertionResolution` and `ApprovalAuthorityScopeSourceMapping`, together with their integrity, traceability and history requirements.
+3. Revised acceptance criteria and test boundary suitable — APPROVED, YES.
+4. Proceed to a separate implementation-authorisation decision — APPROVED, CONDITIONALLY YES.
+
+Definition v0.2 is accepted for governance purposes and may proceed to a separate WP03 implementation-authorisation consideration. This is not implementation authorisation. It does not start coding or migrations and does not execute WP03-HARM-01–12 or TECH-01 T31-A–T31-G. A separate readiness assessment and separate explicit Project Owner implementation-authorisation decision remain required.
+
+**WP03 implementation status: NOT AUTHORISED.**
