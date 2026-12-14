@@ -987,3 +987,12 @@ Programme-level AD-20 does not close the separate WP03-specific readiness gate. 
 ### 22.5 Source completeness qualification
 
 WP03-AC13–AC18, WP03-T18–T40, OQ-WP03-01–10, the original C1–C12 checklist, four-part workflow_5.docx and the separate authoritative WP03 v0.2 source/review package remain UNRECOVERED. They are not reconstructed by this definition. C503-AC01–AC18 are not substitutes for missing WP03 acceptance criteria. The Project Owner approved the source-governance disposition on 11 December 2026: the identified materials are formally recorded as UNRECOVERED source limitations, and BR-02 is CLOSED for that disposition only. No missing requirement, test, open-question record, review-package content or checklist item is reconstructed or inferred. This does not close OQ-WP03-11, freeze the WP03 definition, establish readiness or authorise implementation.
+
+
+### 22.6 Subsequent Project Owner closure of OQ-WP03-11 — 14 December 2026
+
+The Project Owner subsequently accepted closure of OQ-WP03-11 on 14 December 2026. The question is CLOSED as recorded in the Design Resolution Register v0.3 §18.3. This later decision supersedes the earlier pre-closure statement in §22.5 that OQ-WP03-11 was not closed.
+
+The closure is limited to the harmonised semantic direction, source-preservation requirements, mapping requirements, unresolved-assertion handling and documented closure conditions. It does not recover the listed source materials, accept the complete C5-IMPL-03 Definition v0.2, freeze the WP03 definition, establish WP03 readiness or authorise WP03 implementation.
+
+The Definition v0.2 Project Owner consideration recorded in §§19 and 21 remains pending unless and until the Project Owner separately determines the matters requested in §21. The separate WP03 readiness and implementation-authorisation gate in §22.4 remains in force. WP03-HARM-01–12 and TECH-01 T31-A–T31-G remain planned and unexecuted.
