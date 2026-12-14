@@ -89,6 +89,46 @@ def create_evidence_link(*, evidence_asset, target_type, target_record_id,
         raise EvidenceLinkError("purpose must be supports, contradicts or context.")
     if not target_record_id or not target_revision_id:
         raise EvidenceLinkError("Both target_record_id and target_revision_id are required.")
+    # WP03 uses the existing EvidenceLink target mechanism, but these new
+    # target types receive explicit existence, revision and project validation.
+    wp03_target_types = {
+        "unresolved_scope_assertion",
+        "unresolved_scope_assertion_resolution",
+        "approval_authority_scope_source_mapping",
+    }
+    if target_type in wp03_target_types:
+        from apps.history.grants import (
+            UnresolvedScopeAssertion,
+            UnresolvedScopeAssertionResolution,
+            ApprovalAuthorityScopeSourceMapping,
+        )
+        target = None
+        target_project_id = None
+        target_revision_id_expected = None
+        if target_type == "unresolved_scope_assertion":
+            target = UnresolvedScopeAssertion.objects.filter(pk=target_record_id).first()
+            if target:
+                target_project_id = target.project_id
+                target_revision_id_expected = target.revision_id
+        elif target_type == "unresolved_scope_assertion_resolution":
+            target = UnresolvedScopeAssertionResolution.objects.select_related("assertion").filter(
+                pk=target_record_id
+            ).first()
+            if target:
+                target_project_id = target.project_id
+                target_revision_id_expected = target.assertion.revision_id
+        else:
+            target = ApprovalAuthorityScopeSourceMapping.objects.filter(pk=target_record_id).first()
+            if target:
+                target_project_id = target.project_id
+                target_revision_id_expected = target.revision_id
+        if target is None:
+            raise EvidenceLinkError("The WP03 EvidenceLink target does not exist.")
+        if target_project_id != evidence_asset.project_id:
+            raise EvidenceLinkError("WP03 EvidenceLink target and EvidenceAsset must share one project.")
+        if str(target_revision_id_expected) != str(target_revision_id):
+            raise EvidenceLinkError("WP03 EvidenceLink must reference the target's exact grant revision.")
+
     link = EvidenceLink(
         evidence_asset=evidence_asset,
         target_type=target_type,
