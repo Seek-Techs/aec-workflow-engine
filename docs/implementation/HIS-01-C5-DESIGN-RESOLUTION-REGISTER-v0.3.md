@@ -439,6 +439,12 @@ OQ-WP03-11 remains OPEN until evidence establishes all of the following:
 
 ### 18.3 Status
 
-**OPEN — semantic direction approved; implementation-readiness closure evidence pending.**
+**OPEN — all non-Owner closure conditions are evidenced on the merged repository baseline; explicit Project Owner closure acceptance remains pending.**
+
+PR #26 was merged into `main` on 14 December 2026 (merge commit `32fdd93d7441ae49d50e210e115a5d95a5103863`). The five parent specifications, mapping and JSON Pointer controls, WP03-HARM-01–12 traceability, Gatty1's R-03 test obligation, BR-02 source-governance disposition and cross-document review are recorded in the merged baseline. All ten PR files were verified present on `main`.
+
+The independent GitHub review by Gatty1 is recorded as APPROVED. No open inline review threads were present at the merge-gate check. Post-merge required check `test` (Django foundation CI run #390) was still IN PROGRESS at the time of this assessment; its completion must be recorded in the post-merge verification record.
+
+The remaining closure condition is an explicit Project Owner acceptance of OQ-WP03-11 closure. Until that decision is recorded, OQ-WP03-11 remains OPEN. Closing this question will not itself freeze the WP03 definition, establish WP03 readiness or authorise WP03 implementation.
 
 No automatic backfill, deletion, overwrite, silent reinterpretation, coding, migration or implementation-test activity is authorised by this entry.
