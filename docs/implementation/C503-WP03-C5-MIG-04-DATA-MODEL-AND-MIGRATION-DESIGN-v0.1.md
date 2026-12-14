@@ -296,6 +296,7 @@ No arbitrary disposition code is accepted. Free text explains a controlled dispo
 
 **Required behaviour**
 
+- With no resolution row, the assertion's current materiality state is `unassessed` and it remains a blocking unresolved assertion. The highest `sequence_no` is the current recorded disposition. `unable_to_resolve` remains blocking regardless of materiality; otherwise `material` and `unassessed` remain blocking. A non-blocking disposition does not itself establish operative scope.
 - The original assertion remains unchanged and queryable after every resolution.
 - If typed scope results, it is a separately created immutable `ApprovalAuthorityScope` under the exact immutable schema pinned to the same parent revision.
 - The source mapping and resolution are created atomically; the database checks that the resulting scope and mapping belong to the assertion's exact revision/project.
@@ -361,7 +362,7 @@ Use the existing `EvidenceLink` mechanism; do not add an inline evidence-asset f
 | `correction_reason` | Text | Yes | Why the metadata correction is required. |
 | Historical attribution | Existing `HistoricalEventMixin` | Yes | Actor, actor-kind, display/organisation snapshot, occurrence time/quality and recording time. |
 
-The row is append-only. A direct PostgreSQL trigger verifies project consistency, sequence continuity and immutable UPDATE/DELETE protection. The original mapping remains unchanged and retrievable.
+The row is append-only. A direct PostgreSQL trigger verifies project consistency, sequence continuity and immutable UPDATE/DELETE protection. For reads, the highest `correction_sequence` supplies the effective mapping rationale and provenance; if no correction exists, the original mapping values apply. The original mapping remains unchanged and retrievable.
 
 ## 6. Exact schema pin and typed-value contract
 
