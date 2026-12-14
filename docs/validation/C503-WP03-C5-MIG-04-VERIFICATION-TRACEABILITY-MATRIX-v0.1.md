@@ -152,7 +152,7 @@ This table distinguishes criteria supported by the WP03 increment from criteria 
 | MIG-05 | Cross-project and exact-revision integrity. | Direct PostgreSQL negative tests for every critical relationship. |
 | MIG-06 | Immutable-row protection. | Direct PostgreSQL UPDATE/DELETE attempts rejected for all new immutable records. |
 | MIG-07 | Existing data preservation. | Existing grant, schema, holder, identity, membership, role, ReviewDecision and DecisionBasisSnapshot records unchanged. |
-| MIG-08 | Recovery behaviour. | Documented rollback/forward-recovery rehearsal in isolated test environment; no destructive historical deletion. |
+| MIG-08 | Recovery behaviour. | Verify empty-schema rollback is permitted; insert a WP03 row and a WP03 EvidenceLink in separate cases and prove the conditional reverse guard raises before reverse DDL; document forward recovery. No destructive historical deletion. |
 
 ## 8. Regression and boundary obligations
 
