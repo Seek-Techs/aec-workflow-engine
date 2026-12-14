@@ -163,8 +163,21 @@ BEGIN
         RAISE EXCEPTION 'Typed scope value must be an integer';
     ELSIF selected_type = 'decimal' THEN
         IF jsonb_typeof(NEW.typed_value) <> 'string'
-           OR value_text !~ '^-?(0|[1-9][0-9]*)(\.[0-9]*[1-9])?
-        RAISE EXCEPTION 'Typed scope value must be a JSON boolean';
+           OR value_text !~ '^-?(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$'
+           OR value_text = '-0' THEN
+            RAISE EXCEPTION 'Decimal typed scope values must be canonical base-10 JSON strings';
+        END IF;
+        max_precision := NULLIF(selected_dimension ->> 'precision', '')::integer;
+        max_scale := NULLIF(selected_dimension ->> 'scale', '')::integer;
+        significant_digits := ltrim(regexp_replace(value_text, '[^0-9]', '', 'g'), '0');
+        actual_precision := CASE WHEN significant_digits = '' THEN 1 ELSE length(significant_digits) END;
+        actual_scale := CASE WHEN strpos(value_text, '.') = 0 THEN 0 ELSE length(split_part(value_text, '.', 2)) END;
+        IF max_precision IS NOT NULL AND actual_precision > max_precision THEN
+            RAISE EXCEPTION 'Decimal typed scope value exceeds pinned schema precision';
+        END IF;
+        IF max_scale IS NOT NULL AND actual_scale > max_scale THEN
+            RAISE EXCEPTION 'Decimal typed scope value exceeds pinned schema scale';
+        END IF;
     ELSIF selected_type IN ('date', 'datetime', 'uuid') AND jsonb_typeof(NEW.typed_value) <> 'string' THEN
         RAISE EXCEPTION 'Typed scope value must be a JSON string for this schema type';
     END IF;
