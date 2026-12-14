@@ -97,7 +97,7 @@ The wider C5 governance records continue to state HIS-01 NOT PASSED, HIS-02 NOT 
 | 7 | Complete C5-IMPL-03 Definition v0.2 accepted by Project Owner | **NOT SATISFIED / EVIDENCE NOT FOUND** — §19 and §21 still record Owner consideration as pending. |
 | 8 | Separate Project Owner acceptance of the completed WP03 readiness assessment | **NOT YET GIVEN** — this assessment records the current NOT READY result. |
 | 9 | Separate explicit WP03 implementation authorisation | **NOT GIVEN** — prohibited until the readiness gate is satisfied and the Owner issues that authorisation. |
-| 10 | WP03 definition frozen | **NOT FROZEN** — consistent with the Project Owner's express limitation. |
+| 10 | Definition freeze status (governance boundary, not a separate readiness pass criterion) | **NOT FROZEN** — the Project Owner expressly withheld a freeze decision. This is not independently scored as the blocker; the missing acceptance of Definition v0.2 is the blocker. |
 
 ## 6. Fresh readiness decision
 
