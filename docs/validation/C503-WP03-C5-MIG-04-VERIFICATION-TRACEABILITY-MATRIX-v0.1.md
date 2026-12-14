@@ -91,7 +91,28 @@ The recovered WP03 v0.1 increment definition contains WP03-T01–T17. These IDs 
 | WP03-T16 | Existing WP01/WP02 and repository regression suite. | Full CI summary and test artefacts. |
 | WP03-T17 | Negative boundary tests proving no decision-specific authority evaluation or later capability is introduced. | Scope-boundary review and negative API/service inventory. |
 
-## 6. Migration verification
+## 6. C5-IMPL-03 acceptance-criterion allocation
+
+This table distinguishes criteria supported by the WP03 increment from criteria that remain existing-foundation regressions or later-increment responsibilities. WP03 does not claim to pass the full C5-IMPL-03 definition by implementing this increment.
+
+| Criterion | WP03 allocation | Required evidence / boundary |
+|---|---|---|
+| C503-AC01 | Existing foundation regression | Stable `ApprovalAuthority` identity remains project-scoped; no authority verification inferred. |
+| C503-AC02 | Existing foundation regression | Existing immutable `ApprovalAuthorityRevision` content remains unchanged. |
+| C503-AC03–05 | Existing foundation regression | Existing holder-basis representations and conjunctive/alternative semantics remain passing. |
+| C503-AC06 | Direct WP03 | Typed scope dimensions, values and operators validated against the exact pinned schema. |
+| C503-AC07 | Direct WP03 | Parent revision and each scope row resolve to the exact same immutable `ScopeSchemaVersion.version_id`. |
+| C503-AC08 | Direct WP03 | Missing/unsupported interpretation is retained unresolved; no schema substitution or positive interpretation. |
+| C503-AC09 | WP03 traceability support | Typed scope maps to exact source field/pointer and immutable revision; source wording/provenance remain retrievable. |
+| C503-AC10 | Existing foundation regression | Existing source precision, timezone and validity-boundary representation remains unchanged; no validity evaluator added. |
+| C503-AC11 | Partial WP03 history obligation; lifecycle implementation deferred | Assertion and resolution records are immutable and attributable. Grant lifecycle event implementation remains outside WP03. |
+| C503-AC12–13 | Existing/deferred | Existing revision-lineage behaviour is regression-tested; completion of revision lineage and grant-level supersession remains outside WP03. |
+| C503-AC14–15 | Deferred | Per-grant historical reconstruction service and reconstruction-state evaluation are later-increment responsibilities. WP03 preserves records needed by them. |
+| C503-AC16 | Direct WP03 plus regression | New scope/assertion/resolution/mapping project and exact-revision references rejected when inconsistent; existing identity/role integrity retained. |
+| C503-AC17 | Mandatory regression | Existing WP01/WP02, identity, membership, role, decision and snapshot data/tests remain unchanged and passing. |
+| C503-AC18 | Mandatory negative boundary | No authority evaluator, delegation, lifecycle engine, decision integration, project-wide reconstruction, export verification or multi-party approval is introduced. |
+
+## 7. Migration verification
 
 | ID | Verification activity | Acceptance evidence |
 |---|---|---|
