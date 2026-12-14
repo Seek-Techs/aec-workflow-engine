@@ -487,6 +487,31 @@ class UnresolvedScopeAssertion(GrantCreatorAttributionMixin, models.Model):
         self.full_clean()
         return super().save(*args, **kwargs)
 
+    @property
+    def latest_resolution(self):
+        return self.resolutions.order_by("-sequence_no").first()
+
+    @property
+    def current_materiality_outcome(self):
+        latest = self.latest_resolution
+        return (
+            latest.materiality_outcome
+            if latest is not None
+            else UnresolvedScopeAssertionResolution.MATERIALITY_UNASSESSED
+        )
+
+    @property
+    def is_blocking_unresolved_assertion(self):
+        latest = self.latest_resolution
+        if latest is None:
+            return True
+        if latest.disposition_code == UnresolvedScopeAssertionResolution.DISPOSITION_UNRESOLVED:
+            return True
+        return latest.materiality_outcome in {
+            UnresolvedScopeAssertionResolution.MATERIALITY_MATERIAL,
+            UnresolvedScopeAssertionResolution.MATERIALITY_UNASSESSED,
+        }
+
     def delete(self, *args, **kwargs):
         raise ValidationError("Unresolved source assertions cannot be deleted.")
 
@@ -706,6 +731,16 @@ class ApprovalAuthorityScopeSourceMapping(GrantCreatorAttributionMixin, models.M
             raise ValidationError("Source-mapping edges are immutable.")
         self.full_clean()
         return super().save(*args, **kwargs)
+
+    @property
+    def effective_mapping_reason(self):
+        latest = self.metadata_corrections.order_by("-correction_sequence").first()
+        return latest.corrected_mapping_reason if latest is not None else self.mapping_reason
+
+    @property
+    def effective_source_reference(self):
+        latest = self.metadata_corrections.order_by("-correction_sequence").first()
+        return latest.corrected_source_reference if latest is not None else self.source_reference
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Source-mapping edges cannot be deleted.")
