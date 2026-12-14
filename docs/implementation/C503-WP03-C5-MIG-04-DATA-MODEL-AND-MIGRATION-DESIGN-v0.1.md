@@ -88,6 +88,7 @@ The existing `ScopeSchemaVersion` stores a stable schema identity, exact version
 | `UnresolvedScopeAssertion` | New immutable record for valid source assertions whose meaning is not currently representable as operative typed scope. |
 | `UnresolvedScopeAssertionResolution` | New append-only, attributable disposition record; original assertion remains unchanged. |
 | `ApprovalAuthorityScopeSourceMapping` | New immutable mapping-edge record, with explicit source field and field-relative JSON Pointer. |
+| `ApprovalAuthorityScopeSourceMappingCorrection` | Supporting immutable history event for same-key mapping rationale/provenance corrections; not a fifth scope-domain entity. |
 | Existing `ApprovalAuthorityRevision` | Reuse exact immutable parent revision and its existing schema pin and WP02 JSON fields. Add no replacement source fields. |
 | Existing `ScopeSchemaVersion` | Reuse exact immutable version identity and semantics. No new schema registry or implicit latest lookup. |
 | PostgreSQL integrity | Add project/revision/schema consistency, mapping uniqueness, immutable-row and source-pointer protections for the new records. |
@@ -226,6 +227,7 @@ The diagram shows logical cardinality only. Physical constraints below are autho
 | `assertion_id` | UUID primary key | Yes | Stable assertion identity. |
 | `project_id` | UUID, indexed | Yes | Must equal the parent revision project. |
 | `revision_id` | FK to `ApprovalAuthorityRevision`, PROTECT | Yes | Exact immutable source revision. |
+| `disputed_scope_id` | Nullable FK to `ApprovalAuthorityScope`, PROTECT | Where a typed/source discrepancy is identified | Must belong to the same exact revision and project; never promotes the assertion to typed scope. |
 | `source_field_name` | Controlled short string | Yes | Exactly one of the four WP02 fields. |
 | `source_json_pointer` | Text | Yes | Field-relative RFC 6901 pointer. Empty string means the named field root; NULL/missing is invalid. |
 | `original_wording` | Text | Where textual wording exists | Preserve the source wording; do not rewrite the parent JSON. |
@@ -265,6 +267,7 @@ The diagram shows logical cardinality only. Physical constraints below are autho
 | `reason` | Text | Yes | Explain the disposition and assessment basis. |
 | `source_reference` | Text | Yes | Exact source/evidence or authorised basis. |
 | `resulting_scope_id` | Nullable FK to `ApprovalAuthorityScope`, PROTECT | Conditional | Required only for `typed_scope_recorded`; same project and exact parent revision. |
+| `effective_at` | Timestamp with time zone, nullable | Where established | Effective time is distinct from occurrence and recording time; unknown remains unknown. |
 | Historical attribution | Existing `HistoricalEventMixin` | Yes | Actor kind, account where applicable, display snapshot, organisation snapshot, occurrence time/quality, recording time, source reference and reason. |
 
 **Frozen disposition vocabulary — DD-02**
@@ -327,6 +330,23 @@ Do not add uniqueness on source location alone or target scope alone. A mapping 
 **Supporting evidence — frozen decision DD-05**
 
 Use the existing `EvidenceLink` mechanism; do not add an inline evidence-asset field or a new generic association table. Multiple links are permitted for each assertion, resolution and mapping by using the existing `target_type`, `target_record_id` and `target_revision_id` fields. Register these exact target types: `unresolved_scope_assertion`, `unresolved_scope_assertion_resolution`, and `approval_authority_scope_source_mapping`. For each new target type, PostgreSQL insert-time integrity triggers must verify that the target exists, that the target's exact grant revision matches `target_revision_id`, and that the EvidenceAsset and target share a project. Updates must not reassign the target; existing withdrawal history remains available. The service layer must use the same allow-list and exact identifiers. Do not claim that the generic EvidenceLink columns are ordinary foreign keys: the target-specific trigger is the integrity control for these new target types.
+
+### 5.5 ApprovalAuthorityScopeSourceMappingCorrection — supporting history record
+
+**Responsibility:** preserve an attributable correction to the rationale/provenance metadata of an existing mapping when its four-part edge key is unchanged. This is a supporting event table, not a fifth scope-domain entity.
+
+| Field | Proposed type | Required | Rule |
+|---|---|---:|---|
+| `correction_id` | UUID primary key | Yes | Stable correction identity. |
+| `project_id` | UUID | Yes | Same project as the mapping. |
+| `mapping_id` | FK to `ApprovalAuthorityScopeSourceMapping`, PROTECT | Yes | Exact unchanged edge being annotated. |
+| `correction_sequence` | Positive integer | Yes | Starts at 1 and increases contiguously for that mapping. |
+| `corrected_mapping_reason` | Text | Yes | Complete corrected rationale, not a partial patch. |
+| `corrected_source_reference` | Text | Yes | Complete corrected provenance reference. |
+| `correction_reason` | Text | Yes | Why the metadata correction is required. |
+| Historical attribution | Existing `HistoricalEventMixin` | Yes | Actor, actor-kind, display/organisation snapshot, occurrence time/quality and recording time. |
+
+The row is append-only. A direct PostgreSQL trigger verifies project consistency, sequence continuity and immutable UPDATE/DELETE protection. The original mapping remains unchanged and retrievable.
 
 ## 6. Exact schema pin and typed-value contract
 
@@ -480,7 +500,7 @@ Required evidence:
 - Direct PostgreSQL immutability and schema-pin tests.
 - Documented forward-recovery and rollback strategy.
 
-A rollback must not delete WP03 historical assertions or resolutions as a shortcut. Once persisted records exist, use a reviewed forward-recovery strategy or a separately authorised data-preserving recovery plan. Do not claim a destructive reverse migration is safe.
+A rollback must not delete WP03 historical assertions or resolutions as a shortcut. The Django migration must include an irreversible guard (a reverse operation that raises Django's irreversible-migration error) so that ordinary migration rollback cannot drop populated WP03 tables. Once persisted records exist, use a reviewed forward-recovery strategy or a separately authorised data-preserving recovery plan. Do not claim a destructive reverse migration is safe.
 
 ## 10. Implementation sequence after design review
 
