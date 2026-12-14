@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from apps.evidence.models import EvidenceAsset, EvidenceLink
-from apps.evidence.services import EvidenceLinkError, create_evidence_link
+from apps.evidence.services import EvidenceLinkError, create_evidence_link, withdraw_evidence_link
 from apps.history.grants import (
     ApprovalAuthority,
     ApprovalAuthorityRevision,
@@ -394,3 +394,120 @@ class C503WP03TypedScopeTests(TestCase):
         with self.assertRaises(DatabaseError):
             with transaction.atomic():
                 ApprovalAuthorityScope.objects.filter(pk=scope.pk).update(typed_value="TAMPERED")
+
+
+    def test_mapping_changed_edge_uses_a_new_superseding_row(self):
+        scope = self.create_scope()
+        original = self.create_mapping(scope, source_json_pointer="/code")
+        corrected = self.create_mapping(
+            scope,
+            source_json_pointer="/area",
+            supersedes_mapping=original,
+            correction_reason="The source location was corrected.",
+        )
+        self.assertEqual(corrected.supersedes_mapping_id, original.mapping_id)
+        self.assertTrue(ApprovalAuthorityScopeSourceMapping.objects.filter(pk=original.pk).exists())
+
+    def test_postgresql_resolution_chain_rejects_second_root(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        assertion = self.create_assertion()
+        self.create_resolution(assertion)
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO history_unresolvedscopeassertionresolution
+                        (resolution_id, project_id, sequence_no, disposition_code, materiality_outcome,
+                         reason, source_reference, actor_kind, actor_display_name, actor_organisation_id,
+                         occurred_at, recorded_at, time_quality, effective_at, actor_id, assertion_id,
+                         resulting_scope_id, supersedes_resolution_id)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        [uuid.uuid4(), self.project, 1, "unable_to_resolve", "unassessed",
+                         "ILLUSTRATIVE: duplicate root", "ILLUSTRATIVE: direct SQL",
+                         "individual", self.user.get_username(), None, timezone.now(), timezone.now(),
+                         "exact", None, self.user.pk, assertion.assertion_id, None, None],
+                    )
+
+    def test_postgresql_json_pointer_resolver_matches_application_vectors(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct PostgreSQL resolver test requires PostgreSQL.")
+        import json
+        value = {"a/b": {"~key": [10, 20]}, "": "empty-key"}
+        vectors = [("", value), ("/a~1b/~0key/1", 20), ("/", "empty-key")]
+        with connection.cursor() as cursor:
+            for pointer, expected in vectors:
+                cursor.execute(
+                    "SELECT c503_wp03_resolve_json_pointer(%s::jsonb, %s)",
+                    [json.dumps(value), pointer],
+                )
+                self.assertEqual(cursor.fetchone()[0], expected)
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT c503_wp03_resolve_json_pointer(%s::jsonb, %s)",
+                        [json.dumps({"items": ["a", "b"]}), "/items/01"],
+                    )
+
+    def test_postgresql_evidence_link_rejects_wrong_revision_and_reassignment(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        assertion = self.create_assertion()
+        asset = EvidenceAsset.objects.create(
+            project_id=self.project,
+            file=SimpleUploadedFile("wp03-evidence-2.txt", b"evidence", content_type="text/plain"),
+            file_name="wp03-evidence-2.txt",
+            media_type="text/plain",
+            file_size=8,
+            content_hash="c" * 64,
+            uploaded_by=self.user,
+        )
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                EvidenceLink.objects.create(
+                    evidence_asset=asset,
+                    target_type="unresolved_scope_assertion",
+                    target_record_id=assertion.assertion_id,
+                    target_revision_id=uuid.uuid4(),
+                    purpose=EvidenceLink.PURPOSE_SUPPORTS,
+                    created_by=self.user,
+                )
+        valid = create_evidence_link(
+            evidence_asset=asset,
+            target_type="unresolved_scope_assertion",
+            target_record_id=assertion.assertion_id,
+            target_revision_id=self.revision.revision_id,
+            purpose=EvidenceLink.PURPOSE_SUPPORTS,
+            created_by=self.user,
+        )
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                EvidenceLink.objects.filter(pk=valid.pk).update(target_revision_id=uuid.uuid4())
+
+    def test_evidence_link_withdrawal_requires_and_preserves_event(self):
+        assertion = self.create_assertion()
+        asset = EvidenceAsset.objects.create(
+            project_id=self.project,
+            file=SimpleUploadedFile("wp03-evidence-3.txt", b"evidence", content_type="text/plain"),
+            file_name="wp03-evidence-3.txt",
+            media_type="text/plain",
+            file_size=8,
+            content_hash="d" * 64,
+            uploaded_by=self.user,
+        )
+        link = create_evidence_link(
+            evidence_asset=asset,
+            target_type="unresolved_scope_assertion",
+            target_record_id=assertion.assertion_id,
+            target_revision_id=self.revision.revision_id,
+            purpose=EvidenceLink.PURPOSE_CONTEXT,
+            created_by=self.user,
+        )
+        withdrawn = withdraw_evidence_link(
+            evidence_link_id=link.evidence_link_id,
+            withdrawn_by=self.user,
+            reason="The link was attached in error.",
+        )
+        self.assertIsNotNone(withdrawn.withdrawn_at)
+        self.assertTrue(hasattr(withdrawn, "withdrawal_event"))
