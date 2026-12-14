@@ -17,7 +17,7 @@ PR #26 has been independently approved by Gatty1 and merged into `main`. The pos
 
 The eight evidence-based OQ-WP03-11 closure conditions are supported by the merged repository baseline. The remaining condition is explicit Project Owner acceptance of OQ-WP03-11 closure. No such acceptance is inferred from the independent PR approval, merge or this reassessment.
 
-The required post-merge `test` check (Django foundation CI run #390) was IN PROGRESS when this assessment was prepared. Its final result remains pending and must be added to the post-merge verification record when available.
+The required post-merge `test` check (Django foundation CI run #390) completed SUCCESS on merge commit `32fdd93d7441ae49d50e210e115a5d95a5103863` at 12:06:24 UTC on 14 December 2026.
 
 ## 2. Controlled baseline and merge record
 
