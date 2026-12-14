@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import migrations, models
+from django.db.migrations.exceptions import IrreversibleError
 import django.db.models.deletion
 
 
@@ -553,6 +554,34 @@ DROP FUNCTION IF EXISTS c503_wp03_resolve_json_pointer(jsonb, text);
 """
 
 
+def reverse_wp03_if_empty(apps, schema_editor):
+    """Permit rollback only while no WP03 domain or EvidenceLink data exists."""
+    model_names = [
+        "ApprovalAuthorityScope",
+        "UnresolvedScopeAssertion",
+        "UnresolvedScopeAssertionResolution",
+        "ApprovalAuthorityScopeSourceMapping",
+        "ApprovalAuthorityScopeSourceMappingCorrection",
+    ]
+    for model_name in model_names:
+        model = apps.get_model("history", model_name)
+        if model.objects.exists():
+            raise IrreversibleError(
+                "C503-WP03 contains persisted historical records; use forward recovery, not rollback."
+            )
+    evidence_link = apps.get_model("evidence", "EvidenceLink")
+    if evidence_link.objects.filter(
+        target_type__in=[
+            "unresolved_scope_assertion",
+            "unresolved_scope_assertion_resolution",
+            "approval_authority_scope_source_mapping",
+        ]
+    ).exists():
+        raise IrreversibleError(
+            "C503-WP03 EvidenceLinks exist; use forward recovery, not rollback."
+        )
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("history", "0016_c503_wp01_wp02_corrective_integrity"),
@@ -712,5 +741,5 @@ class Migration(migrations.Migration):
         migrations.AddIndex(model_name="approvalauthorityscopesourcemapping", index=models.Index(fields=["project_id", "revision"], name="c503_map_proj_rev_idx")),
         migrations.AddIndex(model_name="approvalauthorityscopesourcemapping", index=models.Index(fields=["revision", "source_field_name"], name="c503_map_source_idx")),
         migrations.RunSQL(FORWARD_SQL, REVERSE_SQL),
-        migrations.RunPython(migrations.RunPython.noop),
+        migrations.RunPython(migrations.RunPython.noop, reverse_code=reverse_wp03_if_empty),
     ]
