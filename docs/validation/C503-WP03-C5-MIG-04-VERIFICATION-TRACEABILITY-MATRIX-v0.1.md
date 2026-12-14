@@ -1,7 +1,7 @@
-# C503-WP03 — C5-MIG-04 Verification and Traceability Matrix v0.1
+# C503-WP03 — C5-MIG-04 Verification and Traceability Matrix v0.2
 
-**Status:** DRAFT FOR INDEPENDENT TECHNICAL REVIEW  
-**Companion design:** `C503-WP03-C5-MIG-04-DATA-MODEL-AND-MIGRATION-DESIGN-v0.1.md`  
+**Status:** DESIGN FROZEN v0.2 — VERIFICATION OBLIGATIONS NOT EXECUTED  
+**Companion design:** `C503-WP03-C5-MIG-04-DATA-MODEL-AND-MIGRATION-DESIGN-v0.1.md` (document version v0.2)  
 **Baseline:** `main` at `e307f2bc123cbbce253ec36e687dde5efdf39b33`  
 **Test execution status:** ALL CASES PLANNED / NOT EXECUTED IN THIS PACKAGE
 
