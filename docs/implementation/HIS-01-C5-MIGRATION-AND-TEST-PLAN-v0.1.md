@@ -23,7 +23,7 @@
 | C5-MIG-01 | IndividualIdentity and IndividualAccountBinding foundation | No automatic user-to-person mapping; immutable provider/account subject; project-safe references. |
 | C5-MIG-02 | Binding status history and policy/verification references | New bindings Pending; no synthetic Verified records; append-only transitions. |
 | C5-MIG-03 | ProjectMembership and role occupancy history | No inferred historic membership or role appointments; unknown periods remain unknown. |
-| C5-MIG-04 | ApprovalAuthority, typed scope and lifecycle | Preserve immutable grant content/revisions and attributable lifecycle events. |
+| C5-MIG-04 | ApprovalAuthority, ApprovalAuthorityRevision, ApprovalAuthorityScope, ScopeSchemaVersion, UnresolvedScopeAssertion, UnresolvedScopeAssertionResolution, ApprovalAuthorityScopeSourceMapping and attributable lifecycle records | Preserve immutable grant content/revisions and unresolved source assertions; separately attribute resolution without rewriting the original assertion; preserve exact project/grant-revision integrity, schema pinning, source provenance, source-mapping cardinality and edge uniqueness, and correction/resolution/history traceability. |
 | C5-MIG-05 | Delegation and child dispositions | Validate project consistency, cycles, scope/validity containment and source-defined parent effects. |
 | C5-MIG-06 | AuthorityExercise and decision snapshot integration | Preserve legacy decisions; atomic decision/exercise/snapshot creation. |
 | C5-MIG-07 | Reconstruction/export integration | Version package schema; preserve earlier export compatibility or document explicit version boundary. |
@@ -91,3 +91,14 @@ Passing automated tests does not itself constitute HIS-01, HIS-02, P5-T01, accep
 ## 10. Governance
 
 WP-02 remains frozen. HIS-01/HIS-02 remain NOT PASSED. P5-T01 remains BLOCKED. Acceptance criteria remain unchanged and MVP readiness remains unestablished. This document does not authorise implementation.
+
+
+## 11. Project Owner clarification to C5-MIG-04 inventory — 14 December 2026
+
+The Project Owner approved preservation of the C5-MIG-04 scope and expressly required the migration inventory to identify `UnresolvedScopeAssertion`, `UnresolvedScopeAssertionResolution` and `ApprovalAuthorityScopeSourceMapping`. Their associated controls must be visible in the implementation inventory and migration evidence:
+
+- **Integrity:** project and exact grant-revision consistency; applicable exact immutable scope-schema pinning; source-mapping edge uniqueness on the approved key; valid mapping cardinality only where source meaning supports it; structural source-pointer validation.
+- **Traceability:** original source wording and source instrument/version/location; source field and field-relative JSON Pointer; provenance and actor attribution; exact typed-scope target; separately attributable resolution.
+- **History:** immutable retention of the original unresolved assertion; append-only or otherwise immutable resolution/disposition history; no silent reassignment, overwrite or erasure of source-mapping edges; correction and supersession history remains retrievable.
+
+This is a documentation/inventory clarification only. It does not authorise migration creation or execution. The detailed accepted semantics remain in C5-IMPL-03 Definition v0.2 §22 and the controlling design specifications.
