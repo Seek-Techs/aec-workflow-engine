@@ -10,6 +10,11 @@ from django.utils import timezone
 
 from apps.evidence.models import EvidenceAsset, EvidenceLink
 from apps.evidence.services import EvidenceLinkError, create_evidence_link, withdraw_evidence_link
+from apps.history.grant_scope_services import (
+    correct_scope_mapping_metadata,
+    record_non_typed_scope_resolution,
+    record_typed_scope_resolution,
+)
 from apps.history.grants import (
     ApprovalAuthority,
     ApprovalAuthorityRevision,
@@ -289,18 +294,18 @@ class C503WP03TypedScopeTests(TestCase):
     def test_same_key_mapping_metadata_correction_is_separate_immutable_history(self):
         scope = self.create_scope()
         mapping = self.create_mapping(scope)
-        correction = ApprovalAuthorityScopeSourceMappingCorrection.objects.create(
-            project_id=self.project,
-            mapping=mapping,
-            correction_sequence=1,
-            corrected_mapping_reason="Corrected rationale.",
-            corrected_source_reference="ILLUSTRATIVE: corrected provenance",
-            correction_reason="The first rationale was incomplete.",
-            actor=self.user,
-            actor_kind="individual",
-            actor_display_name=self.user.get_username(),
-            occurred_at=timezone.now(),
-            time_quality="exact",
+        correction = correct_scope_mapping_metadata(
+            mapping,
+            correction_data={
+                "corrected_mapping_reason": "Corrected rationale.",
+                "corrected_source_reference": "ILLUSTRATIVE: corrected provenance",
+                "correction_reason": "The first rationale was incomplete.",
+                "actor": self.user,
+                "actor_kind": "individual",
+                "actor_display_name": self.user.get_username(),
+                "occurred_at": timezone.now(),
+                "time_quality": "exact",
+            },
         )
         self.assertEqual(mapping.metadata_corrections.count(), 1)
         with self.assertRaises(ValidationError):
@@ -822,16 +827,32 @@ class C503WP03TypedScopeTests(TestCase):
 
 
     def test_unresolved_assertion_blocker_state_is_derived_from_latest_disposition(self):
-        scope = self.create_scope()
         assertion = self.create_assertion()
         self.assertTrue(assertion.is_blocking_unresolved_assertion)
         self.assertEqual(assertion.current_materiality_outcome, "unassessed")
-        self.create_mapping(scope)
-        self.create_resolution(
+        record_typed_scope_resolution(
             assertion,
-            disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_TYPED,
-            materiality_outcome=UnresolvedScopeAssertionResolution.MATERIALITY_NOT_APPLICABLE,
-            resulting_scope=scope,
+            scope_data={
+                "dimension_code": "work_package",
+                "typed_value": "N1-DRAIN",
+                "comparison_operator": "eq",
+                "created_by": self.user,
+            },
+            mapping_data={
+                "mapping_reason": "The exact source pointer supports the typed scope.",
+                "source_reference": "ILLUSTRATIVE: source clause 4.1",
+                "created_by": self.user,
+            },
+            resolution_data={
+                "materiality_outcome": "not_applicable",
+                "reason": "The source assertion has been represented as typed scope.",
+                "source_reference": "ILLUSTRATIVE: resolution record",
+                "actor": self.user,
+                "actor_kind": "individual",
+                "actor_display_name": self.user.get_username(),
+                "occurred_at": timezone.now(),
+                "time_quality": "exact",
+            },
         )
         self.assertFalse(assertion.is_blocking_unresolved_assertion)
         self.assertEqual(assertion.current_materiality_outcome, "not_applicable")
@@ -840,18 +861,70 @@ class C503WP03TypedScopeTests(TestCase):
         scope = self.create_scope()
         mapping = self.create_mapping(scope)
         self.assertEqual(mapping.effective_mapping_reason, mapping.mapping_reason)
-        correction = ApprovalAuthorityScopeSourceMappingCorrection.objects.create(
-            project_id=self.project,
-            mapping=mapping,
-            correction_sequence=1,
-            corrected_mapping_reason="Latest corrected rationale.",
-            corrected_source_reference="ILLUSTRATIVE: latest source",
-            correction_reason="The source explanation was clarified.",
-            actor=self.user,
-            actor_kind="individual",
-            actor_display_name=self.user.get_username(),
-            occurred_at=timezone.now(),
-            time_quality="exact",
+        correction = correct_scope_mapping_metadata(
+            mapping,
+            correction_data={
+                "corrected_mapping_reason": "Latest corrected rationale.",
+                "corrected_source_reference": "ILLUSTRATIVE: latest source",
+                "correction_reason": "The source explanation was clarified.",
+                "actor": self.user,
+                "actor_kind": "individual",
+                "actor_display_name": self.user.get_username(),
+                "occurred_at": timezone.now(),
+                "time_quality": "exact",
+            },
         )
         self.assertEqual(mapping.effective_mapping_reason, correction.corrected_mapping_reason)
         self.assertEqual(mapping.effective_source_reference, correction.corrected_source_reference)
+
+
+    def test_typed_scope_service_rolls_back_scope_and_mapping_if_resolution_fails(self):
+        assertion = self.create_assertion()
+        before_scope = ApprovalAuthorityScope.objects.count()
+        before_mapping = ApprovalAuthorityScopeSourceMapping.objects.count()
+        before_resolution = UnresolvedScopeAssertionResolution.objects.count()
+        with self.assertRaises(ValidationError):
+            record_typed_scope_resolution(
+                assertion,
+                scope_data={
+                    "dimension_code": "work_package",
+                    "typed_value": "N1-DRAIN",
+                    "comparison_operator": "eq",
+                    "created_by": self.user,
+                },
+                mapping_data={
+                    "mapping_reason": "The source pointer supports this typed scope.",
+                    "source_reference": "ILLUSTRATIVE: source clause",
+                    "created_by": self.user,
+                },
+                resolution_data={
+                    "materiality_outcome": "not_applicable",
+                    "reason": "ILLUSTRATIVE: invalid because actor attribution is missing",
+                    "source_reference": "ILLUSTRATIVE: resolution",
+                    "actor_kind": "individual",
+                    "occurred_at": timezone.now(),
+                    "time_quality": "exact",
+                },
+            )
+        self.assertEqual(ApprovalAuthorityScope.objects.count(), before_scope)
+        self.assertEqual(ApprovalAuthorityScopeSourceMapping.objects.count(), before_mapping)
+        self.assertEqual(UnresolvedScopeAssertionResolution.objects.count(), before_resolution)
+
+    def test_non_typed_resolution_service_appends_controlled_disposition(self):
+        assertion = self.create_assertion()
+        resolution = record_non_typed_scope_resolution(
+            assertion,
+            disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_NOT_SCOPE,
+            resolution_data={
+                "materiality_outcome": "not_applicable",
+                "reason": "The source confirms this wording is not an operative scope condition.",
+                "source_reference": "ILLUSTRATIVE: source clarification",
+                "actor": self.user,
+                "actor_kind": "individual",
+                "actor_display_name": self.user.get_username(),
+                "occurred_at": timezone.now(),
+                "time_quality": "exact",
+            },
+        )
+        self.assertEqual(resolution.resulting_scope_id, None)
+        self.assertFalse(assertion.is_blocking_unresolved_assertion)
