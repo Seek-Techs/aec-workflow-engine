@@ -928,3 +928,48 @@ class C503WP03TypedScopeTests(TestCase):
         )
         self.assertEqual(resolution.resulting_scope_id, None)
         self.assertFalse(assertion.is_blocking_unresolved_assertion)
+
+
+    def test_evidence_links_support_assertion_resolution_and_mapping_targets(self):
+        assertion = self.create_assertion()
+        scope = self.create_scope()
+        mapping = self.create_mapping(scope)
+        resolution = record_non_typed_scope_resolution(
+            assertion,
+            disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_UNRESOLVED,
+            resolution_data={
+                "materiality_outcome": "unassessed",
+                "reason": "The assertion remains unresolved.",
+                "source_reference": "ILLUSTRATIVE: review record",
+                "actor": self.user,
+                "actor_kind": "individual",
+                "actor_display_name": self.user.get_username(),
+                "occurred_at": timezone.now(),
+                "time_quality": "exact",
+            },
+        )
+        asset = EvidenceAsset.objects.create(
+            project_id=self.project,
+            file=SimpleUploadedFile("multi-target-evidence.txt", b"evidence", content_type="text/plain"),
+            file_name="multi-target-evidence.txt",
+            media_type="text/plain",
+            file_size=8,
+            content_hash="g" * 64,
+            uploaded_by=self.user,
+        )
+        targets = [
+            ("unresolved_scope_assertion", assertion.assertion_id),
+            ("unresolved_scope_assertion_resolution", resolution.resolution_id),
+            ("approval_authority_scope_source_mapping", mapping.mapping_id),
+        ]
+        links = []
+        for target_type, target_id in targets:
+            links.append(create_evidence_link(
+                evidence_asset=asset,
+                target_type=target_type,
+                target_record_id=target_id,
+                target_revision_id=self.revision.revision_id,
+                purpose=EvidenceLink.PURPOSE_SUPPORTS,
+                created_by=self.user,
+            ))
+        self.assertEqual(len(links), 3)
