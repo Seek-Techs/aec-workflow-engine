@@ -128,6 +128,7 @@ DECLARE
     actual_precision integer;
     actual_scale integer;
     significant_digits text;
+    dimension_count integer;
 BEGIN
     SELECT project_id, scope_schema_version_id
       INTO revision_project, pinned_schema
@@ -144,17 +145,23 @@ BEGIN
         RAISE EXCEPTION 'Typed scope must use the exact schema version pinned to its parent revision';
     END IF;
 
+    SELECT COUNT(*) INTO dimension_count
+      FROM jsonb_array_elements(schema_definition -> 'dimensions') AS dimension_item(value)
+      WHERE dimension_item.value ->> 'code' = NEW.dimension_code;
+    IF dimension_count <> 1 THEN
+        RAISE EXCEPTION 'Typed scope dimension must exist exactly once in the pinned schema';
+    END IF;
     SELECT dimension_item.value INTO selected_dimension
       FROM jsonb_array_elements(schema_definition -> 'dimensions') AS dimension_item(value)
       WHERE dimension_item.value ->> 'code' = NEW.dimension_code;
-    IF selected_dimension IS NULL THEN
-        RAISE EXCEPTION 'Typed scope dimension is not declared by the pinned schema';
-    END IF;
     IF NOT COALESCE((selected_dimension -> 'operators') ? NEW.comparison_operator, FALSE) THEN
         RAISE EXCEPTION 'Typed scope operator is not permitted by the pinned dimension';
     END IF;
 
     selected_type := selected_dimension ->> 'value_type';
+    IF selected_type NOT IN ('string', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'uuid', 'json') THEN
+        RAISE EXCEPTION 'Pinned schema contains an unsupported typed-scope value type';
+    END IF;
     value_text := NEW.typed_value #>> '{}';
     IF selected_type = 'string' AND jsonb_typeof(NEW.typed_value) <> 'string' THEN
         RAISE EXCEPTION 'Typed scope value must be a JSON string';
@@ -198,6 +205,9 @@ BEGIN
     IF NOT FOUND OR revision_project <> NEW.project_id THEN
         RAISE EXCEPTION 'Unresolved assertion and grant revision must share a project';
     END IF;
+    IF COALESCE(NEW.reason, '') = '' OR COALESCE(NEW.source_reference, '') = '' THEN
+        RAISE EXCEPTION 'Unresolved assertion reason and source provenance are required';
+    END IF;
     PERFORM c503_wp03_validate_source_pointer(NEW.revision_id, NEW.source_field_name, NEW.source_json_pointer);
     IF NEW.disputed_scope_id IS NOT NULL THEN
         SELECT project_id, revision_id INTO disputed_project, disputed_revision
@@ -234,6 +244,9 @@ BEGIN
     END IF;
     IF NEW.materiality_outcome NOT IN ('not_applicable', 'unassessed', 'material', 'non_material') THEN
         RAISE EXCEPTION 'Unsupported materiality outcome';
+    END IF;
+    IF COALESCE(NEW.reason, '') = '' OR COALESCE(NEW.source_reference, '') = '' THEN
+        RAISE EXCEPTION 'Resolution reason and source reference are required';
     END IF;
 
     IF NEW.disposition_code = 'typed_scope_recorded' THEN
@@ -316,6 +329,11 @@ BEGIN
     IF NOT FOUND OR mapping_project <> NEW.project_id THEN
         RAISE EXCEPTION 'Mapping correction and mapping must share a project';
     END IF;
+    IF COALESCE(NEW.corrected_mapping_reason, '') = ''
+       OR COALESCE(NEW.corrected_source_reference, '') = ''
+       OR COALESCE(NEW.correction_reason, '') = '' THEN
+        RAISE EXCEPTION 'Mapping correction requires corrected rationale, provenance and reason';
+    END IF;
     SELECT COALESCE(MAX(correction_sequence), 0) INTO previous_sequence
       FROM history_approvalauthorityscopesourcemappingcorrection WHERE mapping_id = NEW.mapping_id;
     IF NEW.correction_sequence <> previous_sequence + 1 THEN
@@ -330,6 +348,9 @@ CREATE OR REPLACE FUNCTION c503_wp03_event_attribution_guard() RETURNS trigger A
 BEGIN
     IF NEW.actor_kind NOT IN ('individual', 'system', 'imported') THEN
         RAISE EXCEPTION 'Unsupported WP03 event actor kind';
+    END IF;
+    IF NEW.time_quality NOT IN ('exact', 'approximate', 'date_only', 'unknown') THEN
+        RAISE EXCEPTION 'Unsupported WP03 event time quality';
     END IF;
     IF NEW.actor_kind = 'individual' AND NEW.actor_id IS NULL THEN
         RAISE EXCEPTION 'Individual WP03 event attribution requires an actor account';
