@@ -51,6 +51,35 @@ It is a test design and traceability artefact. It is not test code, execution ev
 | WP03-HARM-11 | Insert an exact duplicate mapping edge; then insert distinct supported edges sharing source or target. | Exact duplicate four-part edge is rejected. Supported one-to-many/many-to-one edges remain accepted. | E-06; I-05, I-08 | PostgreSQL unique-constraint negative test plus positive cardinality fixtures. |
 | WP03-HARM-12 | Execute TECH-01 T31-A–T31-G against the registered schema and grant revision. | All seven direct-PostgreSQL immutability/identity/digest/pin checks meet their controlled oracles. | E-01, E-02; I-01, I-08 | Separate T31 evidence records; direct SQL, expected/actual result, DB version, tested SHA. |
 
+
+
+## 3A. Frozen design-decision verification obligations
+
+These cases verify the decisions frozen in the companion design. They are additional to, and do not replace, WP03-HARM-01–12, T31-A–T31-G or recovered WP03-T01–T17.
+
+| Test ID | Required setup / attack | Expected result | Evidence |
+|---|---|---|---|
+| DD-01-T01 | Create an unresolved assertion linked to a disputed typed-scope row; record each materiality outcome. | Only the four controlled outcomes are accepted. Material and unassessed remain blocking; non-material requires attributable reason and does not itself establish scope. | Before/after resolution chain; direct DB rejection of invalid code; actor/time/reason. |
+| DD-02-T01 | Insert each permitted resolution disposition and test resulting-scope nullability. | Only the four frozen codes are accepted. `typed_scope_recorded` requires a same-revision scope and matching source mapping; other dispositions prohibit resulting scope. | Service and direct PostgreSQL tests, SQLSTATE and transaction rollback evidence. |
+| DD-03-T01 | Create first, second and third resolution records; attempt duplicate root, skipped sequence, branch, cross-assertion predecessor and cycle. | Exactly one append-only linear chain per assertion; original rows remain unchanged; latest sequence is deterministically retrievable. | Direct PostgreSQL concurrency/constraint tests and row snapshots. |
+| DD-04-T01 | Correct mapping metadata without changing the four-part edge key; then correct source pointer/target. | Same-key metadata correction is a separate immutable correction event. Changed edge is a new mapping with supersedes link. Duplicate four-part edge remains rejected. | Original/correction/new-edge retrieval and uniqueness test. |
+| DD-05-T01 | Attach multiple EvidenceLinks to each of the three supported target types; attempt missing target, wrong revision, cross-project asset and target reassignment. | Multiple links are allowed; dangling, wrong-revision and cross-project links are rejected by PostgreSQL; withdrawal preserves the historical link. | Direct SQL and service tests; withdrawal event and target snapshot. |
+| DD-06-T01 | Round-trip decimal strings including scale boundaries, negative values, zero, exponent notation, leading zeroes, trailing zeroes and JSON numeric values. | Canonical decimal strings round-trip exactly; non-canonical or lossy representations are rejected; schema digest logic is unchanged. | Python Decimal tests, PostgreSQL tests and stored JSONB values. |
+| DD-07-T01 | Run identical RFC 6901 vectors through application and PostgreSQL resolvers, including empty root, escaped keys, empty keys, malformed escapes, scalar traversal and array edge cases. | Both layers return the same exact JSON value or reject the same invalid pointer; no malformed pointer falls back to root. | Shared vector file, direct SQL output, SQLSTATE and service test report. |
+
+## 3B. Relationship-integrity verification
+
+The following direct PostgreSQL cases are mandatory for every new foreign-key relationship. Ordinary single-column foreign keys are not sufficient to establish project/revision consistency.
+
+- Scope: revision, schema version and project all agree; schema version equals the parent's exact pin.
+- Assertion: revision and project agree; optional disputed scope belongs to the same revision/project.
+- Resolution: assertion and project agree; optional resulting scope belongs to the same revision/project and exact pinned schema; any required source-mapping edge exists.
+- Mapping: revision, target scope and project agree; target scope belongs to that exact revision.
+- Mapping correction: mapping and project agree; correction sequence is contiguous and immutable.
+- EvidenceLink: supported target exists; `target_revision_id` is the target's exact grant revision; EvidenceAsset and target share a project; target identity cannot be reassigned after insertion.
+
+For each relationship, execute a valid insert and negative direct-SQL attempts for cross-project, wrong-revision, wrong-schema, missing-target and post-insert mutation. Record SQLSTATE, tested commit and database version.
+
 ## 4. TECH-01 T31-A–T31-G — direct PostgreSQL verification
 
 The following allocation preserves the approved TECH-01 decision. Exact test scripts and expected SQL error conditions must be reviewed against the controlling TECH-01 source before implementation. Do not replace direct PostgreSQL attempts with Django-only tests.
@@ -125,7 +154,7 @@ This table distinguishes criteria supported by the WP03 increment from criteria 
 | MIG-07 | Existing data preservation. | Existing grant, schema, holder, identity, membership, role, ReviewDecision and DecisionBasisSnapshot records unchanged. |
 | MIG-08 | Recovery behaviour. | Documented rollback/forward-recovery rehearsal in isolated test environment; no destructive historical deletion. |
 
-## 7. Regression and boundary obligations
+## 8. Regression and boundary obligations
 
 The implementation candidate must retain:
 
@@ -146,7 +175,7 @@ Explicitly prove that WP03 does not add:
 - Project-wide reconstruction or export verification.
 - Multi-party approval.
 
-## 8. Test evidence record template
+## 9. Test evidence record template
 
 Complete one record for every executed test. This is a specification template, not a submitted test result.
 
@@ -169,16 +198,17 @@ Complete one record for every executed test. This is a specification template, n
 
 A test is not passed merely because code exists or CI is green. It must execute successfully against the identified candidate commit and database environment.
 
-## 9. Verification exit gates
+## 10. Verification exit gates
 
-1. Every WP03-HARM case executed with evidence.
-2. Every T31 case executed directly against PostgreSQL.
-3. Recovered WP03-T01–T17 executed or any blocked case explicitly dispositioned without weakening the acceptance requirement.
-4. Relevant C503-AC criteria individually evidenced.
-5. Fresh and populated-upgrade migration tests pass.
-6. Existing WP01/WP02 and repository regression tests pass.
-7. Independent technical review completed and findings dispositioned.
-8. Separate technical-acceptance assessment prepared.
-9. Project Owner implementation acceptance and merge authorisation remain separate decisions.
+1. Every WP03-HARM case and DD-01-T01–DD-07-T01 executed with evidence.
+2. Every new FK/project/revision/schema/evidence relationship tested directly against PostgreSQL.
+3. Every T31 case executed directly against PostgreSQL.
+4. Recovered WP03-T01–T17 executed or any blocked case explicitly dispositioned without weakening the acceptance requirement.
+5. Relevant C503-AC criteria individually evidenced.
+6. Fresh and populated-upgrade migration tests pass.
+7. Existing WP01/WP02 and repository regression tests pass.
+8. Independent technical review completed and findings dispositioned.
+9. Separate technical-acceptance assessment prepared.
+10. Project Owner implementation acceptance and merge authorisation remain separate decisions.
 
-**Current status:** all verification obligations are REQUIRED / NOT YET EXECUTED. This matrix records no test pass, technical acceptance, production acceptance or wider MVP readiness.
+**Current status:** all verification obligations are REQUIRED / NOT YET EXECUTED. Design freeze does not imply that any verification has passed. This matrix records no test pass, technical acceptance, production acceptance or wider MVP readiness.
