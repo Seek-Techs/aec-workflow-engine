@@ -121,9 +121,11 @@ erDiagram
     ApprovalAuthorityRevision ||--o{ ApprovalAuthorityScope : contains
     ScopeSchemaVersion ||--o{ ApprovalAuthorityScope : defines
     ApprovalAuthorityRevision ||--o{ UnresolvedScopeAssertion : preserves
+    ApprovalAuthorityScope o|--o{ UnresolvedScopeAssertion : disputed_by
     UnresolvedScopeAssertion ||--o{ UnresolvedScopeAssertionResolution : receives
     ApprovalAuthorityRevision ||--o{ ApprovalAuthorityScopeSourceMapping : maps_from
     ApprovalAuthorityScope ||--o{ ApprovalAuthorityScopeSourceMapping : maps_to
+    ApprovalAuthorityScopeSourceMapping ||--o{ ApprovalAuthorityScopeSourceMappingCorrection : has_corrections
 
     ApprovalAuthority {
       uuid authority_id PK
@@ -163,6 +165,7 @@ erDiagram
       uuid assertion_id PK
       uuid revision_id FK
       uuid project_id
+      uuid disputed_scope_id FK
       string source_field_name
       string source_json_pointer
       text original_wording
@@ -172,17 +175,29 @@ erDiagram
       uuid resolution_id PK
       uuid assertion_id FK
       uuid project_id
+      integer sequence_no
+      uuid supersedes_resolution_id FK
       string disposition_code
+      string materiality_outcome
       uuid resulting_scope_id FK
       text reason
     }
-    ApprovalAuthorityScopeSourceMappingCorrection ||--o{ ApprovalAuthorityScopeSourceMapping : corrects_metadata_for\n    ApprovalAuthorityScopeSourceMapping {
+    ApprovalAuthorityScopeSourceMapping {
       uuid mapping_id PK
       uuid revision_id FK
-      uuid scope_id FK
+      uuid target_scope_id FK
       uuid project_id
       string source_field_name
       string source_json_pointer
+      uuid supersedes_mapping_id FK
+    }
+    ApprovalAuthorityScopeSourceMappingCorrection {
+      uuid correction_id PK
+      uuid mapping_id FK
+      uuid project_id
+      integer correction_sequence
+      text corrected_mapping_reason
+      text corrected_source_reference
     }
 ```
 
