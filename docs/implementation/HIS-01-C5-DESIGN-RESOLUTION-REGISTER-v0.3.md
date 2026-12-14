@@ -459,3 +459,19 @@ The closure decision does **not**:
 The governance status remains: WP03 definition **NOT FROZEN**; WP03 readiness **NOT READY**, pending a separate fresh readiness assessment; WP03 implementation **NOT AUTHORISED**. WP03-HARM-01–12 remain **PLANNED, NOT EXECUTED**.
 
 No automatic backfill, deletion, overwrite, silent reinterpretation, coding, migration or implementation-test activity is authorised by this closure entry. A separate explicit Project Owner implementation authorisation remains mandatory after readiness reassessment.
+
+
+## 19. Project Owner decision — C5-IMPL-03 Definition v0.2 — 14 December 2026
+
+**Decision record:** `docs/decisions/DEC-C5-IMPL-03-OWNER-ACCEPTANCE-2026-12-14.md`.
+
+The Project Owner made the following determinations:
+
+1. AD-13 amendments incorporated — **APPROVED — YES**.
+2. C5-MIG-04 scope preserved — **APPROVED — YES**. The implementation inventory must explicitly identify `UnresolvedScopeAssertion`, `UnresolvedScopeAssertionResolution` and `ApprovalAuthorityScopeSourceMapping`, together with associated integrity, traceability and history requirements.
+3. Revised acceptance criteria and test boundary suitable — **APPROVED — YES**.
+4. Proceed to a separate implementation-authorisation decision — **APPROVED — CONDITIONALLY YES**.
+
+Definition v0.2 is accepted for governance purposes and may proceed to a separate WP03 implementation-authorisation consideration. This does not freeze the WP03 definition, establish WP03 readiness or authorise implementation. A separate readiness assessment and separate explicit Project Owner implementation-authorisation decision remain mandatory.
+
+No coding, migrations or implementation-test activity is authorised. WP03-HARM-01–12 and TECH-01 T31-A–T31-G remain **PLANNED — NOT EXECUTED**.
