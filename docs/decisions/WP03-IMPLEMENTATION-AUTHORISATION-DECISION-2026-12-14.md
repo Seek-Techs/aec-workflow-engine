@@ -110,7 +110,7 @@ The definition's technical review, PostgreSQL-backed CI verification, Project Ow
 
 ## 8. Project Owner decision
 
-<escape>**Decision: AUTHORISED.**</escape>
+**Decision: AUTHORISED.**
 
 The Project Owner issued the following explicit decision on 14 December 2026:
 
