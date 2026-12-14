@@ -1,0 +1,389 @@
+import uuid
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.test import TestCase
+from django.utils import timezone
+
+from apps.evidence.models import EvidenceAsset, EvidenceLink
+from apps.evidence.services import EvidenceLinkError, create_evidence_link
+from apps.history.grants import (
+    ApprovalAuthority,
+    ApprovalAuthorityRevision,
+    ApprovalAuthorityScope,
+    ApprovalAuthorityScopeSourceMapping,
+    ApprovalAuthorityScopeSourceMappingCorrection,
+    ScopeSchemaVersion,
+    UnresolvedScopeAssertion,
+    UnresolvedScopeAssertionResolution,
+    resolve_scope_json_pointer,
+)
+
+
+class C503WP03TypedScopeTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="c503-wp03")
+        self.project = uuid.uuid4()
+        self.schema = ScopeSchemaVersion.objects.create(
+            project_id=self.project,
+            schema_code="AUTH_SCOPE",
+            version_label="1.0",
+            definition={
+                "dimensions": [
+                    {"code": "work_package", "value_type": "string", "operators": ["eq", "in"]},
+                    {"code": "cost_limit", "value_type": "decimal", "operators": ["lte"], "precision": 8, "scale": 2},
+                ]
+            },
+            comparison_semantics_version="1",
+            source_reference="ILLUSTRATIVE: scope schema",
+            created_by=self.user,
+        )
+        self.authority = ApprovalAuthority.objects.create(
+            project_id=self.project, created_by=self.user, grant_reference="ILLUSTRATIVE: GRANT-01"
+        )
+        self.revision = ApprovalAuthorityRevision.objects.create(
+            authority=self.authority,
+            project_id=self.project,
+            revision_label="1",
+            permitted_action={"code": "approve_work", "area": "N1", "amount": "1250.50"},
+            matter_conditions={"clause": "4.1"},
+            subject_conditions={"subject": "contractor"},
+            limits_conditions={"limit": "ILLUSTRATIVE"},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: INSTRUMENT-01",
+            source_reference="ILLUSTRATIVE: grant source",
+            source_location={"page": 2, "clause": "4.1"},
+            scope_schema_version=self.schema,
+            created_by=self.user,
+        )
+
+    def create_scope(self, **overrides):
+        values = {
+            "project_id": self.project,
+            "revision": self.revision,
+            "schema_version": self.schema,
+            "dimension_code": "work_package",
+            "typed_value": "N1-DRAIN",
+            "comparison_operator": "eq",
+            "created_by": self.user,
+        }
+        values.update(overrides)
+        return ApprovalAuthorityScope.objects.create(**values)
+
+    def create_assertion(self, **overrides):
+        values = {
+            "project_id": self.project,
+            "revision": self.revision,
+            "source_field_name": "permitted_action",
+            "source_json_pointer": "/code",
+            "original_wording": "approve_work",
+            "reason": "The source assertion requires interpretation.",
+            "source_reference": "ILLUSTRATIVE: source clause 4.1",
+            "created_by": self.user,
+        }
+        values.update(overrides)
+        return UnresolvedScopeAssertion.objects.create(**values)
+
+    def create_mapping(self, scope, **overrides):
+        values = {
+            "project_id": self.project,
+            "revision": self.revision,
+            "source_field_name": "permitted_action",
+            "source_json_pointer": "/code",
+            "target_scope": scope,
+            "mapping_reason": "The source value supports this typed scope.",
+            "source_reference": "ILLUSTRATIVE: source clause 4.1",
+            "created_by": self.user,
+        }
+        values.update(overrides)
+        return ApprovalAuthorityScopeSourceMapping.objects.create(**values)
+
+    def create_resolution(self, assertion, **overrides):
+        values = {
+            "project_id": self.project,
+            "assertion": assertion,
+            "sequence_no": 1,
+            "disposition_code": UnresolvedScopeAssertionResolution.DISPOSITION_UNRESOLVED,
+            "materiality_outcome": UnresolvedScopeAssertionResolution.MATERIALITY_UNASSESSED,
+            "reason": "The source meaning remains unresolved.",
+            "source_reference": "ILLUSTRATIVE: review record",
+            "actor": self.user,
+            "actor_kind": "individual",
+            "actor_display_name": self.user.get_username(),
+            "occurred_at": timezone.now(),
+            "time_quality": "exact",
+        }
+        values.update(overrides)
+        return UnresolvedScopeAssertionResolution.objects.create(**values)
+
+    def test_typed_scope_requires_exact_parent_schema_pin(self):
+        scope = self.create_scope()
+        self.assertEqual(scope.schema_version_id, self.revision.scope_schema_version_id)
+
+    def test_typed_scope_rejects_schema_not_pinned_to_parent(self):
+        other_schema = ScopeSchemaVersion.objects.create(
+            project_id=self.project,
+            schema_code="AUTH_SCOPE",
+            version_label="2.0",
+            schema_id=self.schema.schema_id,
+            definition=self.schema.definition,
+            comparison_semantics_version="2",
+            source_reference="ILLUSTRATIVE: later schema",
+            created_by=self.user,
+        )
+        with self.assertRaises(ValidationError):
+            self.create_scope(schema_version=other_schema)
+
+    def test_typed_scope_decimal_is_exact_canonical_string(self):
+        scope = self.create_scope(
+            dimension_code="cost_limit",
+            typed_value="1250.5",
+            comparison_operator="lte",
+        )
+        self.assertEqual(scope.typed_value, "1250.5")
+        self.assertEqual(Decimal(scope.typed_value), Decimal("1250.5"))
+
+    def test_typed_scope_rejects_float_and_noncanonical_decimal(self):
+        for value in (1250.5, "012.5", "12.50", "1e2", "-0"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValidationError):
+                    self.create_scope(
+                        dimension_code="cost_limit",
+                        typed_value=value,
+                        comparison_operator="lte",
+                    )
+
+    def test_unresolved_assertion_can_exist_without_schema_pin(self):
+        self.revision.scope_schema_version = None
+        self.revision.save = lambda *args, **kwargs: None  # existing revision remains immutable
+        # Build an unresolved-only revision through a separate immutable grant.
+        authority = ApprovalAuthority.objects.create(project_id=uuid.uuid4(), created_by=self.user)
+        project = authority.project_id
+        revision = ApprovalAuthorityRevision.objects.create(
+            authority=authority,
+            project_id=project,
+            revision_label="UNRESOLVED-ONLY",
+            permitted_action={"code": "approve_work"},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: INSTRUMENT-02",
+            source_reference="ILLUSTRATIVE: grant source",
+            source_location={"page": 1},
+            created_by=self.user,
+        )
+        assertion = self.create_assertion(
+            project_id=project,
+            revision=revision,
+            source_json_pointer="/code",
+        )
+        self.assertIsNone(revision.scope_schema_version_id)
+        self.assertEqual(assertion.revision_id, revision.revision_id)
+
+    def test_pointer_resolver_supports_root_escaped_and_empty_keys(self):
+        value = {"a/b": {"~key": [10, 20]}, "": "empty-key"}
+        self.assertEqual(resolve_scope_json_pointer(value, ""), value)
+        self.assertEqual(resolve_scope_json_pointer(value, "/a~1b/~0key/1"), 20)
+        self.assertEqual(resolve_scope_json_pointer(value, "/"), "empty-key")
+
+    def test_pointer_resolver_rejects_invalid_escape_and_array_index(self):
+        value = {"items": ["a", "b"]}
+        for pointer in ("/items/01", "/items/-", "/items/2", "/items/~2", "items/0", "/missing"):
+            with self.subTest(pointer=pointer):
+                with self.assertRaises(ValidationError):
+                    resolve_scope_json_pointer(value, pointer)
+
+    def test_assertion_rejects_structurally_invalid_pointer(self):
+        with self.assertRaises(ValidationError):
+            self.create_assertion(source_json_pointer="/missing")
+
+    def test_source_mapping_allows_many_to_many_cardinality_without_duplicate_edges(self):
+        first_scope = self.create_scope()
+        second_scope = self.create_scope()
+        first = self.create_mapping(first_scope, source_json_pointer="/code")
+        second = self.create_mapping(second_scope, source_json_pointer="/code")
+        third = self.create_mapping(first_scope, source_json_pointer="/area")
+        self.assertEqual(ApprovalAuthorityScopeSourceMapping.objects.filter(revision=self.revision).count(), 3)
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                self.create_mapping(first_scope, source_json_pointer="/code")
+        self.assertTrue(first.mapping_id)
+        self.assertTrue(second.mapping_id)
+        self.assertTrue(third.mapping_id)
+
+    def test_mapping_edge_and_target_must_use_same_revision(self):
+        other_authority = ApprovalAuthority.objects.create(project_id=self.project, created_by=self.user)
+        other_revision = ApprovalAuthorityRevision.objects.create(
+            authority=other_authority,
+            project_id=self.project,
+            revision_label="2",
+            permitted_action={"code": "approve_work"},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: INSTRUMENT-03",
+            source_reference="ILLUSTRATIVE: grant source",
+            source_location={"page": 3},
+            scope_schema_version=self.schema,
+            created_by=self.user,
+        )
+        other_scope = self.create_scope(revision=other_revision)
+        with self.assertRaises(ValidationError):
+            self.create_mapping(other_scope)
+
+    def test_resolution_chain_is_append_only_and_sequential(self):
+        scope = self.create_scope()
+        assertion = self.create_assertion()
+        mapping = self.create_mapping(scope)
+        first = self.create_resolution(
+            assertion,
+            disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_TYPED,
+            materiality_outcome=UnresolvedScopeAssertionResolution.MATERIALITY_NOT_APPLICABLE,
+            resulting_scope=scope,
+        )
+        second = self.create_resolution(
+            assertion,
+            sequence_no=2,
+            supersedes_resolution=first,
+            disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_UNRESOLVED,
+            materiality_outcome=UnresolvedScopeAssertionResolution.MATERIALITY_MATERIAL,
+            resulting_scope=None,
+            reason="The discrepancy remains material and unresolved.",
+        )
+        self.assertEqual(assertion.resolutions.count(), 2)
+        self.assertEqual(second.supersedes_resolution_id, first.resolution_id)
+        with self.assertRaises(ValidationError):
+            first.reason = "mutated"
+            first.save()
+        self.assertTrue(mapping.mapping_id)
+
+    def test_typed_resolution_requires_matching_mapping(self):
+        scope = self.create_scope()
+        assertion = self.create_assertion()
+        with self.assertRaises(ValidationError):
+            self.create_resolution(
+                assertion,
+                disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_TYPED,
+                materiality_outcome=UnresolvedScopeAssertionResolution.MATERIALITY_NOT_APPLICABLE,
+                resulting_scope=scope,
+            )
+
+    def test_resolution_dispositions_reject_arbitrary_values(self):
+        assertion = self.create_assertion()
+        with self.assertRaises(ValidationError):
+            self.create_resolution(assertion, disposition_code="approved_by_someone")
+
+    def test_same_key_mapping_metadata_correction_is_separate_immutable_history(self):
+        scope = self.create_scope()
+        mapping = self.create_mapping(scope)
+        correction = ApprovalAuthorityScopeSourceMappingCorrection.objects.create(
+            project_id=self.project,
+            mapping=mapping,
+            correction_sequence=1,
+            corrected_mapping_reason="Corrected rationale.",
+            corrected_source_reference="ILLUSTRATIVE: corrected provenance",
+            correction_reason="The first rationale was incomplete.",
+            actor=self.user,
+            actor_kind="individual",
+            actor_display_name=self.user.get_username(),
+            occurred_at=timezone.now(),
+            time_quality="exact",
+        )
+        self.assertEqual(mapping.metadata_corrections.count(), 1)
+        with self.assertRaises(ValidationError):
+            correction.delete()
+
+    def test_multiple_evidence_links_can_attach_to_one_assertion(self):
+        assertion = self.create_assertion()
+        asset = EvidenceAsset.objects.create(
+            project_id=self.project,
+            file=SimpleUploadedFile("wp03-evidence.txt", b"evidence", content_type="text/plain"),
+            file_name="wp03-evidence.txt",
+            media_type="text/plain",
+            file_size=8,
+            content_hash="a" * 64,
+            uploaded_by=self.user,
+        )
+        first = create_evidence_link(
+            evidence_asset=asset,
+            target_type="unresolved_scope_assertion",
+            target_record_id=assertion.assertion_id,
+            target_revision_id=self.revision.revision_id,
+            purpose=EvidenceLink.PURPOSE_SUPPORTS,
+            created_by=self.user,
+        )
+        second = create_evidence_link(
+            evidence_asset=asset,
+            target_type="unresolved_scope_assertion",
+            target_record_id=assertion.assertion_id,
+            target_revision_id=self.revision.revision_id,
+            purpose=EvidenceLink.PURPOSE_CONTEXT,
+            created_by=self.user,
+        )
+        self.assertEqual(
+            EvidenceLink.objects.filter(
+                target_type="unresolved_scope_assertion",
+                target_record_id=assertion.assertion_id,
+            ).count(),
+            2,
+        )
+        self.assertNotEqual(first.evidence_link_id, second.evidence_link_id)
+
+    def test_evidence_link_service_rejects_cross_project_asset(self):
+        assertion = self.create_assertion()
+        asset = EvidenceAsset.objects.create(
+            project_id=uuid.uuid4(),
+            file=SimpleUploadedFile("other-project.txt", b"evidence", content_type="text/plain"),
+            file_name="other-project.txt",
+            media_type="text/plain",
+            file_size=8,
+            content_hash="b" * 64,
+            uploaded_by=self.user,
+        )
+        with self.assertRaises(EvidenceLinkError):
+            create_evidence_link(
+                evidence_asset=asset,
+                target_type="unresolved_scope_assertion",
+                target_record_id=assertion.assertion_id,
+                target_revision_id=self.revision.revision_id,
+                purpose=EvidenceLink.PURPOSE_SUPPORTS,
+                created_by=self.user,
+            )
+
+    def test_postgresql_rejects_direct_scope_project_or_schema_pin_mismatch(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        other_project = uuid.uuid4()
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                ApprovalAuthorityScope.objects.create(
+                    project_id=other_project,
+                    revision=self.revision,
+                    schema_version=self.schema,
+                    dimension_code="work_package",
+                    typed_value="N1-DRAIN",
+                    comparison_operator="eq",
+                    created_by=self.user,
+                )
+
+    def test_postgresql_rejects_direct_invalid_json_pointer(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                UnresolvedScopeAssertion.objects.create(
+                    project_id=self.project,
+                    revision=self.revision,
+                    source_field_name="permitted_action",
+                    source_json_pointer="/missing",
+                    reason="ILLUSTRATIVE: direct SQL bypass attempt",
+                    source_reference="ILLUSTRATIVE: direct SQL",
+                    created_by=self.user,
+                )
+
+    def test_postgresql_rejects_direct_update_of_immutable_scope(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("Direct integrity trigger test requires PostgreSQL.")
+        scope = self.create_scope()
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                ApprovalAuthorityScope.objects.filter(pk=scope.pk).update(typed_value="TAMPERED")
