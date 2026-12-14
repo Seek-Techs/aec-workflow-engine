@@ -4,7 +4,7 @@
 **Repository:** `Seek-Techs/aec-workflow-engine`  
 **Related readiness assessment:** WP03 Readiness Assessment v0.5  
 **Readiness baseline:** `main` at `e307f2bc123cbbce253ec36e687dde5efdf39b33`  
-**Decision status:** SUBMITTED FOR EXPLICIT PROJECT OWNER DECISION — NOT YET ISSUED
+**Decision status:** AUTHORISED BY THE PROJECT OWNER — 14 DECEMBER 2026
 
 ## 1. Purpose
 
@@ -110,23 +110,47 @@ The definition's technical review, PostgreSQL-backed CI verification, Project Ow
 
 ## 8. Project Owner decision
 
-**Decision:** PENDING — no implementation authorisation has been issued by this document.
+<escape>**Decision: AUTHORISED.**</escape>
 
-The Project Owner is requested to record one of the following decisions:
+The Project Owner issued the following explicit decision on 14 December 2026:
 
-- **AUTHORISE** — WP03 implementation may commence within Sections 4–7 above.
-- **DO NOT AUTHORISE** — WP03 implementation remains prohibited; record any required further action separately.
-
-**Project Owner decision statement**
-
-> I have reviewed WP03 Readiness Assessment v0.5 and this separate implementation-authorisation recommendation.
+> WP03 IMPLEMENTATION AUTHORISATION DECISION
 >
-> Decision: [AUTHORISE / DO NOT AUTHORISE].
+> Decision: AUTHORISED
 >
-> Approved implementation boundary: C5-IMPL-03 Definition v0.2 and C5-MIG-04 only, subject to the controls and exclusions recorded in this decision document.
+> Scope: C503-WP03 within the approved C5-IMPL-03 Definition v0.2 and C5-MIG-04 boundaries.
 >
-> Effective date/time: [to be completed by the Project Owner].
+> Conditions:
+> - Maintain all approved exclusions.
+> - Implement the migration inventory including:
+>   - `UnresolvedScopeAssertion`
+>   - `UnresolvedScopeAssertionResolution`
+>   - `ApprovalAuthorityScopeSourceMapping`
+> - Preserve integrity, traceability and history requirements.
+> - Execute WP03-HARM-01–12.
+> - Execute TECH-01 T31-A–T31-G.
+> - Complete technical review and acceptance gates before final acceptance.
 >
-> Any additional conditions: [to be completed by the Project Owner].
+> This decision authorises implementation activity only.
+> It does not constitute technical acceptance or production acceptance.
 
-Until the Project Owner explicitly records **AUTHORISE**, WP03 implementation remains **NOT AUTHORISED**.
+### 8.1 Authorisation effect and limits
+
+WP03 implementation is **AUTHORISED** within the scope and conditions stated above and the detailed controls and exclusions in this decision document.
+
+This authorisation permits implementation activity to commence. It does not:
+- constitute technical acceptance or production acceptance;
+- pass any implementation acceptance criterion;
+- establish that WP03-HARM-01–12 or TECH-01 T31-A–T31-G have been executed or passed;
+- authorise work outside C5-IMPL-03 Definition v0.2 and C5-MIG-04;
+- remove or relax any approved exclusion;
+- establish HIS-01, HIS-02, P5-T01 or wider MVP v3 readiness; or
+- waive technical review, CI verification, implementation acceptance or any required merge gate.
+
+The three named migration entities and their associated integrity, traceability, provenance and history requirements are mandatory implementation inventory.
+
+**Controlled status:** WP03 IMPLEMENTATION — **AUTHORISED**.  
+**Technical acceptance:** NOT YET ESTABLISHED.  
+**Production acceptance:** NOT ESTABLISHED.  
+**WP03-HARM-01–12:** REQUIRED — EXECUTION NOT YET EVIDENCED.  
+**TECH-01 T31-A–T31-G:** REQUIRED — EXECUTION NOT YET EVIDENCED.
