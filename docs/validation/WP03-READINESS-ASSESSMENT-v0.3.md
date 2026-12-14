@@ -33,7 +33,7 @@ The required post-merge `test` check (Django foundation CI run #390) completed S
 | Changed files | 10 Markdown files |
 | Post-merge file verification | All ten fetched successfully from `main` |
 | Merge commit signature | GitHub reports verified |
-| Required post-merge check | `test`, run #390 — IN PROGRESS at assessment time |
+| Required post-merge check | `test`, run #390 — SUCCESS |
 
 The ten merged files are:
 1. `docs/decisions/WP03-DEC-01-UNRESOLVED-SCOPE-ASSERTIONS.md`
