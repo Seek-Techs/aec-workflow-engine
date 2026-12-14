@@ -804,14 +804,18 @@ class C503WP03TypedScopeTests(TestCase):
                     with transaction.atomic():
                         queryset.update(**values)
         deletions = [
-            ApprovalAuthorityScope.objects.filter(pk=scope.pk),
-            UnresolvedScopeAssertion.objects.filter(pk=assertion.pk),
-            UnresolvedScopeAssertionResolution.objects.filter(pk=resolution.pk),
-            ApprovalAuthorityScopeSourceMapping.objects.filter(pk=mapping.pk),
-            ApprovalAuthorityScopeSourceMappingCorrection.objects.filter(pk=correction.pk),
+            ("history_approvalauthorityscope", "scope_id", scope.pk),
+            ("history_unresolvedscopeassertion", "assertion_id", assertion.pk),
+            ("history_unresolvedscopeassertionresolution", "resolution_id", resolution.pk),
+            ("history_approvalauthorityscopesourcemapping", "mapping_id", mapping.pk),
+            ("history_approvalauthorityscopesourcemappingcorrection", "correction_id", correction.pk),
         ]
-        for queryset in deletions:
-            with self.subTest(operation="delete", model=queryset.model.__name__):
+        for table, primary_key, record_id in deletions:
+            with self.subTest(operation="delete", table=table):
                 with self.assertRaises(DatabaseError):
                     with transaction.atomic():
-                        queryset.delete()
+                        with connection.cursor() as cursor:
+                            cursor.execute(
+                                f"DELETE FROM {table} WHERE {primary_key} = %s",
+                                [record_id],
+                            )
