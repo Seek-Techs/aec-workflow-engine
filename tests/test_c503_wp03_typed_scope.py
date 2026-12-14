@@ -819,3 +819,39 @@ class C503WP03TypedScopeTests(TestCase):
                                 f"DELETE FROM {table} WHERE {primary_key} = %s",
                                 [record_id],
                             )
+
+
+    def test_unresolved_assertion_blocker_state_is_derived_from_latest_disposition(self):
+        scope = self.create_scope()
+        assertion = self.create_assertion()
+        self.assertTrue(assertion.is_blocking_unresolved_assertion)
+        self.assertEqual(assertion.current_materiality_outcome, "unassessed")
+        self.create_mapping(scope)
+        self.create_resolution(
+            assertion,
+            disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_TYPED,
+            materiality_outcome=UnresolvedScopeAssertionResolution.MATERIALITY_NOT_APPLICABLE,
+            resulting_scope=scope,
+        )
+        self.assertFalse(assertion.is_blocking_unresolved_assertion)
+        self.assertEqual(assertion.current_materiality_outcome, "not_applicable")
+
+    def test_mapping_correction_latest_record_defines_effective_metadata(self):
+        scope = self.create_scope()
+        mapping = self.create_mapping(scope)
+        self.assertEqual(mapping.effective_mapping_reason, mapping.mapping_reason)
+        correction = ApprovalAuthorityScopeSourceMappingCorrection.objects.create(
+            project_id=self.project,
+            mapping=mapping,
+            correction_sequence=1,
+            corrected_mapping_reason="Latest corrected rationale.",
+            corrected_source_reference="ILLUSTRATIVE: latest source",
+            correction_reason="The source explanation was clarified.",
+            actor=self.user,
+            actor_kind="individual",
+            actor_display_name=self.user.get_username(),
+            occurred_at=timezone.now(),
+            time_quality="exact",
+        )
+        self.assertEqual(mapping.effective_mapping_reason, correction.corrected_mapping_reason)
+        self.assertEqual(mapping.effective_source_reference, correction.corrected_source_reference)
