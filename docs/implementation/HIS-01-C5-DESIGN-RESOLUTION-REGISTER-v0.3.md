@@ -439,12 +439,23 @@ OQ-WP03-11 remains OPEN until evidence establishes all of the following:
 
 ### 18.3 Status
 
-**OPEN — all non-Owner closure conditions are evidenced on the merged repository baseline; explicit Project Owner closure acceptance remains pending.**
+**CLOSED — Project Owner acceptance recorded 14 December 2026.**
 
-PR #26 was merged into `main` on 14 December 2026 (merge commit `32fdd93d7441ae49d50e210e115a5d95a5103863`). The five parent specifications, mapping and JSON Pointer controls, WP03-HARM-01–12 traceability, Gatty1's R-03 test obligation, BR-02 source-governance disposition and cross-document review are recorded in the merged baseline. All ten PR files were verified present on `main`.
+The Project Owner reviewed the merged PR #26 harmonisation updates, post-merge verification evidence, approved DEC-01 and TECH-01, this Design Resolution Register, WP03 Readiness Assessment v0.3 and the independent review evidence. The Project Owner expressly accepted closure of OQ-WP03-11.
 
-The independent GitHub review by Gatty1 is recorded as APPROVED. No open inline review threads were present at the merge-gate check. Post-merge required check `test` (Django foundation CI run #390) completed SUCCESS on merge commit `32fdd93d7441ae49d50e210e115a5d95a5103863` at 12:06:24 UTC on 14 December 2026.
+The approved semantic direction, source-preservation requirements, mapping requirements, unresolved-assertion handling and closure conditions are accepted as satisfactorily documented at the current baseline.
 
-The remaining closure condition is an explicit Project Owner acceptance of OQ-WP03-11 closure. Until that decision is recorded, OQ-WP03-11 remains OPEN. Closing this question will not itself freeze the WP03 definition, establish WP03 readiness or authorise WP03 implementation.
+**Closure effective date:** 14 December 2026.  
+**Closure authority:** explicit Project Owner decision in the project record.
 
-No automatic backfill, deletion, overwrite, silent reinterpretation, coding, migration or implementation-test activity is authorised by this entry.
+This closure records satisfaction of the OQ-WP03-11 closure conditions and the Project Owner's required acceptance. It does not alter the approved semantics, reconstruct unrecovered source materials, or claim that planned WP03-HARM cases have been executed.
+
+The closure decision does **not**:
+- authorise WP03 implementation;
+- freeze the WP03 definition;
+- establish WP03 readiness; or
+- grant implementation authority.
+
+The governance status remains: WP03 definition **NOT FROZEN**; WP03 readiness **NOT READY**, pending a separate fresh readiness assessment; WP03 implementation **NOT AUTHORISED**. WP03-HARM-01–12 remain **PLANNED, NOT EXECUTED**.
+
+No automatic backfill, deletion, overwrite, silent reinterpretation, coding, migration or implementation-test activity is authorised by this closure entry. A separate explicit Project Owner implementation authorisation remains mandatory after readiness reassessment.
