@@ -247,71 +247,86 @@ The diagram shows logical cardinality only. Physical constraints below are autho
 6. An unresolved-only revision may have a NULL `scope_schema_version`; this does not mean unrestricted scope.
 7. A material unresolved assertion or material source/typed discrepancy must remain visible and block any later positive scope interpretation where material. WP03 itself does not implement the evaluator.
 
-**Materiality representation:** the controlling sources require material unresolved assertions/discrepancies to block positive interpretation but do not fully prescribe a materiality field or disposition vocabulary. The implementation must not invent an automatic materiality rule. The design review must decide whether materiality is an attributed assertion property, a separate disposition, or an explicit later-evaluator input before code is written.
+**Materiality representation — frozen decision DD-01:** an unresolved assertion may optionally identify the typed row it disputes through nullable `disputed_scope_id`. This reference must point to a scope row on the same grant revision and project. Materiality is not inferred from wording, operator permissiveness, or a comparison heuristic. It is recorded on each immutable resolution as `materiality_outcome` with the controlled values `not_applicable`, `unassessed`, `material`, or `non_material`, together with the resolution reason, source reference, actor attribution and occurrence/recording times. The initial state, before any resolution, is `unassessed`. `material` and `unassessed` remain blocking for any later positive scope interpretation. `non_material` records an attributable professional disposition that the identified discrepancy is not material; it does not itself establish typed scope, satisfy a required dimension or produce a positive scope result. A later reassessment is a new resolution in the append-only chain.
 
 ### 5.3 UnresolvedScopeAssertionResolution — new
 
-**Responsibility:** one immutable, attributable later disposition of one unresolved assertion. It does not update or delete the original assertion.
+**Responsibility:** one immutable, attributable disposition or reassessment of one unresolved assertion. It never updates or deletes the original assertion.
 
 | Field | Proposed type | Required | Rule |
 |---|---|---:|---|
 | `resolution_id` | UUID primary key | Yes | Stable disposition identity. |
 | `project_id` | UUID, indexed | Yes | Must equal the assertion project. |
 | `assertion_id` | FK to `UnresolvedScopeAssertion`, PROTECT | Yes | Exact original assertion. |
-| `disposition_code` | Controlled short string | Yes | Controlled vocabulary to be approved at design review; do not accept arbitrary ungoverned values. |
-| `reason` | Text | Yes | Explain the disposition and its basis. |
-| `source_reference` | Text | Yes | Exact source/evidence or authorised basis for the disposition. |
-| `evidence_link` | FK to existing EvidenceLink, PROTECT | Optional | Supporting evidence where registered. |
-| `resulting_scope_id` | Nullable FK to `ApprovalAuthorityScope`, PROTECT | Conditional | Required only when the disposition creates/recognises a separate typed scope record. |
-| `created_by` | FK to authenticated account, PROTECT | Yes | Recording account. |
-| `creator attribution fields` | Existing grant attribution pattern | Yes | Preserve attribution quality. |
-| `occurred_at` | Timestamp with time zone, nullable | Where known | When the disposition occurred. |
-| `recorded_at` | Server-assigned timestamp | Yes | When the system recorded it. |
-| `effective_at` | Timestamp with time zone, nullable | Where established | Effective time, distinct from occurrence and recording. |
+| `sequence_no` | Positive integer | Yes | Starts at 1 and increases by exactly 1 within the assertion's chain. |
+| `supersedes_resolution_id` | Nullable self-FK, PROTECT | First row only | Each later resolution points to the immediately preceding resolution. |
+| `disposition_code` | Controlled short string | Yes | One of the frozen codes below. |
+| `materiality_outcome` | Controlled short string | Yes | `not_applicable`, `unassessed`, `material`, or `non_material`. |
+| `reason` | Text | Yes | Explain the disposition and assessment basis. |
+| `source_reference` | Text | Yes | Exact source/evidence or authorised basis. |
+| `resulting_scope_id` | Nullable FK to `ApprovalAuthorityScope`, PROTECT | Conditional | Required only for `typed_scope_recorded`; same project and exact parent revision. |
+| Historical attribution | Existing `HistoricalEventMixin` | Yes | Actor kind, account where applicable, display snapshot, organisation snapshot, occurrence time/quality, recording time, source reference and reason. |
+
+**Frozen disposition vocabulary — DD-02**
+
+- `typed_scope_recorded`: the source assertion is now represented by a separately created typed-scope row. Requires `resulting_scope_id` and a matching source-mapping edge from the assertion's exact field/pointer to that scope, created in the same transaction.
+- `confirmed_not_scope`: attributable source/professional evidence confirms that the preserved wording is not an operative scope condition. No resulting scope is permitted.
+- `source_withdrawn`: the source assertion has been formally withdrawn by an identifiable source or authorised basis. No resulting scope is permitted.
+- `unable_to_resolve`: the matter remains unresolved. No resulting scope is permitted and the unresolved state remains blocking.
+
+No arbitrary disposition code is accepted. Free text explains a controlled disposition; it does not replace it. A source superseded by a later grant instrument is handled against that later immutable grant revision; this WP03 resolution does not rewrite or re-parent the original assertion.
 
 **Required behaviour**
 
 - The original assertion remains unchanged and queryable after every resolution.
 - If typed scope results, it is a separately created immutable `ApprovalAuthorityScope` under the exact immutable schema pinned to the same parent revision.
-- The resolution must not mutate the four WP02 source JSON fields.
-- No resolution may promote a structurally invalid source pointer into an accepted source assertion.
-- Resolution is an attributable disposition, not an authority-verification result.
+- The source mapping and resolution are created atomically; the database checks that the resulting scope and mapping belong to the assertion's exact revision/project.
+- The resolution is a source-interpretation disposition, not an authority-verification result.
+- `material` or `unassessed` materiality remains blocking even if a typed row exists. `non_material` does not independently prove that the typed row is correct or sufficient.
 
-**History design choice requiring review:** the source requires correction/resolution history but does not prescribe whether multiple resolution records form a linear supersession chain or whether a resolution may be replaced only by a new assertion. The proposed default is append-only resolution records with an optional self-reference to the immediately superseded resolution and a one-successor constraint. Confirm this before implementation; do not implement mutable resolution rows.
+**Append-only chain — frozen decision DD-03**
+
+Resolution history is a single append-only chain per assertion, not a mutable current-status field and not multiple competing branches. The first record has sequence 1 and no predecessor. Each subsequent record points to the immediately preceding resolution and has the next sequence number. Enforce a unique root per assertion, unique `(assertion_id, sequence_no)`, and at most one successor per predecessor. A PostgreSQL trigger must verify same-assertion linkage, contiguous sequence and absence of cycles under a transaction-safe lock. The latest sequence is the current recorded disposition; all earlier resolutions remain retrievable.
 
 ### 5.4 ApprovalAuthorityScopeSourceMapping — new
 
-**Responsibility:** one explicit edge from one source location in one immutable grant revision to one exact typed scope record.
+**Responsibility:** one explicit edge from one source location in one immutable grant revision to one exact typed-scope record.
 
 | Field | Proposed type | Required | Rule |
 |---|---|---:|---|
 | `mapping_id` | UUID primary key | Yes | Stable edge identity. |
-| `project_id` | UUID, indexed | Yes | Must equal the revision and target scope project. |
+| `project_id` | UUID, indexed | Yes | Must equal the revision and target-scope project. |
 | `revision_id` | FK to `ApprovalAuthorityRevision`, PROTECT | Yes | Exact source revision. |
 | `source_field_name` | Controlled short string | Yes | One of the four WP02 JSON fields. |
 | `source_json_pointer` | Text | Yes | Field-relative RFC 6901 pointer; empty string is valid root pointer. |
-| `target_scope_id` | FK to `ApprovalAuthorityScope`, PROTECT | Yes | Exact typed scope target. |
+| `target_scope_id` | FK to `ApprovalAuthorityScope`, PROTECT | Yes | Exact typed-scope target; must belong to the same revision/project. |
 | `mapping_reason` | Text | Yes | Why the source location supports this target scope. |
 | `source_reference` | Text | Yes | Provenance reference; the parent revision remains the exact source container. |
-| `created_by` | FK to authenticated account, PROTECT | Yes | Recording account. |
-| `creator attribution fields` | Existing grant attribution pattern | Yes | Preserve attribution quality. |
-| `occurred_at` | Timestamp with time zone, nullable | Where known | Source/mapping occurrence time. |
-| `recorded_at` | Server-assigned timestamp | Yes | Immutable recording time. |
+| `supersedes_mapping_id` | Nullable self-FK, PROTECT | Where correcting an edge | New edge may supersede one earlier edge only; same project/revision and correction reason required. |
+| `correction_reason` | Text | Conditional | Required when `supersedes_mapping_id` is populated. |
+| Creator attribution | Existing `GrantCreatorAttributionMixin` | Yes | Account plus accepted attribution-quality fields. |
+| `occurred_at` / `recorded_at` | Timestamps | As applicable / Yes | Preserve source occurrence and system recording separately. |
 
 **Mandatory edge key**
 
 `(revision_id, source_field_name, source_json_pointer, target_scope_id)`
 
-Enforce this key with a database unique constraint. This rejects duplicate edges while preserving source-supported cardinality:
+Enforce this key with a PostgreSQL unique constraint. It rejects duplicate edges while preserving source-supported cardinality:
 
-- One source location may map to multiple typed scope records.
-- Multiple source locations may map to one typed scope record.
+- One source location may map to multiple typed-scope records.
+- Multiple source locations may map to one typed-scope record.
 
-Do not add a uniqueness constraint on source location alone or target scope alone.
+Do not add uniqueness on source location alone or target scope alone. A mapping row is immutable.
 
-**Correction/history behaviour**
+**Correction/history — frozen decision DD-04**
 
-Mapping rows are immutable. A mapping must never be silently reassigned, overwritten or deleted. The exact representation of a correction to an existing edge—including a correction that would retain the same four-part edge key—must be settled in technical review. The selected approach must preserve the original edge and an attributable correction record without weakening duplicate-edge prevention. Do not solve this by updating the original row.
+- If the corrected source location or target scope changes, create a new mapping row with a different four-part edge key, set `supersedes_mapping_id` to the original mapping, and provide a correction reason. The original edge remains unchanged. Enforce at most one direct successor per mapping and same-revision/project linkage.
+- If the four-part edge key is unchanged and only the mapping rationale or provenance metadata needs correction, retain the original mapping and append an `ApprovalAuthorityScopeSourceMappingCorrection` event. This supporting history table stores the mapping FK, correction sequence, complete corrected rationale/provenance values, correction reason, actor attribution, occurrence time and recording time. It does not create a second edge or change the original mapping.
+- A same-key duplicate mapping is never accepted. The correction event is not a fifth scope-domain entity; it is a dedicated immutable history record analogous to existing evidence withdrawal and supersession events.
+
+**Supporting evidence — frozen decision DD-05**
+
+Use the existing `EvidenceLink` mechanism; do not add an inline evidence-asset field or a new generic association table. Multiple links are permitted for each assertion, resolution and mapping by using the existing `target_type`, `target_record_id` and `target_revision_id` fields. Register these exact target types: `unresolved_scope_assertion`, `unresolved_scope_assertion_resolution`, and `approval_authority_scope_source_mapping`. For each new target type, PostgreSQL insert-time integrity triggers must verify that the target exists, that the target's exact grant revision matches `target_revision_id`, and that the EvidenceAsset and target share a project. Updates must not reassign the target; existing withdrawal history remains available. The service layer must use the same allow-list and exact identifiers. Do not claim that the generic EvidenceLink columns are ordinary foreign keys: the target-specific trigger is the integrity control for these new target types.
 
 ## 6. Exact schema pin and typed-value contract
 
@@ -338,7 +353,7 @@ For each typed scope row, validate against the exact `ScopeSchemaVersion.definit
 5. Any required subject/reference is present and structurally valid.
 6. The exact `comparison_semantics_version` is retained and retrievable from the pinned schema version.
 
-Do not silently coerce values or substitute a schema. Decimal canonicalisation and JSON representation must avoid lossy floating-point conversion; the precise serializer representation must be frozen in the technical implementation contract before code.
+Do not silently coerce values or substitute a schema. **Decimal representation — frozen decision DD-06:** where a pinned schema dimension has `value_type = "decimal"`, the JSON value is a JSON string containing a canonical base-10 decimal, never a JSON number or binary float. Apply the schema's precision/scale constraints before canonicalisation. Canonical form has no leading plus sign, no exponent, no unnecessary leading zeroes, no trailing fractional zeroes, no decimal point for an integer, and represents all zero values as `"0"`. The accepted grammar is `-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?`; reject negative zero and non-canonical input rather than silently coercing it. Parse with exact decimal arithmetic in Python and validate the same lexical/value contract in PostgreSQL. This changes no `ScopeSchemaVersion.canonical_sha256` rule because that digest remains exclusively over the immutable schema definition.
 
 ### 6.3 Schema immutability and digest
 
@@ -379,9 +394,9 @@ The source field name is stored separately from the field-relative pointer. Do n
 
 ### 7.3 Validation layers
 
-**Application/service layer:** parse and resolve the complete pointer; validate array indexes; compare the resolved source value with the recorded source assertion/mapping; validate schema dimension, type and operator.
+**Application/service layer:** parse and resolve the complete pointer; validate array indexes; compare the resolved source value with the recorded source assertion/mapping; validate schema dimension, type, operator and decimal canonical form.
 
-**PostgreSQL layer:** enforce allowed source-field names, non-NULL pointer storage, exact project/revision/target consistency, uniqueness, immutability and the schema-pin equality that can be checked relationally. Where full RFC 6901 resolution is not implemented inside PostgreSQL, record that limitation and retain the application validation plus direct-database tests for the database-enforceable invariants. Do not claim a database trigger validates a pointer unless a direct PostgreSQL test proves it.
+**PostgreSQL layer — frozen decision DD-07:** implement a deterministic PL/pgSQL RFC 6901 resolver over the exact JSONB source field. It must support the empty root pointer, decode only `~0` and `~1`, preserve empty object-key tokens, require non-empty pointers to begin with `/`, reject malformed escapes, reject non-canonical/out-of-range array indexes and `-`, reject traversal through scalars or absent object keys, and return the exact resolved JSONB value. The assertion/mapping insert trigger must call it against the exact immutable parent revision and named field. Application and database implementations must be tested against the same table-driven vectors. The trigger also checks allowed source-field names, project/revision/target consistency, uniqueness, immutability and schema-pin equality. No unsupported claim about validation is permitted: direct PostgreSQL tests must exercise the parser and resolver, not merely a Django validator.
 
 ## 8. Integrity and immutability matrix
 
@@ -421,18 +436,18 @@ This filename is a design proposal, not an existing migration and not evidence t
 
 ### 9.2 Migration operations
 
+**Migration dependency:** `history.0016_c503_wp01_wp02_corrective_integrity` and the current evidence migration head `evidence.0004_evidencelinkwithdrawal`. The history migration chain is extended additively as `0017_c503_wp03_typed_scope_assertions_mapping.py`; it must not rewrite 0015/0016 or evidence migrations 0001–0004.
+
 In dependency order:
 
-1. Create `ApprovalAuthorityScope`.
-2. Create `UnresolvedScopeAssertion`.
-3. Create `UnresolvedScopeAssertionResolution`.
-4. Create `ApprovalAuthorityScopeSourceMapping`.
-5. Add foreign keys with protective deletion behaviour.
-6. Add the four-part mapping-edge unique constraint.
-7. Add supporting indexes for project, revision, source field/pointer, assertion and target-scope lookups.
-8. Add PostgreSQL functions/triggers for project/revision/schema consistency and immutable-row protection.
-9. Add insert-time validation for exact schema pin on typed scope.
-10. Add direct PostgreSQL integrity tests and migration graph checks.
+1. Create the four core WP03 tables and the supporting `ApprovalAuthorityScopeSourceMappingCorrection` history table.
+2. Add protective foreign keys, controlled-field checks, positive sequence checks, unique root/sequence/successor constraints and lookup indexes.
+3. Add PostgreSQL relationship-integrity triggers: scope↔revision/schema pin/project; assertion↔revision/project/disputed scope; resolution↔assertion/resulting scope/chain; mapping↔revision/target scope/project; correction↔mapping.
+4. Add the PL/pgSQL RFC 6901 resolver and insert triggers for assertion and mapping source pointers.
+5. Add immutable-row UPDATE/DELETE triggers for all five new tables.
+6. Extend `EvidenceLink` target validation for the three new target types, including exact target revision and same-project asset checks; preserve existing withdrawal behaviour.
+7. Add direct PostgreSQL test coverage for every trigger, FK relationship, unique key and immutability rule.
+8. Run migration graph, fresh-database and populated-upgrade verification.
 
 The migration must not recreate or alter the definitions of `ApprovalAuthority`, `ApprovalAuthorityRevision`, `ApprovalAuthorityHolderBasis` or `ScopeSchemaVersion` already created in 0015/0016. If a parent-table trigger or constraint must be extended, do so additively and document why.
 
@@ -524,7 +539,7 @@ Do not begin coding against an unresolved DD where doing so would require an inv
 |---|---|
 | C5-IMPL-03 Definition v0.2 | ACCEPTED BY PROJECT OWNER FOR GOVERNANCE PURPOSES |
 | WP03 implementation authorisation | AUTHORISED by explicit Project Owner instruction, 14 December 2026 |
-| This design package | DRAFT FOR INDEPENDENT TECHNICAL REVIEW |
+| This design package | DESIGN FROZEN v0.2 — APPROVED FOR WP03 IMPLEMENTATION WITHIN BOUNDARY |
 | Production code | NOT STARTED / NOT INCLUDED |
 | C5-MIG-04 migration | NOT CREATED / NOT EXECUTED |
 | WP03-HARM-01–12 | REQUIRED; NOT YET EXECUTED |
@@ -536,3 +551,18 @@ Do not begin coding against an unresolved DD where doing so would require an inv
 | Wider MVP v3 Phase 4 | NOT COMPLETE / NOT READY |
 
 The Project Owner's authorisation permits implementation activity within the approved boundary. It does not itself accept this design, pass tests, grant technical or production acceptance, or authorise excluded work.
+
+
+## 14. Design-freeze decision
+
+**Decision:** DESIGN FROZEN — APPROVED FOR C503-WP03 IMPLEMENTATION.
+
+**Freeze baseline:** this design v0.2 and companion verification matrix v0.2, committed to PR #31 after disposition of DD-01–DD-07.
+
+The freeze confirms the four core WP03 entities, their relationship constraints, source-pointer contract, evidence-link integration, append-only resolution and mapping-correction history, decimal representation, migration dependency/order and verification obligations as specified above. The mapping-correction event table is a supporting immutable history record, not a fifth scope-domain entity.
+
+The freeze is limited to the approved C5-IMPL-03 Definition v0.2 and C5-MIG-04 WP03 boundary. It does not authorise excluded capabilities, automatic source backfill, changes to the four WP02 JSON fields, changes to WP01 canonical digest semantics, or alteration of migrations 0015/0016.
+
+**Implementation gate:** migration/model/test implementation may begin only against this frozen baseline. Any change to the four core entity responsibilities, accepted semantics, unique edge key, schema pin, source-field set, or WP03 exclusions requires a controlled design-change record and, where it changes accepted meaning, a separate Project Owner decision.
+
+**Acceptance boundary:** design freeze is not test execution, technical acceptance, production acceptance, merge approval, or wider MVP v3 Phase 4 acceptance. All WP03-HARM, TECH-01, migration, regression and acceptance verification obligations remain NOT EXECUTED until evidenced against an implementation commit.
