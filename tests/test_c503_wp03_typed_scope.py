@@ -457,7 +457,10 @@ class C503WP03TypedScopeTests(TestCase):
                     "SELECT c503_wp03_resolve_json_pointer(%s::jsonb, %s)",
                     [json.dumps(value), pointer],
                 )
-                self.assertEqual(cursor.fetchone()[0], expected)
+                actual = cursor.fetchone()[0]
+                if isinstance(actual, str):
+                    actual = json.loads(actual)
+                self.assertEqual(actual, expected)
         with self.assertRaises(DatabaseError):
             with transaction.atomic():
                 with connection.cursor() as cursor:
@@ -527,3 +530,16 @@ class C503WP03TypedScopeTests(TestCase):
         )
         self.assertIsNotNone(withdrawn.withdrawn_at)
         self.assertTrue(hasattr(withdrawn, "withdrawal_event"))
+
+
+    def test_wp03_migration_rollback_is_blocked_after_historical_data_exists(self):
+        from importlib import import_module
+        from django.apps import apps as global_apps
+        from django.db.migrations.exceptions import IrreversibleError
+
+        migration = import_module(
+            "apps.history.migrations.0017_c503_wp03_typed_scope_assertions_mapping"
+        )
+        self.create_scope()
+        with self.assertRaises(IrreversibleError):
+            migration.reverse_wp03_if_empty(global_apps, None)
