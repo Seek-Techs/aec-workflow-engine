@@ -121,3 +121,42 @@ No inference is made that the planned WP03-HARM cases have been executed. No imp
 - WP03-HARM-01–12: PLANNED, NOT EXECUTED.
 
 No application code, models, migrations, application logic, implementation-test code, implementation branch or WP03 development activity is authorised by this assessment.
+
+
+## 9. Project Owner closure decision — 14 December 2026
+
+This section records the subsequent explicit Project Owner decision. It supersedes the pending/open OQ-WP03-11 statements in §§1, 4, 5, 7 and 8 for the current governance status; those statements remain an accurate record of the assessment position before the decision was received.
+
+The Project Owner reviewed:
+- the merged PR #26 harmonisation updates;
+- the post-merge verification evidence;
+- approved DEC-01 and TECH-01;
+- the updated Design Resolution Register;
+- this readiness assessment v0.3; and
+- the independent review evidence.
+
+**Formal decision: ACCEPT OQ-WP03-11 CLOSURE.**
+
+**OQ-WP03-11: CLOSED**, effective 14 December 2026, by explicit Project Owner acceptance of the documented closure conditions and semantic baseline.
+
+The Project Owner accepts that the approved semantic direction, source-preservation requirements, mapping requirements, unresolved-assertion handling and closure conditions are satisfactorily documented at the current baseline.
+
+### 9.1 Limits of the closure decision
+
+The Project Owner expressly confirmed that this decision does not:
+- authorise WP03 implementation;
+- freeze the WP03 definition;
+- establish WP03 readiness; or
+- grant implementation authority.
+
+Accordingly, the current governance position is:
+
+- PIG-WP03-01: PASS — ACCEPTED.
+- BR-02: CLOSED — source-governance disposition only; listed source materials remain UNRECOVERED.
+- OQ-WP03-11: **CLOSED — Project Owner acceptance recorded 14 December 2026.**
+- WP03 definition: NOT FROZEN.
+- WP03 readiness: NOT READY — a separate fresh readiness assessment is still required.
+- WP03 implementation: NOT AUTHORISED.
+- WP03-HARM-01–12: PLANNED, NOT EXECUTED.
+
+No application code, models, migrations, application logic, implementation-test code, implementation branch or WP03 development activity is authorised by this closure decision. A separate explicit Project Owner implementation authorisation remains mandatory after the fresh readiness assessment.
