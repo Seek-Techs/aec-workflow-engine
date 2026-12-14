@@ -160,3 +160,18 @@ Accordingly, the current governance position is:
 - WP03-HARM-01–12: PLANNED, NOT EXECUTED.
 
 No application code, models, migrations, application logic, implementation-test code, implementation branch or WP03 development activity is authorised by this closure decision. A separate explicit Project Owner implementation authorisation remains mandatory after the fresh readiness assessment.
+## 10. Superseding status notice — 14 December 2026
+
+This notice identifies the current status after the Project Owner's explicit OQ-WP03-11 closure decision and PR #27 merge. Sections 1–8 above preserve the earlier v0.3 assessment snapshot and must be read as historical, pre-closure statements where they say OQ-WP03-11 is OPEN or awaiting Owner acceptance.
+
+The current OQ status is **CLOSED**, effective 14 December 2026, as recorded in §9 and Design Resolution Register v0.3 §18.3.
+
+The fresh assessment is now recorded in `WP03-READINESS-ASSESSMENT-v0.4.md`. It concludes **WP03 NOT READY** because Project Owner consideration of the complete C5-IMPL-03 Definition v0.2 remains pending under §§19 and 21. The closure of OQ-WP03-11 is not acceptance of the complete implementation definition and is not implementation authorisation.
+
+Current status:
+- OQ-WP03-11: CLOSED.
+- C5-IMPL-03 Definition v0.2: Project Owner consideration pending.
+- WP03 definition: NOT FROZEN.
+- WP03 readiness: NOT READY.
+- WP03 implementation: NOT AUTHORISED.
+- WP03-HARM-01–12: PLANNED, NOT EXECUTED.
