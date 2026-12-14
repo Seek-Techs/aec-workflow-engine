@@ -122,7 +122,7 @@ This addendum supersedes the pre-merge status statements in §§2 and 5 and the 
 - All ten files changed by PR #26 were fetched successfully from `main`.
 - The five parent specifications and supporting decision, allocation, traceability, closure and readiness records are present on the merged branch.
 - The merge commit has a valid GitHub signature.
-- The required post-merge `test` check, Django foundation CI run #390, was IN PROGRESS at the time this addendum was prepared. No successful post-merge CI conclusion is claimed here.
+- The required post-merge `test` check, Django foundation CI run #390, completed SUCCESS on merge commit `32fdd93d7441ae49d50e210e115a5d95a5103863` at 12:06:24 UTC on 14 December 2026.
 
 ### 7.2 Updated blocker disposition
 
