@@ -515,7 +515,7 @@ Required evidence:
 - Direct PostgreSQL immutability and schema-pin tests.
 - Documented forward-recovery and rollback strategy.
 
-A rollback must not delete WP03 historical assertions or resolutions as a shortcut. The Django migration must include an irreversible guard (a reverse operation that raises Django's irreversible-migration error) so that ordinary migration rollback cannot drop populated WP03 tables. Once persisted records exist, use a reviewed forward-recovery strategy or a separately authorised data-preserving recovery plan. Do not claim a destructive reverse migration is safe.
+A rollback must not delete WP03 historical assertions or resolutions as a shortcut. The Django migration must include a conditional irreversible guard: rollback may proceed only while all five WP03 tables are empty and no EvidenceLink uses a WP03 target type. If any WP03 historical record or WP03 EvidenceLink exists, the reverse operation raises Django's irreversible-migration error before any reverse DDL runs. Once persisted records exist, use a reviewed forward-recovery strategy or a separately authorised data-preserving recovery plan. Do not claim a destructive reverse migration is safe.
 
 ## 10. Implementation sequence after design review
 
