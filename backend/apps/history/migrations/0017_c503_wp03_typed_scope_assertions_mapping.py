@@ -139,9 +139,9 @@ BEGIN
         RAISE EXCEPTION 'Typed scope must use the exact schema version pinned to its parent revision';
     END IF;
 
-    SELECT item INTO selected_dimension
-      FROM jsonb_array_elements(schema_definition -> 'dimensions') AS item
-      WHERE item ->> 'code' = NEW.dimension_code;
+    SELECT dimension_item.value INTO selected_dimension
+      FROM jsonb_array_elements(schema_definition -> 'dimensions') AS dimension_item(value)
+      WHERE dimension_item.value ->> 'code' = NEW.dimension_code;
     IF selected_dimension IS NULL THEN
         RAISE EXCEPTION 'Typed scope dimension is not declared by the pinned schema';
     END IF;
@@ -322,7 +322,29 @@ DECLARE
     target_revision uuid;
     asset_project uuid;
 BEGIN
+    IF TG_OP = 'DELETE' THEN
+        IF OLD.target_type IN (
+            'unresolved_scope_assertion',
+            'unresolved_scope_assertion_resolution',
+            'approval_authority_scope_source_mapping'
+        ) THEN
+            RAISE EXCEPTION 'WP03 EvidenceLink history cannot be deleted; withdraw the relationship';
+        END IF;
+        RETURN OLD;
+    END IF;
+
     IF TG_OP = 'UPDATE' THEN
+        IF OLD.target_type NOT IN (
+            'unresolved_scope_assertion',
+            'unresolved_scope_assertion_resolution',
+            'approval_authority_scope_source_mapping'
+        ) AND NEW.target_type NOT IN (
+            'unresolved_scope_assertion',
+            'unresolved_scope_assertion_resolution',
+            'approval_authority_scope_source_mapping'
+        ) THEN
+            RETURN NEW;
+        END IF;
         IF NEW.evidence_asset_id IS DISTINCT FROM OLD.evidence_asset_id
            OR NEW.target_type IS DISTINCT FROM OLD.target_type
            OR NEW.target_record_id IS DISTINCT FROM OLD.target_record_id
@@ -406,7 +428,7 @@ BEFORE UPDATE OR DELETE ON history_approvalauthorityscopesourcemappingcorrection
 FOR EACH ROW EXECUTE FUNCTION c503_wp03_reject_mutation();
 
 CREATE TRIGGER c503_wp03_evidence_target_guard_trg
-BEFORE INSERT OR UPDATE ON evidence_evidencelink
+BEFORE INSERT OR UPDATE OR DELETE ON evidence_evidencelink
 FOR EACH ROW EXECUTE FUNCTION c503_wp03_evidence_target_guard();
 """
 
