@@ -203,8 +203,24 @@ class C503WP03TypedScopeTests(TestCase):
         second = self.create_mapping(second_scope, source_json_pointer="/code")
         third = self.create_mapping(first_scope, source_json_pointer="/area")
         self.assertEqual(ApprovalAuthorityScopeSourceMapping.objects.filter(revision=self.revision).count(), 3)
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
+        if connection.vendor == "postgresql":
+            with self.assertRaises(IntegrityError):
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            """INSERT INTO history_approvalauthorityscopesourcemapping
+                            (mapping_id, project_id, source_field_name, source_json_pointer,
+                             mapping_reason, source_reference, correction_reason, occurred_at, recorded_at,
+                             creator_identity_id, creator_account_binding_id, creator_binding_status_event_id,
+                             creator_attribution_status, created_by_id, revision_id, supersedes_mapping_id, target_scope_id)
+                            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                            [uuid.uuid4(), self.project, "permitted_action", "/code",
+                             "ILLUSTRATIVE: duplicate edge", "ILLUSTRATIVE: direct SQL", "",
+                             None, timezone.now(), None, None, None, "account_only_unverified",
+                             self.user.pk, self.revision.revision_id, None, first_scope.scope_id],
+                        )
+        else:
+            with self.assertRaises(ValidationError):
                 self.create_mapping(first_scope, source_json_pointer="/code")
         self.assertTrue(first.mapping_id)
         self.assertTrue(second.mapping_id)
