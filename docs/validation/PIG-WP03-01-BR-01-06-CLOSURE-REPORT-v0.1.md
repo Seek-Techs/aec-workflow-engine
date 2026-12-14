@@ -107,3 +107,68 @@ The five parent specifications were re-read for consistency. The exact mapping-e
 **Content re-review: REV-01–REV-06 RESOLVED on the PR branch; no additional blocking inconsistency identified within the review scope.** This is a content assessment, not a separately authenticated external reviewer sign-off or a GitHub review event. PR merge and post-merge verification remain pending.
 
 OQ-WP03-11 remains OPEN. WP03 remains NOT READY and NOT AUTHORISED. All WP03-HARM cases remain PLANNED, NOT EXECUTED. No implementation code, models, migrations, application logic, implementation-test code or WP03 development activity is included or authorised.
+
+
+## 7. Post-merge verification and OQ-WP03-11 reassessment — 14 December 2026
+
+This addendum supersedes the pre-merge status statements in §§2 and 5 and the 11 December 2026 PR-branch review status above. Those statements remain a record of the position at their stated date; they are not the current repository status.
+
+### 7.1 PR #26 merge and repository verification
+
+- Gatty1's independent GitHub review: APPROVED, submitted 14 December 2026.
+- PR #26: MERGED on 14 December 2026 at 12:05:09 UTC.
+- Merge commit: `32fdd93d7441ae49d50e210e115a5d95a5103863`.
+- `main` points to the merge commit.
+- All ten files changed by PR #26 were fetched successfully from `main`.
+- The five parent specifications and supporting decision, allocation, traceability, closure and readiness records are present on the merged branch.
+- The merge commit has a valid GitHub signature.
+- The required post-merge `test` check, Django foundation CI run #390, completed SUCCESS on merge commit `32fdd93d7441ae49d50e210e115a5d95a5103863` at 12:06:24 UTC on 14 December 2026.
+
+### 7.2 Updated blocker disposition
+
+- BR-01: parent-specification harmonisation merged; post-merge content presence and cross-document consistency checked.
+- BR-02: CLOSED — source-governance disposition only; listed source materials remain UNRECOVERED.
+- BR-03: WP03-HARM-01–12 traceability merged; cases remain PLANNED, NOT EXECUTED.
+- BR-04: mapping integrity and JSON Pointer requirements merged; no implementation enforcement or test execution is claimed.
+- BR-05: approved DEC-01 repository record merged.
+- BR-06: OQ-WP03-11 and its closure conditions merged; the question itself remains OPEN pending Project Owner closure acceptance.
+
+### 7.3 OQ-WP03-11 closure-condition reassessment
+
+Eight evidence-based closure conditions are supported by the merged repository state: the five parent specifications are aligned; typed scope, unresolved assertions and immutable WP02 source assertions are distinguished; mapping cardinality, uniqueness, project/revision integrity, provenance and correction history are specified; JSON Pointer semantics are controlled; acceptance/test traceability is present; Gatty1's R-03 observation is carried into WP03-HARM-11; BR-02 is formally dispositioned; and cross-document review is recorded with Gatty1's GitHub APPROVED review.
+
+The remaining condition is explicit Project Owner acceptance of OQ-WP03-11 closure. That acceptance has not been given by this post-merge reassessment instruction and is not inferred from the PR approval or merge.
+
+**OQ-WP03-11: OPEN — ready for explicit Project Owner closure decision; not closed.**
+
+### 7.4 Continuing governance boundary
+
+WP03 definition: NOT FROZEN. WP03 readiness: NOT READY. WP03 implementation: NOT AUTHORISED. All WP03-HARM cases remain PLANNED, NOT EXECUTED. No application code, models, migrations, application logic, implementation-test code or WP03 development activity is authorised.
+
+
+## 7.5 Project Owner decision closing OQ-WP03-11 — 14 December 2026
+
+The Project Owner formally reviewed the merged PR #26 harmonisation updates, post-merge verification evidence, approved DEC-01 and TECH-01, the updated Design Resolution Register, WP03 Readiness Assessment v0.3 and the independent review evidence.
+
+**Decision: ACCEPT OQ-WP03-11 CLOSURE.**
+
+The Project Owner accepted that the approved semantic direction, source-preservation requirements, mapping requirements, unresolved-assertion handling and closure conditions are satisfactorily documented at the current baseline.
+
+**OQ-WP03-11: CLOSED**, effective 14 December 2026, by explicit Project Owner acceptance.
+
+This decision does not:
+- authorise WP03 implementation;
+- freeze the WP03 definition;
+- establish WP03 readiness; or
+- grant implementation authority.
+
+The current governance position is:
+- PIG-WP03-01: PASS — ACCEPTED.
+- BR-02: CLOSED — source-governance disposition only; unrecovered source materials remain UNRECOVERED.
+- OQ-WP03-11: CLOSED — Project Owner acceptance recorded 14 December 2026.
+- WP03 definition: NOT FROZEN.
+- WP03 readiness: NOT READY — separate fresh readiness assessment required.
+- WP03 implementation: NOT AUTHORISED.
+- WP03-HARM-01–12: PLANNED, NOT EXECUTED.
+
+This addendum records a governance decision only. It does not evidence implementation, database enforcement, test execution or implementation acceptance. No WP03 application code, models, migrations, application logic, implementation-test code or WP03 development activity is authorised. Separate explicit Project Owner implementation authorisation remains mandatory after the fresh readiness assessment.
