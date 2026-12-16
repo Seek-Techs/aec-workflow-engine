@@ -973,3 +973,404 @@ class C503WP03TypedScopeTests(TestCase):
                 created_by=self.user,
             ))
         self.assertEqual(len(links), 3)
+
+
+
+    def _assert_ta_database_error_sqlstate(self, error, expected_sqlstate="P0001"):
+        current = error
+        actual_sqlstate = None
+        for _ in range(4):
+            if current is None:
+                break
+            actual_sqlstate = getattr(current, "sqlstate", None)
+            if actual_sqlstate:
+                break
+            current = getattr(current, "__cause__", None)
+        self.assertEqual(actual_sqlstate, expected_sqlstate)
+
+    # WP03 technical-acceptance remediation: TA-B01 / HARM-03.
+    # WP03 deliberately has no evaluator. These tests verify the actual
+    # persistence boundary and ensure absent information creates no typed
+    # scope record or positive unrestricted-scope representation.
+
+    def test_ta_b01_null_schema_pin_and_unresolved_only_revision_are_not_unrestricted(self):
+        revision = ApprovalAuthorityRevision.objects.create(
+            authority=self.authority,
+            project_id=self.project,
+            revision_label="TA-B01-NULL-PIN",
+            permitted_action={"code": "approve_work"},
+            matter_conditions={},
+            subject_conditions={},
+            limits_conditions={},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: TA-B01-NULL-PIN",
+            source_reference="ILLUSTRATIVE: source instrument",
+            source_location={"page": 1},
+            created_by=self.user,
+        )
+        assertion = self.create_assertion(
+            project_id=self.project,
+            revision=revision,
+            source_field_name="matter_conditions",
+            source_json_pointer="",
+            original_wording="ILLUSTRATIVE: empty matter conditions object",
+        )
+        self.assertIsNone(revision.scope_schema_version_id)
+        self.assertEqual(revision.typed_scopes.count(), 0)
+        self.assertTrue(assertion.is_blocking_unresolved_assertion)
+        self.assertEqual(assertion.current_materiality_outcome, "unassessed")
+
+    def test_ta_b01_empty_typed_scope_collection_does_not_create_unrestricted_scope(self):
+        self.assertIsNotNone(self.revision.scope_schema_version_id)
+        self.assertEqual(self.revision.typed_scopes.count(), 0)
+        self.assertFalse(
+            ApprovalAuthorityScope.objects.filter(revision=self.revision).exists()
+        )
+        self.assertEqual(
+            self.schema.definition["dimensions"],
+            [
+                {"code": "work_package", "value_type": "string", "operators": ["eq", "in"]},
+                {"code": "cost_limit", "value_type": "decimal", "operators": ["lte"], "precision": 8, "scale": 2},
+            ],
+        )
+
+    def test_ta_b01_empty_wp02_condition_objects_do_not_create_unrestricted_scope(self):
+        revision = ApprovalAuthorityRevision.objects.create(
+            authority=self.authority,
+            project_id=self.project,
+            revision_label="TA-B01-EMPTY-WP02-CONDITIONS",
+            permitted_action={"code": "approve_work"},
+            matter_conditions={},
+            subject_conditions={},
+            limits_conditions={},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: TA-B01-EMPTY-WP02-CONDITIONS",
+            source_reference="ILLUSTRATIVE: source instrument",
+            source_location={"page": 2},
+            scope_schema_version=self.schema,
+            created_by=self.user,
+        )
+        assertion = self.create_assertion(
+            project_id=self.project,
+            revision=revision,
+            source_field_name="matter_conditions",
+            source_json_pointer="",
+            original_wording="ILLUSTRATIVE: empty matter conditions object",
+        )
+        revision.refresh_from_db()
+        self.assertEqual(revision.matter_conditions, {})
+        self.assertEqual(revision.subject_conditions, {})
+        self.assertEqual(revision.limits_conditions, {})
+        self.assertEqual(revision.typed_scopes.count(), 0)
+        self.assertTrue(assertion.is_blocking_unresolved_assertion)
+        self.assertEqual(assertion.current_materiality_outcome, "unassessed")
+
+    # WP03 technical-acceptance remediation: TA-B02 / HARM-09.
+    def test_ta_b02_original_source_pointer_remains_bound_after_later_revision_and_schema(self):
+        scope = self.create_scope()
+        mapping = self.create_mapping(scope, source_json_pointer="/code")
+        original_revision_id = self.revision.revision_id
+        original_schema_id = self.revision.scope_schema_version_id
+        original_value = resolve_scope_json_pointer(
+            self.revision.permitted_action, mapping.source_json_pointer
+        )
+        self.assertEqual(original_value, "approve_work")
+
+        newer_schema = ScopeSchemaVersion.objects.create(
+            project_id=self.project,
+            schema_id=self.schema.schema_id,
+            schema_code=self.schema.schema_code,
+            version_label="2.0",
+            definition=self.schema.definition,
+            comparison_semantics_version="2",
+            source_reference="ILLUSTRATIVE: later schema version",
+            created_by=self.user,
+        )
+        later_revision = ApprovalAuthorityRevision.objects.create(
+            authority=self.authority,
+            project_id=self.project,
+            revision_label="2",
+            predecessor=self.revision,
+            correction_reason="ILLUSTRATIVE: later source instrument revision",
+            permitted_action={"code": "approve_work_replaced", "area": "N2"},
+            matter_conditions={"clause": "9.1"},
+            subject_conditions={"subject": "replacement contractor"},
+            limits_conditions={"limit": "ILLUSTRATIVE: revised"},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: INSTRUMENT-02",
+            source_reference="ILLUSTRATIVE: later grant source",
+            source_location={"page": 3, "clause": "9.1"},
+            scope_schema_version=newer_schema,
+            created_by=self.user,
+        )
+
+        self.revision.refresh_from_db()
+        mapping.refresh_from_db()
+        later_revision.refresh_from_db()
+        repeated_value = resolve_scope_json_pointer(
+            self.revision.permitted_action, mapping.source_json_pointer
+        )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT c503_wp03_resolve_json_pointer(permitted_action, %s)
+                FROM history_approvalauthorityrevision
+                WHERE revision_id = %s
+                """,
+                [mapping.source_json_pointer, original_revision_id],
+            )
+            database_repeated_value = cursor.fetchone()[0]
+            cursor.execute(
+                """
+                SELECT c503_wp03_resolve_json_pointer(permitted_action, %s)
+                FROM history_approvalauthorityrevision
+                WHERE revision_id = %s
+                """,
+                [mapping.source_json_pointer, later_revision.revision_id],
+            )
+            database_later_value = cursor.fetchone()[0]
+
+        import json
+        self.assertEqual(json.loads(database_repeated_value), "approve_work")
+        self.assertEqual(json.loads(database_later_value), "approve_work_replaced")
+        scope.refresh_from_db()
+        self.assertEqual(scope.revision_id, original_revision_id)
+        self.assertEqual(scope.schema_version_id, original_schema_id)
+        self.assertEqual(scope.dimension_code, "work_package")
+        self.assertEqual(scope.typed_value, "N1-DRAIN")
+        self.assertEqual(scope.comparison_operator, "eq")
+        self.assertEqual(mapping.revision_id, original_revision_id)
+        self.assertEqual(self.revision.revision_id, original_revision_id)
+        self.assertEqual(self.revision.scope_schema_version_id, original_schema_id)
+        self.assertEqual(mapping.source_field_name, "permitted_action")
+        self.assertEqual(mapping.source_json_pointer, "/code")
+        self.assertEqual(repeated_value, "approve_work")
+        self.assertEqual(
+            resolve_scope_json_pointer(later_revision.permitted_action, mapping.source_json_pointer),
+            "approve_work_replaced",
+        )
+        self.assertNotEqual(repeated_value, "approve_work_replaced")
+
+    # WP03 technical-acceptance remediation: TA-B03 / TECH-01 T31-A–T31-G.
+    def test_t31_a_direct_postgresql_update_of_comparison_semantics_version_is_rejected(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("T31-A requires direct PostgreSQL verification.")
+        before = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
+        with self.assertRaises(DatabaseError) as raised:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE history_scopeschemaversion SET comparison_semantics_version = %s WHERE version_id = %s",
+                        ["TA-B03-ALTERED", self.schema.version_id],
+                    )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertIn("grant foundation records are immutable", str(raised.exception))
+        after = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
+        self.assertEqual(after.comparison_semantics_version, before.comparison_semantics_version)
+
+    def test_t31_b_direct_postgresql_update_of_schema_definition_is_rejected(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("T31-B requires direct PostgreSQL verification.")
+        import json
+        before = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
+        with self.assertRaises(DatabaseError) as raised:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE history_scopeschemaversion SET definition = %s::jsonb WHERE version_id = %s",
+                        [json.dumps({"dimensions": [{"code": "altered", "value_type": "string", "operators": ["eq"]}]}), self.schema.version_id],
+                    )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertIn("grant foundation records are immutable", str(raised.exception))
+        after = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
+        self.assertEqual(after.definition, before.definition)
+        self.assertEqual(after.canonical_sha256, before.canonical_sha256)
+
+    def test_t31_c_direct_postgresql_delete_of_registered_unreferenced_schema_is_rejected(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("T31-C requires direct PostgreSQL verification.")
+        schema = ScopeSchemaVersion.objects.create(
+            project_id=self.project,
+            schema_code="AUTH_SCOPE_DELETE_TEST",
+            version_label="1.0",
+            definition=self.schema.definition,
+            comparison_semantics_version="1",
+            source_reference="ILLUSTRATIVE: unreferenced registered schema for T31-C",
+            created_by=self.user,
+        )
+        with self.assertRaises(DatabaseError) as raised:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "DELETE FROM history_scopeschemaversion WHERE version_id = %s",
+                        [schema.version_id],
+                    )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertIn("grant foundation records are immutable", str(raised.exception))
+        self.assertTrue(ScopeSchemaVersion.objects.filter(pk=schema.version_id).exists())
+
+    def test_t31_d_canonical_sha256_covers_definition_only(self):
+        import hashlib
+        import json
+        schema = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
+        independently_computed = hashlib.sha256(
+            json.dumps(
+                schema.definition,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+        ).hexdigest()
+        self.assertEqual(schema.canonical_sha256, independently_computed)
+        self.assertEqual(schema.comparison_semantics_version, "1")
+
+    def test_t31_e_newer_schema_does_not_repin_existing_revision_or_scope(self):
+        scope = self.create_scope()
+        original_schema_id = self.schema.version_id
+        original_revision_pin = self.revision.scope_schema_version_id
+        newer_schema = ScopeSchemaVersion.objects.create(
+            project_id=self.project,
+            schema_id=self.schema.schema_id,
+            schema_code=self.schema.schema_code,
+            version_label="2.0",
+            definition=self.schema.definition,
+            comparison_semantics_version="2",
+            source_reference="ILLUSTRATIVE: newer schema for T31-E",
+            created_by=self.user,
+        )
+        self.revision.refresh_from_db()
+        scope.refresh_from_db()
+        self.assertNotEqual(newer_schema.version_id, original_schema_id)
+        self.assertEqual(self.revision.scope_schema_version_id, original_revision_pin)
+        self.assertEqual(self.revision.scope_schema_version_id, original_schema_id)
+        self.assertEqual(scope.schema_version_id, original_schema_id)
+        self.assertNotEqual(scope.schema_version_id, newer_schema.version_id)
+
+    def test_t31_f_exact_pinned_schema_identity_definition_semantics_and_digest_are_retrievable(self):
+        pinned_id = self.revision.scope_schema_version_id
+        retrieved = ScopeSchemaVersion.objects.get(version_id=pinned_id)
+        self.assertEqual(retrieved.version_id, self.schema.version_id)
+        self.assertEqual(retrieved.definition, self.schema.definition)
+        self.assertEqual(retrieved.comparison_semantics_version, self.schema.comparison_semantics_version)
+        self.assertEqual(retrieved.canonical_sha256, self.schema.canonical_sha256)
+
+    def test_t31_g_direct_postgresql_update_of_grant_revision_schema_pin_is_rejected(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("T31-G requires direct PostgreSQL verification.")
+        newer_schema = ScopeSchemaVersion.objects.create(
+            project_id=self.project,
+            schema_id=self.schema.schema_id,
+            schema_code=self.schema.schema_code,
+            version_label="2.0",
+            definition=self.schema.definition,
+            comparison_semantics_version="2",
+            source_reference="ILLUSTRATIVE: alternate schema for T31-G",
+            created_by=self.user,
+        )
+        before = ApprovalAuthorityRevision.objects.get(pk=self.revision.revision_id)
+        with self.assertRaises(DatabaseError) as raised:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE history_approvalauthorityrevision SET scope_schema_version_id = %s WHERE revision_id = %s",
+                        [newer_schema.version_id, self.revision.revision_id],
+                    )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertIn("grant foundation records are immutable", str(raised.exception))
+        after = ApprovalAuthorityRevision.objects.get(pk=self.revision.revision_id)
+        self.assertEqual(after.scope_schema_version_id, before.scope_schema_version_id)
+        self.assertEqual(after.scope_schema_version_id, self.schema.version_id)
+# Additional WP03-T03/T05/T07 verification identified during TA-B05 review.
+    def test_wp03_t03_postgresql_rejects_typed_scope_when_parent_schema_pin_is_null(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("T03 direct database integrity test requires PostgreSQL.")
+        import json
+        revision = ApprovalAuthorityRevision.objects.create(
+            authority=self.authority,
+            project_id=self.project,
+            revision_label="T03-NULL-PIN",
+            permitted_action={"code": "approve_work"},
+            matter_conditions={},
+            subject_conditions={},
+            limits_conditions={},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: T03-NULL-PIN",
+            source_reference="ILLUSTRATIVE: source instrument",
+            source_location={"page": 1},
+            created_by=self.user,
+        )
+        self.assertIsNone(revision.scope_schema_version_id)
+        with self.assertRaises(DatabaseError) as raised:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        INSERT INTO history_approvalauthorityscope
+                        (scope_id, project_id, dimension_code, typed_value, comparison_operator,
+                         subject_reference, source_wording, occurred_at, recorded_at,
+                         creator_identity_id, creator_account_binding_id, creator_binding_status_event_id,
+                         creator_attribution_status, created_by_id, revision_id, schema_version_id)
+                        VALUES (%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                        """,
+                        [
+                            uuid.uuid4(), self.project, "work_package", json.dumps("N1-DRAIN"), "eq",
+                            "", "", None, timezone.now(), None, None, None, "account_only_unverified",
+                            self.user.pk, revision.revision_id, self.schema.version_id,
+                        ],
+                    )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertFalse(
+            ApprovalAuthorityScope.objects.filter(revision=revision).exists()
+        )
+
+    def test_wp03_t05_unknown_dimension_code_is_rejected_by_pinned_schema(self):
+        with self.assertRaises(ValidationError):
+            self.create_scope(dimension_code="not_in_pinned_schema")
+
+    def test_wp03_t07_operator_not_permitted_by_pinned_schema_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.create_scope(comparison_operator="gte")
+    def test_wp03_t10_non_typed_resolution_preserves_original_assertion_provenance(self):
+        assertion = self.create_assertion(
+            source_field_name="matter_conditions",
+            source_json_pointer="",
+            original_wording="ILLUSTRATIVE: original source wording",
+            reason="ILLUSTRATIVE: original unresolved reason",
+            source_reference="ILLUSTRATIVE: instrument page 4, clause 4.1",
+        )
+        original = {
+            "revision_id": assertion.revision_id,
+            "source_field_name": assertion.source_field_name,
+            "source_json_pointer": assertion.source_json_pointer,
+            "original_wording": assertion.original_wording,
+            "reason": assertion.reason,
+            "source_reference": assertion.source_reference,
+        }
+        record_non_typed_scope_resolution(
+            assertion,
+            disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_UNRESOLVED,
+            resolution_data={
+                "materiality_outcome": UnresolvedScopeAssertionResolution.MATERIALITY_UNASSESSED,
+                "reason": "The source meaning remains unresolved after review.",
+                "source_reference": "ILLUSTRATIVE: separate review record",
+                "actor": self.user,
+                "actor_kind": "individual",
+                "actor_display_name": self.user.get_username(),
+                "occurred_at": timezone.now(),
+                "time_quality": "exact",
+            },
+        )
+        assertion.refresh_from_db()
+        self.assertEqual(
+            {
+                "revision_id": assertion.revision_id,
+                "source_field_name": assertion.source_field_name,
+                "source_json_pointer": assertion.source_json_pointer,
+                "original_wording": assertion.original_wording,
+                "reason": assertion.reason,
+                "source_reference": assertion.source_reference,
+            },
+            original,
+        )
+        self.assertEqual(assertion.resolutions.count(), 1)
+

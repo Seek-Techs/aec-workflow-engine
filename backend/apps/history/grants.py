@@ -446,7 +446,7 @@ class UnresolvedScopeAssertion(GrantCreatorAttributionMixin, models.Model):
         related_name="disputed_source_assertions",
     )
     source_field_name = models.CharField(max_length=40)
-    source_json_pointer = models.TextField()
+    source_json_pointer = models.TextField(blank=True)
     original_wording = models.TextField(blank=True)
     reason = models.TextField()
     source_reference = models.TextField()
@@ -672,7 +672,7 @@ class ApprovalAuthorityScopeSourceMapping(GrantCreatorAttributionMixin, models.M
         ApprovalAuthorityRevision, on_delete=models.PROTECT, related_name="scope_source_mappings"
     )
     source_field_name = models.CharField(max_length=40)
-    source_json_pointer = models.TextField()
+    source_json_pointer = models.TextField(blank=True)
     target_scope = models.ForeignKey(
         ApprovalAuthorityScope, on_delete=models.PROTECT, related_name="source_mappings"
     )
