@@ -23,6 +23,27 @@ The November acceptance criteria define two separate stages:
 
 No criterion is promoted to PASS by this inventory. Stage 1 and Stage 2 must be assessed separately.
 
+## 1A. Additional conceptual sources and source gaps
+
+Additional Library material relevant to the November baseline was located and inspected:
+
+- `MVP_DATA_AND_EVIDENCE_MODEL.md`, v0.2, dated 25 November 2026. It is labelled **Revised working design baseline — subject to review**, not a formally accepted or implementation-ready specification. It describes the conceptual entities later assessed by the 27 November validation documents.
+- `MVP_V2_README.md`, dated 25 November 2026, describes the MVP v2 demonstration and explicitly identifies it as a static concept prototype.
+- `aec_workflow_mvp_v2_prototype.html` exists separately in the Library. It uses illustrative records and local browser interactions. Its own README states that it does not provide live upload/OCR/AI extraction, engineering calculations, a database, server persistence, authentication, multi-user role enforcement, formal approval or actual report issuance.
+
+The prototype is useful as a historical design artefact and source of illustrative examples. It is **not** current repository implementation evidence and must not be used to pass Stage 2 criteria.
+
+The 27 November Validation Report abbreviations also reference these controlling/supporting sources:
+- `SC` — `PHASE4_VALIDATION_SCOPE.md`;
+- `DR` — `DECISION_REGISTER.md`;
+- `MC` — `MASTER_PROJECT_CONTEXT.md`;
+- `V2R` — `MVP_V2_REVIEW.md`;
+- `OQR` — `OPEN_QUESTIONS_AND_RISKS.md`.
+
+The exact contents of those five source documents were not available in the current conversation uploads, Library search results or the inspected GitHub main tree. The Library's `REPOSITORY_RECONCILIATION_REPORT.md` states that these documents existed in an earlier uploaded ZIP and describes `DECISION_REGISTER.md` as the sole authoritative project decision register, but that report is not a substitute for the original decision register or scenario scope.
+
+**Material consequence:** the exact SC §5.3, §6.3 and §7.3 step definitions and SC §22 conditions cannot be reconstructed from the 27 November acceptance criteria alone. Do not invent the 20 drainage steps or 18 earthworks/concrete steps. Obtain the exact `PHASE4_VALIDATION_SCOPE.md` (or a Project Owner-approved replacement) before completing the formal Stage 1 scenario walkthroughs. Obtain the original `DECISION_REGISTER.md` and other controlling sources before claiming the complete original decision baseline has been reconciled.
+
 ## 2. Repository structure inspected
 
 The repository contains the following principal application areas:
