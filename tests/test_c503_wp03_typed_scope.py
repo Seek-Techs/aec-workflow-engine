@@ -1133,6 +1133,12 @@ class C503WP03TypedScopeTests(TestCase):
         import json
         self.assertEqual(json.loads(database_repeated_value), "approve_work")
         self.assertEqual(json.loads(database_later_value), "approve_work_replaced")
+        scope.refresh_from_db()
+        self.assertEqual(scope.revision_id, original_revision_id)
+        self.assertEqual(scope.schema_version_id, original_schema_id)
+        self.assertEqual(scope.dimension_code, "work_package")
+        self.assertEqual(scope.typed_value, "N1-DRAIN")
+        self.assertEqual(scope.comparison_operator, "eq")
         self.assertEqual(mapping.revision_id, original_revision_id)
         self.assertEqual(self.revision.revision_id, original_revision_id)
         self.assertEqual(self.revision.scope_schema_version_id, original_schema_id)
@@ -1274,3 +1280,54 @@ class C503WP03TypedScopeTests(TestCase):
         after = ApprovalAuthorityRevision.objects.get(pk=self.revision.revision_id)
         self.assertEqual(after.scope_schema_version_id, before.scope_schema_version_id)
         self.assertEqual(after.scope_schema_version_id, self.schema.version_id)
+# Additional WP03-T03/T05/T07 verification identified during TA-B05 review.
+    def test_wp03_t03_postgresql_rejects_typed_scope_when_parent_schema_pin_is_null(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("T03 direct database integrity test requires PostgreSQL.")
+        import json
+        revision = ApprovalAuthorityRevision.objects.create(
+            authority=self.authority,
+            project_id=self.project,
+            revision_label="T03-NULL-PIN",
+            permitted_action={"code": "approve_work"},
+            matter_conditions={},
+            subject_conditions={},
+            limits_conditions={},
+            issuer_name="ILLUSTRATIVE: Director",
+            external_instrument_identity="ILLUSTRATIVE: T03-NULL-PIN",
+            source_reference="ILLUSTRATIVE: source instrument",
+            source_location={"page": 1},
+            created_by=self.user,
+        )
+        self.assertIsNone(revision.scope_schema_version_id)
+        with self.assertRaises(DatabaseError) as raised:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        INSERT INTO history_approvalauthorityscope
+                        (scope_id, project_id, dimension_code, typed_value, comparison_operator,
+                         subject_reference, source_wording, occurred_at, recorded_at,
+                         creator_identity_id, creator_account_binding_id, creator_binding_status_event_id,
+                         creator_attribution_status, created_by_id, revision_id, schema_version_id)
+                        VALUES (%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                        """,
+                        [
+                            uuid.uuid4(), self.project, "work_package", json.dumps("N1-DRAIN"), "eq",
+                            "", "", None, timezone.now(), None, None, None, "account_only_unverified",
+                            self.user.pk, revision.revision_id, self.schema.version_id,
+                        ],
+                    )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertFalse(
+            ApprovalAuthorityScope.objects.filter(revision=revision).exists()
+        )
+
+    def test_wp03_t05_unknown_dimension_code_is_rejected_by_pinned_schema(self):
+        with self.assertRaises(ValidationError):
+            self.create_scope(dimension_code="not_in_pinned_schema")
+
+    def test_wp03_t07_operator_not_permitted_by_pinned_schema_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.create_scope(comparison_operator="gte")
+
