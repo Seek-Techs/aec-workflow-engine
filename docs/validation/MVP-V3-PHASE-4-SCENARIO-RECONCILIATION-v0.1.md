@@ -54,7 +54,7 @@ The report notes that the 150 mm / 135 mm values are illustrative baseline sampl
 |---:|---|---|---|
 | 1 | Register the drainage project and work package. | No Project or WorkPackage domain model. | NOT IMPLEMENTED |
 | 2 | Register the relevant project location. | No ProjectLocation domain model. | NOT IMPLEMENTED |
-| 3 | Upload the source drawings and specifications. | SourceDocument/DocumentVersion history exists; no source-document upload workflow/API was identified. EvidenceAsset is separate. | PARTIAL |
+| 3 | Upload the source drawings and specifications. | EvidenceAsset has file storage/upload and integrity metadata; SourceDocument/DocumentVersion have identity/version records, and DocumentVersion.file_asset_id can carry an asset ID, but it is not a relational FK or complete source-document ingestion workflow. | PARTIAL |
 | 4 | Register document versions and source references. | DocumentVersion and RequirementRevision.source_document_version/source_position exist. | PARTIAL |
 | 5 | Extract relevant engineering requirements. | Requirement/RequirementRevision exist; no ExtractionRecord or extraction service. | NOT IMPLEMENTED |
 | 6 | Review and confirm extracted requirements. | RequirementDetermination separates confirmation and applicability; no complete extraction-review workflow/API. | PARTIAL |
@@ -64,10 +64,10 @@ The report notes that the 150 mm / 135 mm values are illustrative baseline sampl
 | 10 | Plan and conduct an inspection. | No Inspection model/workflow. | NOT IMPLEMENTED |
 | 11 | Record item-level checklist outcomes. | No versioned checklist/InspectionItem model. | NOT IMPLEMENTED |
 | 12 | Link findings to applicable requirements. | ObservationRevision.requirement_revision exists; location is a text reference and no inspection-origin finding workflow exists. | PARTIAL |
-| 13 | Attach supporting photographs and other evidence. | EvidenceAsset/EvidenceLink support registered evidence and multiple links; upload is separate from the complete inspection workflow. | PARTIAL |
+| 13 | Attach supporting photographs and other evidence. | EvidenceAsset upload and EvidenceLink target exact revisions; multi-target evidence-link tests exist. No Inspection target exists. | PASS FOR EVIDENCE ASSET/LINK CAPABILITY; INSPECTION INTEGRATION ABSENT |
 | 14 | Raise observations. | Observation/ObservationRevision/ObservationStatusEvent exist; no complete observation API/workflow. | PARTIAL |
 | 15 | Create corrective actions. | CorrectiveAction, revisions and status events link to Observation; model/history tests exist. | PARTIAL |
-| 16 | Record contractor responses where applicable. | ContractorResponse and submission/review history exist; no full end-to-end workflow. | PARTIAL |
+| 16 | Record contractor responses where applicable. | ContractorResponse is immutable and linked to a ReviewComment and SubmissionVersion; no direct CorrectiveAction-response relation or complete workflow. | PARTIAL |
 | 17 | Conduct follow-up verification. | VerificationAttempt and VerificationAttemptEvidence exist with immutable attempt tests. | PARTIAL |
 | 18 | Record verification outcomes. | Separate verification outcomes/attempts are modelled and tested. | PARTIAL |
 | 19 | Submit records for professional review. | ReviewDecision and DecisionBasisSnapshot exist; no complete assignment/authority enforcement or inspection record workflow. | PARTIAL |
@@ -110,7 +110,7 @@ Subsequent events: the laboratory reissues a corrected report and the specificat
 |---:|---|---|---|
 | 1 | Register the earthworks work package. | No WorkPackage domain model. | NOT IMPLEMENTED |
 | 2 | Register relevant locations and work sections. | No ProjectLocation or structured work-section model. | NOT IMPLEMENTED |
-| 3 | Upload source documents. | SourceDocument/DocumentVersion history exists; no complete source-document upload workflow/API. | PARTIAL |
+| 3 | Upload source documents. | EvidenceAsset supports file upload and integrity metadata; SourceDocument/DocumentVersion identity and version records exist, but DocumentVersion.file_asset_id is not an enforced FK or complete ingestion workflow. | PARTIAL |
 | 4 | Extract material and compaction requirements. | Requirement/RequirementRevision exist; no extraction record/service. | NOT IMPLEMENTED |
 | 5 | Review extracted requirements and source references. | RequirementDetermination and source-version/position references exist; no complete extraction-review workflow. | PARTIAL |
 | 6 | Register contractor material submissions. | ContractorSubmission and SubmissionVersion exist with model/history tests. | PARTIAL |
@@ -163,7 +163,7 @@ Subsequent events: a later-age result arrives after the pour has been accepted, 
 |---:|---|---|---|
 | 1 | Register the reinforced-concrete work package. | No WorkPackage domain model. | NOT IMPLEMENTED |
 | 2 | Register the relevant structure and location. | No structured ProjectLocation/Structure/Element domain model. | NOT IMPLEMENTED |
-| 3 | Upload structural drawings and specifications. | SourceDocument/DocumentVersion history exists; no complete source-document upload workflow/API. | PARTIAL |
+| 3 | Upload structural drawings and specifications. | EvidenceAsset supports file upload and integrity metadata; SourceDocument/DocumentVersion identity and version records exist, but DocumentVersion.file_asset_id is not an enforced FK or complete ingestion workflow. | PARTIAL |
 | 4 | Extract relevant structural and construction requirements. | Requirement/RequirementRevision exist; no extraction service. | NOT IMPLEMENTED |
 | 5 | Preserve source references and document versions. | RequirementRevision can pin a DocumentVersion and source position. | PARTIAL |
 | 6 | Register contractor submissions. | ContractorSubmission and SubmissionVersion exist with model/history tests. | PARTIAL |
@@ -177,7 +177,7 @@ Subsequent events: a later-age result arrives after the pour has been accepted, 
 | 14 | Record corrective actions where required. | CorrectiveAction and revision/status history exist and link to Observation. | PARTIAL |
 | 15 | Conduct follow-up verification. | VerificationAttempt and evidence-basis records exist; no concrete test-result retest workflow. | PARTIAL |
 | 16 | Submit quality records for review. | ReviewDecision/DecisionBasisSnapshot exist; no complete quality-record submission/assignment workflow. | PARTIAL |
-| 17 | Record authorised review and approval decisions. | ReviewDecision exists, but the decision API explicitly states formal ApprovalAuthority and ProjectMembership checks are not implemented. | NOT IMPLEMENTED |
+| 17 | Record authorised review and approval decisions. | ReviewDecision is immutable, but authority_verification_status is fixed to `not_implemented`; the decision API explicitly states formal ApprovalAuthority and ProjectMembership checks are not implemented. | NOT IMPLEMENTED |
 | 18 | Generate a traceable quality and completion deliverable. | No Deliverable/DeliverableVersion manifest or quality/completion report workflow. | NOT IMPLEMENTED |
 
 ### 4.4 Concrete conclusion
