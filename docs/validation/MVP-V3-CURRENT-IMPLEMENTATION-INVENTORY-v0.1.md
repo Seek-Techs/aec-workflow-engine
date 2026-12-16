@@ -55,6 +55,29 @@ The prototype is useful as a historical design artefact and source of illustrati
 
 **Source status conclusion:** the original scenario, decision, project-context, MVP v2 review and open-question sources are now available and have been inspected. The source-recovery blocker is resolved. Their original statuses remain unchanged; no draft or agreed conceptual document is thereby promoted to a validated implementation specification.
 
+## 1B. MVP v2 review dispositions
+
+The recovered `MVP_V2_REVIEW.md` v0.2 records:
+
+**Accepted findings**
+1. The prototype establishes a useful traceability foundation.
+2. Requirement Intelligence needs greater visibility.
+3. Technical Comparison requires a dedicated capability.
+4. Deliverable Generation requires greater visibility.
+5. The Traceability Explorer requires expansion.
+6. Deliverable provenance and approval controls are necessary.
+7. Assumptions, Risks and Constraints must remain distinct.
+
+**Partially accepted findings**
+1. Deliverable and DeliverableVersion — concept accepted for Phase 4 validation; entity structures, relationships, metadata and lifecycle states not validated.
+2. Lightweight ExecutionRecord — concept accepted; detailed structure and responsibilities require validation.
+3. RequirementComparison and ComparisonFinding — concept accepted; classification rules, evidence thresholds, exception handling and professional review require testing.
+4. Traceability and Evidence Relationships — principle accepted; final relationship model, evidence metadata, version handling and historical reconstruction remain open.
+
+**Rejected findings:** none recorded.
+
+The review's resulting conceptual refinements are expressly **agreed for Phase 4 validation**, not approved implementation specifications. The review also states that partially accepted findings remain subject to validation and project review. This is consistent with the original DR and does not authorise freezing the final entity model or APIs.
+
 ## 2. Repository structure inspected
 
 The repository contains the following principal application areas:
