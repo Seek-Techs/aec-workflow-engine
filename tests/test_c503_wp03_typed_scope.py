@@ -1130,8 +1130,9 @@ class C503WP03TypedScopeTests(TestCase):
             )
             database_later_value = cursor.fetchone()[0]
 
-        self.assertEqual(database_repeated_value, "approve_work")
-        self.assertEqual(database_later_value, "approve_work_replaced")
+        import json
+        self.assertEqual(json.loads(database_repeated_value), "approve_work")
+        self.assertEqual(json.loads(database_later_value), "approve_work_replaced")
         self.assertEqual(mapping.revision_id, original_revision_id)
         self.assertEqual(self.revision.revision_id, original_revision_id)
         self.assertEqual(self.revision.scope_schema_version_id, original_schema_id)
