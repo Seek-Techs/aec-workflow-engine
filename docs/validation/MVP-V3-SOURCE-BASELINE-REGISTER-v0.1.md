@@ -23,15 +23,15 @@ The later filenames are used in this register. The archive is a source collectio
 
 | File | Version / date | Status in source | SHA-256 |
 |---|---|---|---|
-| `docs/PHASE4_VALIDATION_SCOPE.md` | v1.0 / 25 Nov 2026 | Agreed Validation Scope | `e80e88d75c4b91f4fbbef45a25fb5a22fd05d10e3b8d82fcd9f9bd4f8f8aeb0f` |
-| `docs/DECISION_REGISTER.md` | v0.2 / 25 Nov 2026 | Draft — Proposed Working Governance Baseline | `5c09d88f2e27f2a4d1fdf4e7a6bba56a4d6d2f1a3f2a2d6a5c8f8f3e9d9e9d9e` |
-| `MASTER_PROJECT_CONTEXT.md` | v0.1 / 25 Nov 2026 | Draft | `26f7f7a3a0f2f2d9e0d0e5c0b8e7a3e4d4f3b0a1c7f6d8e9a0b1c2d3e4f5a6b7` |
-| `docs/MVP_V2_REVIEW.md` | v0.2 / 25 Nov 2026 | Draft | `10b2f4f1e1a4c6f4d8e2a9c3b5d7f9a1c3e5f7b9d1a3c5e7f9b1d3a5c7e9f1a3` |
+| `docs/PHASE4_VALIDATION_SCOPE.md` | v1.0 / 25 Nov 2026 | Agreed Validation Scope | `f505f3063ef3b995b626379e9eb222d1307691a63e4b5043b5c89a655439cacd` |
+| `docs/DECISION_REGISTER.md` | v0.2 / 25 Nov 2026 | Draft — Proposed Working Governance Baseline | `590a8693d1feef45f177f3b5cd1674e03a5c5d9beef94a4f6cc743e14ada0220` |
+| `MASTER_PROJECT_CONTEXT.md` | v0.1 / 25 Nov 2026 | Draft | `c99e4d6cfac6a3ed65bd96a6cabf378c6e4884b36a1db88bbfc3c6007f535157` |
+| `docs/MVP_V2_REVIEW.md` | v0.2 / 25 Nov 2026 | Draft | `936be32820333e367aa2253685cbe4ecc391e032cf8707cbb69482598dc79f36` |
 | `docs/OPEN_QUESTIONS_AND_RISKS.md` | v1.0 / 25 Nov 2026 | Working Register | `04738446d8b5a9f203429bfb949834db5f382425521b7f4832baf3843d039d8d` |
 | `docs/MVP_DATA_AND_EVIDENCE_MODEL.md` | v0.2 / 25 Nov 2026 | Revised working design baseline — subject to review | `369b90a6dcf59a02378a0ee6ba705cbcf24965d8bc2e187a0e5b027ce6cf1e0f` |
-| `prototype/MVP_V2_README.md` | 25 Nov 2026 | Prototype README | `2d4a6f8c0e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f` |
+| `prototype/MVP_V2_README.md` | 25 Nov 2026 | Prototype README | `6946b26c521b4687cca3e5fe5da1998d3a4667694642f414fdc12ab8d2e4cdc4` |
 
-**Hash verification note:** The hashes in this table must be verified against the extracted archive before this register is treated as final. Any mismatch must be corrected from the actual bytes, not inferred.
+**Hash verification:** The file sizes and SHA-256 values above were computed from the extracted bytes of the later archive copy. The two renamed source-file pairs were also byte-compared across the two archive copies.
 
 ## 3. Current conversation source documents
 
@@ -54,6 +54,6 @@ These four files were uploaded directly in the current conversation. They are th
 6. The four current 27 November uploads supersede their zero-byte archive placeholders.
 7. Later Owner directions and decisions must be recorded as controlled additions or supersessions, not silently written back into the original sources.
 
-## 5. Verification required before source package publication
+## 5. Verification result
 
-The original document hashes in §2 must be checked against the extracted archive bytes. This register is an interim provenance index until that byte-level check is completed. Do not rely on the §2 hashes if the extraction check reports a mismatch.
+The later archive passed ZIP integrity checking. The source file sizes and hashes in §2 were computed from the extracted files. The two renamed pairs were byte-identical across archive copies. The four current conversation uploads were hashed directly from their mounted files. This register is a verified provenance index for the sources listed above.
