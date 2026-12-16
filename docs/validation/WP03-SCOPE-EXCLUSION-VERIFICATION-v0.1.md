@@ -3,7 +3,7 @@
 **Work package:** C503-WP03  
 **Implementation baseline:** `main` `9ea7cd0cc5aa56d00a85e1e3ab5987d69c81e365`  
 **Remediation branch:** `implementation/wp03-ta-remediation`  
-**Reviewed code head:** `5313e871ea952920f5d64b84efbea890488f59cb`  
+**Reviewed code head:** `a4cbba19179aa7a247764e6a83c75d8a6c6cbfaa`  
 **Status:** Bounded source inventory; pending independent review.
 
 ## 1. Purpose and method
