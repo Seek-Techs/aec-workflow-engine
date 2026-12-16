@@ -975,6 +975,19 @@ class C503WP03TypedScopeTests(TestCase):
         self.assertEqual(len(links), 3)
 
 
+
+    def _assert_ta_database_error_sqlstate(self, error, expected_sqlstate="P0001"):
+        current = error
+        actual_sqlstate = None
+        for _ in range(4):
+            if current is None:
+                break
+            actual_sqlstate = getattr(current, "sqlstate", None)
+            if actual_sqlstate:
+                break
+            current = getattr(current, "__cause__", None)
+        self.assertEqual(actual_sqlstate, expected_sqlstate)
+
     # WP03 technical-acceptance remediation: TA-B01 / HARM-03.
     # WP03 deliberately has no evaluator. These tests verify the actual
     # persistence boundary and ensure absent information creates no typed
@@ -1097,7 +1110,28 @@ class C503WP03TypedScopeTests(TestCase):
         repeated_value = resolve_scope_json_pointer(
             self.revision.permitted_action, mapping.source_json_pointer
         )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT c503_wp03_resolve_json_pointer(permitted_action, %s)
+                FROM history_approvalauthorityrevision
+                WHERE revision_id = %s
+                """,
+                [mapping.source_json_pointer, original_revision_id],
+            )
+            database_repeated_value = cursor.fetchone()[0]
+            cursor.execute(
+                """
+                SELECT c503_wp03_resolve_json_pointer(permitted_action, %s)
+                FROM history_approvalauthorityrevision
+                WHERE revision_id = %s
+                """,
+                [mapping.source_json_pointer, later_revision.revision_id],
+            )
+            database_later_value = cursor.fetchone()[0]
 
+        self.assertEqual(database_repeated_value, "approve_work")
+        self.assertEqual(database_later_value, "approve_work_replaced")
         self.assertEqual(mapping.revision_id, original_revision_id)
         self.assertEqual(self.revision.revision_id, original_revision_id)
         self.assertEqual(self.revision.scope_schema_version_id, original_schema_id)
@@ -1115,13 +1149,15 @@ class C503WP03TypedScopeTests(TestCase):
         if connection.vendor != "postgresql":
             self.skipTest("T31-A requires direct PostgreSQL verification.")
         before = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
-        with self.assertRaises(DatabaseError):
+        with self.assertRaises(DatabaseError) as raised:
             with transaction.atomic():
                 with connection.cursor() as cursor:
                     cursor.execute(
                         "UPDATE history_scopeschemaversion SET comparison_semantics_version = %s WHERE version_id = %s",
                         ["TA-B03-ALTERED", self.schema.version_id],
                     )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertIn("grant foundation records are immutable", str(raised.exception))
         after = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
         self.assertEqual(after.comparison_semantics_version, before.comparison_semantics_version)
 
@@ -1130,13 +1166,15 @@ class C503WP03TypedScopeTests(TestCase):
             self.skipTest("T31-B requires direct PostgreSQL verification.")
         import json
         before = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
-        with self.assertRaises(DatabaseError):
+        with self.assertRaises(DatabaseError) as raised:
             with transaction.atomic():
                 with connection.cursor() as cursor:
                     cursor.execute(
                         "UPDATE history_scopeschemaversion SET definition = %s::jsonb WHERE version_id = %s",
                         [json.dumps({"dimensions": [{"code": "altered", "value_type": "string", "operators": ["eq"]}]}), self.schema.version_id],
                     )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertIn("grant foundation records are immutable", str(raised.exception))
         after = ScopeSchemaVersion.objects.get(pk=self.schema.version_id)
         self.assertEqual(after.definition, before.definition)
         self.assertEqual(after.canonical_sha256, before.canonical_sha256)
@@ -1153,13 +1191,15 @@ class C503WP03TypedScopeTests(TestCase):
             source_reference="ILLUSTRATIVE: unreferenced registered schema for T31-C",
             created_by=self.user,
         )
-        with self.assertRaises(DatabaseError):
+        with self.assertRaises(DatabaseError) as raised:
             with transaction.atomic():
                 with connection.cursor() as cursor:
                     cursor.execute(
                         "DELETE FROM history_scopeschemaversion WHERE version_id = %s",
                         [schema.version_id],
                     )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertIn("grant foundation records are immutable", str(raised.exception))
         self.assertTrue(ScopeSchemaVersion.objects.filter(pk=schema.version_id).exists())
 
     def test_t31_d_canonical_sha256_covers_definition_only(self):
@@ -1221,13 +1261,15 @@ class C503WP03TypedScopeTests(TestCase):
             created_by=self.user,
         )
         before = ApprovalAuthorityRevision.objects.get(pk=self.revision.revision_id)
-        with self.assertRaises(DatabaseError):
+        with self.assertRaises(DatabaseError) as raised:
             with transaction.atomic():
                 with connection.cursor() as cursor:
                     cursor.execute(
                         "UPDATE history_approvalauthorityrevision SET scope_schema_version_id = %s WHERE revision_id = %s",
                         [newer_schema.version_id, self.revision.revision_id],
                     )
+        self._assert_ta_database_error_sqlstate(raised.exception)
+        self.assertIn("grant foundation records are immutable", str(raised.exception))
         after = ApprovalAuthorityRevision.objects.get(pk=self.revision.revision_id)
         self.assertEqual(after.scope_schema_version_id, before.scope_schema_version_id)
         self.assertEqual(after.scope_schema_version_id, self.schema.version_id)
