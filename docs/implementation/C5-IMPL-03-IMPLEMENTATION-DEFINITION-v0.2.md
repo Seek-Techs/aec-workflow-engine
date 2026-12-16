@@ -8,7 +8,7 @@
 **Definition version:** 0.2  
 **Controlling owner decisions:** AD-11, AD-12 and AD-13  
 **Technical review disposition:** ACCEPT WITH CLARIFICATIONS  
-**Definition status:** Revised and submitted for Project Owner consideration  
+**Definition status:** ACCEPTED BY THE PROJECT OWNER FOR GOVERNANCE PURPOSES on 14 December 2026; separate readiness acceptance and implementation authorisation remain required  
 **Implementation status:** Not started  
 **Coding authorisation:** Not granted
 
