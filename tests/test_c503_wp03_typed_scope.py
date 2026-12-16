@@ -1330,4 +1330,47 @@ class C503WP03TypedScopeTests(TestCase):
     def test_wp03_t07_operator_not_permitted_by_pinned_schema_is_rejected(self):
         with self.assertRaises(ValidationError):
             self.create_scope(comparison_operator="gte")
+def test_wp03_t10_non_typed_resolution_preserves_original_assertion_provenance(self):
+        assertion = self.create_assertion(
+            source_field_name="matter_conditions",
+            source_json_pointer="",
+            original_wording="ILLUSTRATIVE: original source wording",
+            reason="ILLUSTRATIVE: original unresolved reason",
+            source_reference="ILLUSTRATIVE: instrument page 4, clause 4.1",
+        )
+        original = {
+            "revision_id": assertion.revision_id,
+            "source_field_name": assertion.source_field_name,
+            "source_json_pointer": assertion.source_json_pointer,
+            "original_wording": assertion.original_wording,
+            "reason": assertion.reason,
+            "source_reference": assertion.source_reference,
+        }
+        record_non_typed_scope_resolution(
+            assertion,
+            disposition_code=UnresolvedScopeAssertionResolution.DISPOSITION_UNRESOLVED,
+            resolution_data={
+                "materiality_outcome": UnresolvedScopeAssertionResolution.MATERIALITY_UNASSESSED,
+                "reason": "The source meaning remains unresolved after review.",
+                "source_reference": "ILLUSTRATIVE: separate review record",
+                "actor": self.user,
+                "actor_kind": "individual",
+                "actor_display_name": self.user.get_username(),
+                "occurred_at": timezone.now(),
+                "time_quality": "exact",
+            },
+        )
+        assertion.refresh_from_db()
+        self.assertEqual(
+            {
+                "revision_id": assertion.revision_id,
+                "source_field_name": assertion.source_field_name,
+                "source_json_pointer": assertion.source_json_pointer,
+                "original_wording": assertion.original_wording,
+                "reason": assertion.reason,
+                "source_reference": assertion.source_reference,
+            },
+            original,
+        )
+        self.assertEqual(assertion.resolutions.count(), 1)
 
