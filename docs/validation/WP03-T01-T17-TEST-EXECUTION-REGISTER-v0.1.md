@@ -3,9 +3,9 @@
 **Work package:** C503-WP03  
 **Implementation baseline:** `main` `9ea7cd0cc5aa56d00a85e1e3ab5987d69c81e365`  
 **Remediation branch:** `implementation/wp03-ta-remediation`  
-**Latest test code head with a complete CI run:** `df7bccff27ffdb508f57a6b1a9c14457080458fc`  
-**Current branch head at register update:** `08df0d5efe362c028576bbe8556ad6083a3a0aa8` (additional T10 provenance test; CI pending)  
-**Status:** Execution register updated through CI #455/#456; T10 follow-up test pending current-head CI.
+**Latest test code head with a complete CI run:** `a4cbba19179aa7a247764e6a83c75d8a6c6cbfaa`  
+**CI:** #461 (push) and #462 (pull_request), both SUCCESS; 371 tests passed.  
+**Status:** T01–T17 register updated through current-head CI; independent review outstanding.
 
 ## 1. Evidence and status rules
 
@@ -30,7 +30,7 @@ This register preserves the recovered WP03-T01–T17 identifiers from the origin
 | WP03-T07 | Reject operator not permitted by pinned schema. | New `test_wp03_t07_operator_not_permitted_by_pinned_schema_is_rejected`. | PASS on `df7bccff`; CI #455/#456, 370 tests passed. | ValidationError asserted; no scope row persisted. |
 | WP03-T08 | Preserve comparison semantics version and exact schema digest reference. | T31-A, T31-B, T31-D, T31-E, T31-F, T31-G tests. | PASS for covered cases on CI #443/#444 at `f1c8f29`. | Preserve direct SQL, SQLSTATE, unchanged-state and independent digest evidence. |
 | WP03-T09 | Distinguish absent scope, unknown scope and explicit unrestricted scope. | TA-B01 tests: NULL-pin unresolved-only revision; empty typed-scope collection; empty optional WP02 condition objects; blocking unresolved assertion. | PARTIAL. Three negative storage/semantic-boundary cases passed CI #443/#444 at `f1c8f29`. | The pinned schema fixture contains no explicit unrestricted-scope representation. Record the positive unrestricted fixture as NOT APPLICABLE to this frozen schema unless the Owner-approved schema explicitly defines one. No evaluator exists in WP03; do not claim evaluator behaviour. |
-| WP03-T10 | Preserve source wording and exact source location. | Existing append-only resolution and pointer tests; new `test_wp03_t10_non_typed_resolution_preserves_original_assertion_provenance`. | PENDING CI on current head `08df0d5`. | If current-head CI passes, the before/after snapshot covers wording, source reference, source field and root pointer after a separate resolution record. |
+| WP03-T10 | Preserve source wording and exact source location. | Existing append-only resolution and pointer tests; `test_wp03_t10_non_typed_resolution_preserves_original_assertion_provenance`. | PASS on `a4cbba19`; CI #461/#462, 371 tests passed. | Before/after snapshot covers wording, source reference, source field and root pointer after a separate resolution record. |
 | WP03-T11 | Reject cross-project revision/schema/source references at database boundary. | Direct PostgreSQL tests for cross-project scope, wrong revision, mapping, resolution, correction and EvidenceLink targets. | PASS for the identified tested relationship cases on baseline. | Include the relationship-by-relationship SQL evidence; do not generalise beyond the tested matrix. |
 | WP03-T12 | Reject update/delete or reassignment of immutable scope records. | `test_postgresql_update_and_delete_are_blocked_for_all_wp03_tables`; mapping correction immutability tests. | PASS for all five WP03 tables on baseline. | Retain individual UPDATE/DELETE outcomes and unchanged-state checks. |
 | WP03-T13 | Preserve earlier scope facts when a new grant revision is created. | TA-B02 now creates a later revision/new schema and asserts original scope fields, mapping revision, pointer value and schema pin remain unchanged. | PASS for covered cases on CI #443/#444 at `f1c8f29`. | Include before/after source and scope record snapshots in final package. |
@@ -52,7 +52,7 @@ The following identifiers were not recovered from the source set and must not be
 - Existing baseline evidence is reusable only where its exact test and commit are identified.
 - TA-B01, TA-B02, T31-A–T31-G, T03, T05 and T07 passed on `df7bccff` in CI #455/#456 (370 tests passed).
 - TA-B04 migration tests passed on `df7bccff`, including the documented synthetic EvidenceLink-only guard-function case.
-- WP03-T10 has a further provenance snapshot test on `08df0d5`; current-head CI is pending.
+- WP03-T10 provenance snapshot test passed on `a4cbba19` in CI #461/#462 (371 tests passed).
 - WP03-T15 passed for the tested upgrade/rollback branches.
 - WP03-T17 source inventory is complete; independent review remains outstanding.
 - No WP03-T01–T17 register is complete for acceptance until current-head execution and evidence references are finalised.
