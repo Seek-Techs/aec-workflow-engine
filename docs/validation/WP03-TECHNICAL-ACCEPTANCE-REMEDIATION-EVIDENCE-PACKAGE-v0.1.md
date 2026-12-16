@@ -126,7 +126,31 @@ Recommendation: READY FOR INDEPENDENT REVIEW; Gatty1 must confirm the register i
 | CI #461 | https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/49893953190 |
 | CI #462 | https://github.com/Seek-Techs/aec-workflow-engine/actions/runs/49893965658 |
 
-## 5. Reviewer disposition record
+## 5. Supporting partial findings disposition
+
+The original assessment also recorded partial supporting findings. They are dispositioned as follows:
+
+| Finding | Remediation evidence / disposition | Status |
+|---|---|---|
+| HARM-01 — exact immutable schema pin | T03 direct PostgreSQL insert against a NULL-pinned revision is rejected; T31-E/F prove exact version pin and retrieval; T31-G proves direct pin UPDATE is rejected. | PASS for the tested pin cases. |
+| HARM-02 — unresolved-only and mixed revisions | TA-B01 proves unresolved-only NULL-pin revision remains blocking; `test_unresolved_assertion_blocker_state_is_derived_from_latest_disposition` exercises assertion resolution alongside typed-scope records under the pinned revision. | PASS for the tested cases. |
+| HARM-04 — unresolved assertion is non-operative | Unresolved assertions remain blocking/unassessed until separately resolved. WP03 has no evaluator by frozen scope; no decision-specific positive scope result is claimed. | DISPOSITIONED WITHIN WP03 BOUNDARY; downstream evaluator remains outside this increment. |
+| HARM-05 — original assertion preserved | T10 provenance snapshot test confirms original wording, source reference, source field and pointer remain unchanged after a separate non-typed resolution record. | PASS on tested fields. |
+| HARM-07 — cross-project/wrong-revision integrity | Direct PostgreSQL tests cover scope/project/schema, mapping/target revision, assertion disputed-scope revision, resolution resulting-scope revision, mapping correction sequence, EvidenceLink target/revision and project consistency. | PASS for identified tested relationships; no broader untested matrix is claimed. |
+| HARM-08 — RFC 6901 validation | Application and PostgreSQL vectors cover root pointer, escaped/empty keys, invalid escape, invalid array index, missing/invalid structures. Root pointer model validation corrected by migration 0018. | PASS for tested vector corpus. |
+| HARM-10 — material discrepancy blocks positive interpretation | Unresolved assertion blocker state is derived from the latest disposition; no evaluator exists in WP03. Material/unassessed remains blocking; no positive decision result is inferred. | DISPOSITIONED WITHIN WP03 BOUNDARY; downstream evaluator remains outside this increment. |
+| HARM-11 — duplicate mapping edge rejected | Four-part uniqueness and direct PostgreSQL duplicate/successor tests remain in the WP03 suite. | PASS. |
+| HARM-12 — T31-A–G | All seven individually identified direct PostgreSQL tests pass. | PASS. |
+| MIG-01/MIG-02 — graph consistency and fresh migration | Current-head CI runs `makemigrations --check --dry-run` and fresh PostgreSQL migration. | PASS. |
+| MIG-03/MIG-04 — predecessor and populated upgrade | Existing populated 0014-to-latest test plus new populated 0016-to-0017 WP01/WP02 before/after comparison. | PASS for tested predecessor paths. |
+| MIG-05 — project/revision integrity | Direct PostgreSQL relationship tests listed under HARM-07. | PASS for tested relationships. |
+| MIG-06 — WP03 immutability | Direct PostgreSQL UPDATE and DELETE attempts across all five WP03 tables. | PASS. |
+| MIG-07 — existing data preservation | Existing decision/snapshot preservation test and new WP01/WP02 schema/authority/revision before/after comparison. | PASS for tested records. |
+| MIG-08 — recovery | Empty migration-executor rollback, populated-record rollback guard and EvidenceLink-only defensive guard function test. | PASS for tested branches; EvidenceLink-only method limitation is disclosed under TA-B04. |
+
+The partial findings are either resolved for the tested cases or explicitly dispositioned within the frozen WP03 boundary. The absence of an evaluator is not converted into a claim that decision-specific scope evaluation has passed.
+
+## 6. Reviewer disposition record
 
 **Independent reviewer:** Gatty1  
 **Evidence package commit:** to be recorded after package PR head is frozen.  
@@ -142,7 +166,7 @@ Recommendation: READY FOR INDEPENDENT REVIEW; Gatty1 must confirm the register i
 
 No prior approval of PR #31, #33, #34 or #35 is treated as approval of this remediation evidence.
 
-## 6. Acceptance gate
+## 7. Acceptance gate
 
 This package is not a technical acceptance assessment. It does not grant WP03 technical acceptance, production acceptance or full C5-MIG-04 acceptance.
 
