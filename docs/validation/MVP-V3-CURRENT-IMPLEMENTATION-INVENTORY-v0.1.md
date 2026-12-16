@@ -23,26 +23,37 @@ The November acceptance criteria define two separate stages:
 
 No criterion is promoted to PASS by this inventory. Stage 1 and Stage 2 must be assessed separately.
 
-## 1A. Additional conceptual sources and source gaps
+## 1A. Recovered source baseline and document control
 
-Additional Library material relevant to the November baseline was located and inspected:
+The original Phase 4 source archive was recovered from the Project Library. The later archive copy is `aec_workflow(1).zip` (67,891 bytes; SHA-256 `7ac7299432c09a445e32cbed75644ead4dfaced33bc30f2526e4d4da8ae880a1`). The earlier `aec_workflow.zip` (61,722 bytes; SHA-256 `e882ab94a866fb9b37ca7f3a393d9252f52f3d49634652bce194299961d10ef0`) contains identical content for the core decision/scope/model documents, with two filenames subsequently normalised in the later copy.
 
-- `MVP_DATA_AND_EVIDENCE_MODEL.md`, v0.2, dated 25 November 2026. It is labelled **Revised working design baseline — subject to review**, not a formally accepted or implementation-ready specification. It describes the conceptual entities later assessed by the 27 November validation documents.
-- `MVP_V2_README.md`, dated 25 November 2026, describes the MVP v2 demonstration and explicitly identifies it as a static concept prototype.
-- `aec_workflow_mvp_v2_prototype.html` exists separately in the Library. It uses illustrative records and local browser interactions. Its own README states that it does not provide live upload/OCR/AI extraction, engineering calculations, a database, server persistence, authentication, multi-user role enforcement, formal approval or actual report issuance.
+The recovered sources are:
+
+| Source | Version / date | Source status | Use in this reconciliation |
+|---|---|---|---|
+| `PHASE4_VALIDATION_SCOPE.md` | v1.0, 25 Nov 2026 | AGREED VALIDATION SCOPE | Controlling Phase 4 scenarios, 20/18/18 workflow steps, cross-scenario requirements and exit gates. |
+| `DECISION_REGISTER.md` | v0.2, 25 Nov 2026 | Draft — Proposed Working Governance Baseline | Indexed strategic/product decisions; 16 marked Agreed, 0 Validated. Agreed is not equivalent to technically validated. |
+| `MASTER_PROJECT_CONTEXT.md` | v0.1, 25 Nov 2026 | Draft | Product vision, project context and four-part mission. |
+| `MVP_V2_REVIEW.md` | v0.2, 25 Nov 2026 | Draft | Accepted and partially accepted conceptual refinements from the MVP v2 prototype review. |
+| `OPEN_QUESTIONS_AND_RISKS.md` | v1.0, 25 Nov 2026 | Working Register | OQ-001–OQ-015 and product/technical risks; all OQs begin OPEN. |
+| `MVP_DATA_AND_EVIDENCE_MODEL.md` | v0.2, 25 Nov 2026 | Revised working design baseline — subject to review | Conceptual data/evidence model; not an approved implementation schema. |
+| `MVP_V2_README.md` | 25 Nov 2026 | Prototype README | Describes the MVP v2 demonstration and its limitations. |
+
+The later archive's `OPEN_QUESTIONS_AND_RISKS.md` content is byte-identical to `OPENPROJECT_ASSESSMENT.md` in the earlier archive (SHA-256 `04738446d8b5a9f203429bfb949834db5f382425521b7f4832baf3843d039d8d`). Likewise, the model document renamed from `MVP_DATA_AND_EVIDENCE_MODEL (2).md` is byte-identical (SHA-256 `369b90a6dcf59a02378a0ee6ba705cbcf24965d8bc2e187a0e5b027ce6cf1e0f`). The later names are used in this reconciliation.
+
+The four 27 November documents uploaded directly in this conversation are the substantive current copies:
+- `MVP_V3_ACCEPTANCE_CRITERIA.md` v0.1 — Draft/Proposed.
+- `MVP_V3_ENTITY_REVIEW.md` v0.1 — Draft.
+- `LOGICAL_ARCHITECTURE.md` v0.1 — Draft/Proposed.
+- `VALIDATION_REPORT.md` v0.1 — Draft.
+
+The authoritative inventory CSV notes that the same four filenames in the earlier archive were zero-byte placeholders. The current uploaded documents, not those empty archive placeholders, are used here.
+
+The separate `aec_workflow_mvp_v2_prototype.html` exists in the Library outside the ZIP. It uses illustrative records and local browser interactions. Its README states that it does not provide live upload/OCR/AI extraction, engineering calculations, a database, server persistence, authentication, multi-user role enforcement, formal approval or actual report issuance.
 
 The prototype is useful as a historical design artefact and source of illustrative examples. It is **not** current repository implementation evidence and must not be used to pass Stage 2 criteria.
 
-The 27 November Validation Report abbreviations also reference these controlling/supporting sources:
-- `SC` — `PHASE4_VALIDATION_SCOPE.md`;
-- `DR` — `DECISION_REGISTER.md`;
-- `MC` — `MASTER_PROJECT_CONTEXT.md`;
-- `V2R` — `MVP_V2_REVIEW.md`;
-- `OQR` — `OPEN_QUESTIONS_AND_RISKS.md`.
-
-The exact contents of those five source documents were not available in the current conversation uploads, Library search results or the inspected GitHub main tree. The Library's `REPOSITORY_RECONCILIATION_REPORT.md` confirms that `PHASE4_VALIDATION_SCOPE.md`, `DECISION_REGISTER.md`, `MASTER_PROJECT_CONTEXT.md`, `MVP_V2_REVIEW.md` and `OPEN_QUESTIONS_AND_RISKS.md` were present in an earlier uploaded ZIP; it describes `PHASE4_VALIDATION_SCOPE.md` as an agreed validation scope and `DECISION_REGISTER.md` as the sole authoritative project decision register. The report is secondary evidence of their existence and status, not a substitute for their exact contents.
-
-**Material consequence:** the exact SC §5.3, §6.3 and §7.3 step definitions and SC §22 conditions cannot be reconstructed from the 27 November acceptance criteria alone. Do not invent the 20 drainage steps or 18 earthworks/concrete steps. Recover the original `PHASE4_VALIDATION_SCOPE.md` (or obtain an explicit Project Owner-approved replacement) before completing formal Stage 1 walkthroughs. Recover the original `DECISION_REGISTER.md` and other controlling sources before claiming the complete original decision baseline has been reconciled.
+**Source status conclusion:** the original scenario, decision, project-context, MVP v2 review and open-question sources are now available and have been inspected. The source-recovery blocker is resolved. Their original statuses remain unchanged; no draft or agreed conceptual document is thereby promoted to a validated implementation specification.
 
 ## 2. Repository structure inspected
 
@@ -276,11 +287,9 @@ This inventory does not imply that every candidate must be implemented. The Proj
 
 ### Stage 1 — Conceptual Phase 4 gate
 
-The 27 November Validation Report §3 contains a paper assessment of all three scenario threads and records D-01–D-09, E-01–E-08 and C-01–C-08 findings. Its own conclusion is that the workflows were assessed on paper but were not successful end-to-end. It is an assessment of the earlier DM v0.2 model, not a completed walkthrough of a revised model after the later implementation and Owner-decision changes.
+The recovered SC v1.0 provides the exact 20-step drainage, 18-step earthworks and 18-step concrete workflows and the cross-scenario tests. The 27 November Validation Report §3 contains a prior paper assessment of all three scenario threads and records D-01–D-09, E-01–E-08 and C-01–C-08 findings. Its own conclusion is that the workflows were assessed on paper but were not successful end-to-end. It assessed the earlier DM v0.2 model, not a revised model after later implementation and Owner-decision changes. The 14 December repository review records that no new scenario execution or practising-engineer validation was performed.
 
-The exact SC §5.3, §6.3 and §7.3 step lists were not available in the current uploads, Library search results or inspected repository tree. The report's illustrative threads are not substitutes for the full 20-step drainage, 18-step earthworks and 18-step concrete scenario catalogues. The 14 December repository review also records that no new scenario execution or practising-engineer validation was performed.
-
-**Stage 1 conclusion: NOT COMPLETE.** Prior paper assessment exists and failed; revised-model walkthrough and independent practising-engineer review remain outstanding.
+**Stage 1 conclusion: NOT COMPLETE.** Prior paper assessment exists and failed; the exact scenario source is now recovered, so the next step is a revised-model walkthrough using the 56 specified workflow steps, followed by independent practising-engineer review.
 
 ### Stage 2 — Implementation evidence
 
