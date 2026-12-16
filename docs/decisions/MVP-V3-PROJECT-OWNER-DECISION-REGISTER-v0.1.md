@@ -56,9 +56,11 @@ The original register itself states that the conceptual data model is not an app
 
 **Original DR position:** Matched, Partially Matched, Missing, Conflicting and Unassessable. Original status: Agreed as a working approach, not a frozen rules engine.
 
+**MVP_V2_REVIEW position:** §4.3 lists Matched, Missing, Conflicting, Not assessable and Requires professional review; it omits Partially Matched. §5.3 says the working classifications are accepted conceptually but rules remain to be tested.
+
 **Later Owner direction recorded in prior project conversation:** provisionally remove **Partially Matched** until unambiguous rules exist, and treat **Requires Professional Review** as a distinct outcome/handling state.
 
-**Conflict:** the later provisional direction changes the original working classification set. It has not yet been incorporated into a controlled superseding decision record or reconciled across the Entity Review, Logical Architecture, Acceptance Criteria and comparison design.
+**Conflict:** the inconsistency exists between the original DR and MVP_V2_REVIEW and is explicitly identified in Validation Report §15. The later provisional Owner direction aligns with the MVP_V2_REVIEW list but has not been incorporated into a controlled superseding decision record or reconciled across the Entity Review, Logical Architecture, Acceptance Criteria and comparison design.
 
 **Status:** PROVISIONAL OWNER DIRECTION — FORMAL SUPERSESSION/CLARIFICATION REQUIRED.
 
