@@ -22,6 +22,12 @@ Status meanings:
 - **FAIL / NOT IMPLEMENTED:** required capability is absent or directly contradicted by the inspected implementation.
 - **NOT TESTED:** evidence is insufficient to determine the complete condition.
 
+## 1A. Scenario-source limitation
+
+The acceptance criteria refer to `SC` (`PHASE4_VALIDATION_SCOPE.md`) for the exact 20-step drainage, 18-step earthworks and 18-step concrete chains and for SC §22. That source file was not available in the current uploads, Library search results or the inspected repository tree. The criteria document provides the chain counts and special conditions, but not the complete step lists.
+
+The separate MVP v2 HTML prototype is an illustrative, local-only demonstration, not the controlling SC source and not current Stage 2 implementation evidence. Therefore, no scenario steps have been reconstructed or invented here. The formal Stage 1 walkthroughs remain blocked pending the exact SC source or an explicit Project Owner-approved replacement.
+
 ## 2. Critical criteria
 
 The source marks the following as critical: SCN-01–03, ENT-02, SRC-02, SRC-03, SUB-02, VER-01, REV-04, GOV-01, EVD-04, DLV-01 and HIS-01.
