@@ -276,14 +276,11 @@ This inventory does not imply that every candidate must be implemented. The Proj
 
 ### Stage 1 — Conceptual Phase 4 gate
 
-No revised-model walkthrough record was identified for:
-- the 20-step drainage chain;
-- the 18-step earthworks chain including failed test, rework and retest;
-- the 18-step reinforced-concrete chain including pre-pour inspection and a later-arriving result.
+The 27 November Validation Report §3 contains a paper assessment of all three scenario threads and records D-01–D-09, E-01–E-08 and C-01–C-08 findings. Its own conclusion is that the workflows were assessed on paper but were not successful end-to-end. It is an assessment of the earlier DM v0.2 model, not a completed walkthrough of a revised model after the later implementation and Owner-decision changes.
 
-The November documents are draft conceptual assessment material. The repository's 14 December documentation review also records that no new scenario execution or professional site validation was performed.
+The exact SC §5.3, §6.3 and §7.3 step lists were not available in the current uploads, Library search results or inspected repository tree. The report's illustrative threads are not substitutes for the full 20-step drainage, 18-step earthworks and 18-step concrete scenario catalogues. The 14 December repository review also records that no new scenario execution or practising-engineer validation was performed.
 
-**Stage 1 conclusion: NOT COMPLETE.**
+**Stage 1 conclusion: NOT COMPLETE.** Prior paper assessment exists and failed; revised-model walkthrough and independent practising-engineer review remain outstanding.
 
 ### Stage 2 — Implementation evidence
 
