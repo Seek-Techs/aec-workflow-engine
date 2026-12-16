@@ -1,7 +1,7 @@
 # MVP v3 — Phase 4 Scenario Reconciliation v0.1
 
 **Baseline:** `main` commit `9ea7cd0cc5aa56d00a85e1e3ab5987d69c81e365`  
-**Source basis:** 27 November 2026 `VALIDATION_REPORT.md` §3 and `MVP_V3_ACCEPTANCE_CRITERIA.md` v0.1  
+**Source basis:** `PHASE4_VALIDATION_SCOPE.md` v1.0 §§5–7, 22; 27 November 2026 `VALIDATION_REPORT.md` §3; `MVP_V3_ACCEPTANCE_CRITERIA.md` v0.1  
 **Assessment date:** 16 December 2026  
 **Status:** Preliminary current-implementation reconciliation; **not** a completed Stage 1 walkthrough or acceptance result.
 
@@ -14,11 +14,7 @@ The 27 November Validation Report contains paper assessments of:
 
 The report states that these workflows were assessed on paper but were not successful end-to-end.
 
-The acceptance criteria refer to the separate `SC` source, `PHASE4_VALIDATION_SCOPE.md`, for the full 20-step drainage, 18-step earthworks and 18-step concrete scenario sequences and SC §22. That exact source was not available in the current conversation uploads, Library search results or inspected repository tree.
-
-Therefore:
-- This document maps the report's available illustrative threads to the current implementation.
-- It does not invent or reconstruct the missing SC step lists.
+The separate `SC` source, `PHASE4_VALIDATION_SCOPE.md` v1.0, has now been recovered from the Project Library archive. It provides the full 20-step drainage, 18-step earthworks and 18-step concrete workflows and SC §22. This document reproduces those step identifiers and maps each to the current implementation.
 - It does not claim the revised conceptual model has been walked through.
 - It does not claim any scenario is passed.
 - Scenario values and identifiers from the 27 November report remain ILLUSTRATIVE and must not be used as project specifications.
@@ -52,7 +48,32 @@ The report notes that the 150 mm / 135 mm values are illustrative baseline sampl
 | Compliance report / deliverable | No `Deliverable` or `DeliverableVersion` model | Decision-basis export is not a deliverable manifest | NOT IMPLEMENTED. |
 | Drawing revision impact | No `RevisionImpactAssessment` or per-item disposition model | None identified | NOT IMPLEMENTED. |
 
-### 2.3 Drainage conclusion
+### 2.3 Full SC §5.3 — 20-step current-implementation mapping
+
+| Step | Required workflow step (SC wording) | Current implementation mapping | Result |
+|---:|---|---|---|
+| 1 | Register the drainage project and work package. | No Project or WorkPackage domain model. | NOT IMPLEMENTED |
+| 2 | Register the relevant project location. | No ProjectLocation domain model. | NOT IMPLEMENTED |
+| 3 | Upload the source drawings and specifications. | SourceDocument/DocumentVersion history exists; no source-document upload workflow/API was identified. EvidenceAsset is separate. | PARTIAL |
+| 4 | Register document versions and source references. | DocumentVersion and RequirementRevision.source_document_version/source_position exist. | PARTIAL |
+| 5 | Extract relevant engineering requirements. | Requirement/RequirementRevision exist; no ExtractionRecord or extraction service. | NOT IMPLEMENTED |
+| 6 | Review and confirm extracted requirements. | RequirementDetermination separates confirmation and applicability; no complete extraction-review workflow/API. | PARTIAL |
+| 7 | Register the contractor's method statement as a submission. | ContractorSubmission and SubmissionVersion exist with history tests; no complete submission API/assignment workflow. | PARTIAL |
+| 8 | Compare the submission against relevant requirements. | No RequirementComparison model/service. | NOT IMPLEMENTED |
+| 9 | Record comparison findings. | No ComparisonFinding model/classification service. | NOT IMPLEMENTED |
+| 10 | Plan and conduct an inspection. | No Inspection model/workflow. | NOT IMPLEMENTED |
+| 11 | Record item-level checklist outcomes. | No versioned checklist/InspectionItem model. | NOT IMPLEMENTED |
+| 12 | Link findings to applicable requirements. | ObservationRevision.requirement_revision exists; location is a text reference and no inspection-origin finding workflow exists. | PARTIAL |
+| 13 | Attach supporting photographs and other evidence. | EvidenceAsset/EvidenceLink support registered evidence and multiple links; upload is separate from the complete inspection workflow. | PARTIAL |
+| 14 | Raise observations. | Observation/ObservationRevision/ObservationStatusEvent exist; no complete observation API/workflow. | PARTIAL |
+| 15 | Create corrective actions. | CorrectiveAction, revisions and status events link to Observation; model/history tests exist. | PARTIAL |
+| 16 | Record contractor responses where applicable. | ContractorResponse and submission/review history exist; no full end-to-end workflow. | PARTIAL |
+| 17 | Conduct follow-up verification. | VerificationAttempt and VerificationAttemptEvidence exist with immutable attempt tests. | PARTIAL |
+| 18 | Record verification outcomes. | Separate verification outcomes/attempts are modelled and tested. | PARTIAL |
+| 19 | Submit records for professional review. | ReviewDecision and DecisionBasisSnapshot exist; no complete assignment/authority enforcement or inspection record workflow. | PARTIAL |
+| 20 | Generate a traceable compliance report. | No Deliverable/DeliverableVersion manifest or compliance-report generation workflow. | NOT IMPLEMENTED |
+
+### 2.4 Drainage conclusion
 
 The current repository has materially improved the history foundations for source documents, requirements, submissions, observations, corrective actions, responses, verification attempts and evidence. The end-to-end drainage chain still breaks at comparison, inspection/checklist and deliverable reconstruction. Revision impact is also absent.
 
@@ -83,7 +104,30 @@ Subsequent events: the laboratory reissues a corrected report and the specificat
 | Specification revision and impact | `DocumentVersion`, `RequirementRevision`; no impact assessment | History tests | PARTIAL: versions exist; affected test/requirement/work-package items and dispositions are not assessed. |
 | Report / deliverable | No `Deliverable` or `DeliverableVersion` | Decision-basis export only | NOT IMPLEMENTED. |
 
-### 3.3 Earthworks conclusion
+### 3.3 Full SC §6.3 — 18-step current-implementation mapping
+
+| Step | Required workflow step (SC wording) | Current implementation mapping | Result |
+|---:|---|---|---|
+| 1 | Register the earthworks work package. | No WorkPackage domain model. | NOT IMPLEMENTED |
+| 2 | Register relevant locations and work sections. | No ProjectLocation or structured work-section model. | NOT IMPLEMENTED |
+| 3 | Upload source documents. | SourceDocument/DocumentVersion history exists; no complete source-document upload workflow/API. | PARTIAL |
+| 4 | Extract material and compaction requirements. | Requirement/RequirementRevision exist; no extraction record/service. | NOT IMPLEMENTED |
+| 5 | Review extracted requirements and source references. | RequirementDetermination and source-version/position references exist; no complete extraction-review workflow. | PARTIAL |
+| 6 | Register contractor material submissions. | ContractorSubmission and SubmissionVersion exist with model/history tests. | PARTIAL |
+| 7 | Compare submitted material information with applicable requirements. | No RequirementComparison model/service. | NOT IMPLEMENTED |
+| 8 | Record missing, conflicting or unassessable information. | No ComparisonFinding model or classification rules/service. | NOT IMPLEMENTED |
+| 9 | Record structured test results. | No TestRecord or test-result-line model. | NOT IMPLEMENTED |
+| 10 | Link test records to samples, locations and relevant requirements. | No TestRecord, sample identity, ProjectLocation or WorkPackage model. | NOT IMPLEMENTED |
+| 11 | Conduct inspections. | No Inspection model/workflow. | NOT IMPLEMENTED |
+| 12 | Record inspection outcomes. | No InspectionItem/checklist outcome model. | NOT IMPLEMENTED |
+| 13 | Identify non-conformance findings. | Observation/ObservationRevision can record a finding and requirement revision, but no structured NCR type or link to a TestRecord/InspectionItem. | PARTIAL |
+| 14 | Raise corrective actions. | CorrectiveAction and revision/status history exist and link to Observation. | PARTIAL |
+| 15 | Record corrective work and supporting evidence. | CorrectiveActionRevision and EvidenceLink provide record/evidence foundations; no WorkExecution record or structured corrective-work activity. | PARTIAL |
+| 16 | Conduct follow-up verification. | VerificationAttempt exists for corrective actions; it is not a structured laboratory retest and cannot link to an absent TestRecord. | PARTIAL |
+| 17 | Review the results. | ReviewDecision and evidence-basis snapshots exist; no complete quality-review workflow or authority evaluator. | PARTIAL |
+| 18 | Generate a traceable earthworks quality report. | No Deliverable/DeliverableVersion manifest or report-generation workflow. | NOT IMPLEMENTED |
+
+### 3.4 Earthworks conclusion
 
 Submission and corrective-action history are now represented. The core earthworks technical test domain remains absent: structured test records, acceptance criteria, sample/method metadata, corrected result supersession, test-origin non-conformance and test-to-work-package/location traceability are not demonstrated.
 
@@ -113,7 +157,30 @@ Subsequent events: a later-age result arrives after the pour has been accepted, 
 | Final quality record | No `Deliverable` or `DeliverableVersion` | Decision reconstruction export | NOT IMPLEMENTED as a controlled deliverable. |
 | Revised drawing impact on cast elements | No `RevisionImpactAssessment`, `ProjectLocation` or `WorkPackage` model | None identified | NOT IMPLEMENTED. |
 
-### 4.3 Concrete conclusion
+### 4.3 Full SC §7.3 — 18-step current-implementation mapping
+
+| Step | Required workflow step (SC wording) | Current implementation mapping | Result |
+|---:|---|---|---|
+| 1 | Register the reinforced-concrete work package. | No WorkPackage domain model. | NOT IMPLEMENTED |
+| 2 | Register the relevant structure and location. | No structured ProjectLocation/Structure/Element domain model. | NOT IMPLEMENTED |
+| 3 | Upload structural drawings and specifications. | SourceDocument/DocumentVersion history exists; no complete source-document upload workflow/API. | PARTIAL |
+| 4 | Extract relevant structural and construction requirements. | Requirement/RequirementRevision exist; no extraction service. | NOT IMPLEMENTED |
+| 5 | Preserve source references and document versions. | RequirementRevision can pin a DocumentVersion and source position. | PARTIAL |
+| 6 | Register contractor submissions. | ContractorSubmission and SubmissionVersion exist with model/history tests. | PARTIAL |
+| 7 | Compare submissions against applicable requirements. | No RequirementComparison model/service. | NOT IMPLEMENTED |
+| 8 | Conduct reinforcement inspection. | No Inspection model/workflow. | NOT IMPLEMENTED |
+| 9 | Record item-level inspection outcomes. | No versioned checklist/InspectionItem model. | NOT IMPLEMENTED |
+| 10 | Record observations and supporting evidence. | Observation/ObservationRevision and EvidenceAsset/EvidenceLink exist; no inspection-origin workflow. | PARTIAL |
+| 11 | Conduct pre-pour inspection. | No Inspection/hold-point/release-to-proceed record. XG-01 requires Owner applicability confirmation. | NOT IMPLEMENTED |
+| 12 | Record relevant concrete delivery and test information. | No structured TestRecord, concrete delivery or specimen model. XG-02/XG-03 require Owner applicability confirmation. | NOT IMPLEMENTED |
+| 13 | Link test records to the relevant concrete work and location. | No TestRecord, WorkPackage, ProjectLocation, pour/lot or specimen relationship. | NOT IMPLEMENTED |
+| 14 | Record corrective actions where required. | CorrectiveAction and revision/status history exist and link to Observation. | PARTIAL |
+| 15 | Conduct follow-up verification. | VerificationAttempt and evidence-basis records exist; no concrete test-result retest workflow. | PARTIAL |
+| 16 | Submit quality records for review. | ReviewDecision/DecisionBasisSnapshot exist; no complete quality-record submission/assignment workflow. | PARTIAL |
+| 17 | Record authorised review and approval decisions. | ReviewDecision exists, but the decision API explicitly states formal ApprovalAuthority and ProjectMembership checks are not implemented. | NOT IMPLEMENTED |
+| 18 | Generate a traceable quality and completion deliverable. | No Deliverable/DeliverableVersion manifest or quality/completion report workflow. | NOT IMPLEMENTED |
+
+### 4.4 Concrete conclusion
 
 The repository supports source-document history and evidence-backed decision snapshots, but does not implement inspection/checklist, pre-pour hold-point, pour/specimen identity, structured concrete test results, later-result handling or deliverable/revision-impact reconstruction.
 
