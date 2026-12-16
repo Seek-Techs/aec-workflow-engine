@@ -14,7 +14,7 @@ The source defines two separate stages:
 
 A criterion passes only when its entire pass condition is met and evidence is filed. Partial is not PASS.
 
-For all 54 criteria below, Stage 1 is **NOT DEMONSTRATED**: no completed revised-model walkthrough record has been identified for the three scenarios. Stage 2 is assessed against the inspected repository baseline and its existing tests. The original 27 November status is retained for comparison; it is not treated as current evidence.
+For all 54 criteria below, the current Stage 1 status is **NOT DEMONSTRATED AGAINST A REVISED MODEL**. The 27 November report contains a prior paper assessment of the three scenario threads, but it reports end-to-end failure and predates the later implementation and decision reconciliation. Stage 2 is assessed against the inspected repository baseline and its existing tests. The original 27 November status is retained for comparison; it is not treated as current evidence.
 
 Status meanings:
 - **PASS:** the complete criterion is supported by identified executed implementation evidence within its stated scope.
