@@ -22,11 +22,15 @@ Status meanings:
 - **FAIL / NOT IMPLEMENTED:** required capability is absent or directly contradicted by the inspected implementation.
 - **NOT TESTED:** evidence is insufficient to determine the complete condition.
 
-## 1A. Scenario-source limitation
+## 1A. Recovered scenario source and Stage 1 position
 
-The acceptance criteria refer to `SC` (`PHASE4_VALIDATION_SCOPE.md`) for the exact 20-step drainage, 18-step earthworks and 18-step concrete chains and for SC §22. That source file was not directly accessible in the current uploads, Library search results or the inspected repository tree. The Library's `REPOSITORY_RECONCILIATION_REPORT.md` confirms it was present in an earlier uploaded ZIP and describes it as the agreed validation scope; the original file must be recovered before the formal walkthrough. The criteria document provides the chain counts and special conditions, but not the complete step lists.
+The exact `PHASE4_VALIDATION_SCOPE.md` v1.0 has now been recovered from the Project Library archive and inspected. It defines the 20-step drainage, 18-step earthworks and 18-step reinforced-concrete workflows, the D/E/C specific tests, cross-scenario validation, the end-to-end traceability chain and the Phase 4 readiness gates.
 
-The separate MVP v2 HTML prototype is an illustrative, local-only demonstration, not the controlling SC source and not current Stage 2 implementation evidence. Therefore, no scenario steps have been reconstructed or invented here. The formal Stage 1 walkthroughs remain blocked pending the exact SC source or an explicit Project Owner-approved replacement.
+The 27 November Validation Report §3 contains a prior paper assessment of all three scenario threads and records D-01–D-09, E-01–E-08 and C-01–C-08 findings. Its conclusion is that the workflows were assessed on paper but were not successful end-to-end. This is not a completed walkthrough of a revised model after later implementation and Owner-decision changes.
+
+The complete SC step lists are mapped to the current repository in `MVP-V3-PHASE-4-SCENARIO-RECONCILIATION-v0.1.md`. That reconciliation is a current-implementation assessment, not yet a successful conceptual Stage 1 walkthrough.
+
+The MVP v2 HTML prototype remains a static illustrative artefact, not current Stage 2 implementation evidence.
 
 ## 2. Critical criteria
 
