@@ -1330,7 +1330,7 @@ class C503WP03TypedScopeTests(TestCase):
     def test_wp03_t07_operator_not_permitted_by_pinned_schema_is_rejected(self):
         with self.assertRaises(ValidationError):
             self.create_scope(comparison_operator="gte")
-def test_wp03_t10_non_typed_resolution_preserves_original_assertion_provenance(self):
+    def test_wp03_t10_non_typed_resolution_preserves_original_assertion_provenance(self):
         assertion = self.create_assertion(
             source_field_name="matter_conditions",
             source_json_pointer="",
