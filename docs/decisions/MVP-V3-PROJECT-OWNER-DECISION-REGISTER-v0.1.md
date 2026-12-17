@@ -2,7 +2,7 @@
 
 **Project:** AEC Workflow Intelligence Engine  
 **Source baseline:** `DECISION_REGISTER.md` v0.2; `PHASE4_VALIDATION_SCOPE.md` v1.0; `MVP_V2_REVIEW.md` v0.2; `OPEN_QUESTIONS_AND_RISKS.md` v1.0; 27 November Phase 4 validation documents  
-**Register date:** 16 December 2026  
+**Register date:** 17 December 2026  
 **Repository comparison baseline:** `main` `9ea7cd0cc5aa56d00a85e1e3ab5987d69c81e365`  
 **Status:** Reconciliation register. It does not create or silently supersede Project Owner decisions.
 
@@ -37,7 +37,7 @@ Assistant recommendations, code existence and earlier PR approvals do not create
 | DEC-004 | Human Professional Review and Approval | Agreed | Product principle remains; authority evaluation and complete professional approval workflows are not implemented. |
 | DEC-005 | Evidence-Centred Engineering Workflows | Agreed | Product principle remains; scenario evidence chains are incomplete. |
 | DEC-006 | Explicit Uncertainty and No Fabricated Engineering Information | Agreed | Product principle remains; requirement determinations and unresolved assertions provide foundations, but comparison and extraction reliability remain open. |
-| DEC-007 | Structured Requirement Comparison | Agreed | Original working classifications include Matched, Partially Matched, Missing, Conflicting and Unassessable. A later provisional Owner direction conflicts with this set; see §3. |
+| DEC-007 | Structured Requirement Comparison | Agreed; controlled Owner clarification approved 17 December 2026 | Final comparison classifications are Matched, Missing, Conflicting and Unassessable. Requires Professional Review is a separate review requirement/disposition, not a fifth classification. Partially Matched is excluded until objective rules, measurable acceptance criteria and verification evidence are established. See §3.1 and the controlled decision record. |
 | DEC-008 | Distinct Assumption, Risk and Constraint Concepts | Agreed | Conceptual distinction remains; final entity structures and workflow use remain subject to validation. |
 | DEC-009 | Deliverable and DeliverableVersion | Agreed | Deliverables and versioning are accepted as conceptual requirements; first-release deliverable selection and implementation model remain open. |
 | DEC-010 | Lightweight ExecutionRecord | Agreed | Original lightweight conceptual direction remains, but later provisional Owner direction proposes three distinct concepts; see §3. |
@@ -58,13 +58,15 @@ The original register itself states that the conceptual data model is not an app
 
 **MVP_V2_REVIEW position:** §4.3 lists Matched, Missing, Conflicting, Not assessable and Requires professional review; it omits Partially Matched. §5.3 says the working classifications are accepted conceptually but rules remain to be tested.
 
-**Later Owner direction recorded in prior project conversation:** provisionally remove **Partially Matched** until unambiguous rules exist, and treat **Requires Professional Review** as a distinct outcome/handling state.
+**Project Owner decision:** APPROVED on 17 December 2026. The final four comparison classifications are **Matched**, **Missing**, **Conflicting** and **Unassessable**, with the meanings recorded in `docs/decisions/DEC-007-PROJECT-OWNER-APPROVAL-2026-12-17.md`. **Requires Professional Review** is a separate review requirement/disposition, not a fifth classification, and cannot automatically convert a result to Matched. **Partially Matched** remains excluded until objective classification rules, measurable acceptance criteria and appropriate verification evidence are established.
 
-**Conflict:** the inconsistency exists between the original DR and MVP_V2_REVIEW and is explicitly identified in Validation Report §15. The later provisional Owner direction aligns with the MVP_V2_REVIEW list but has not been incorporated into a controlled superseding decision record or reconciled across the Entity Review, Logical Architecture, Acceptance Criteria and comparison design.
+**Safeguards:** preserve the original requirement and source evidence; classification and rationale; missing, conflicting or unassessable information; professional-review requirements and later dispositions; and historical traceability without silently upgrading uncertain results.
 
-**Status:** PROVISIONAL OWNER DIRECTION — FORMAL SUPERSESSION/CLARIFICATION REQUIRED.
+**Decision boundary:** this approval establishes the comparison-classification baseline only. It does not authorise implementation beyond scope, grant WP03 technical acceptance, close TA-B01–TA-B05, establish Phase 4 completion, grant HIS-01/HIS-02 acceptance or establish overall MVP readiness.
 
-**Required Owner action:** confirm the final classification vocabulary, the role of Requires Professional Review, whether it is a finding classification or a review disposition, and how unassessable/unknown states differ from missing/conflicting.
+**Status:** OWNER APPROVED — CLASSIFICATION BASELINE ESTABLISHED; implementation and acceptance evidence remain subject to Phase 4 validation.
+
+**Required next action:** update controlled Phase 4 decision/acceptance materials and apply the vocabulary in the 56-step scenario walkthrough. Do not infer that comparison functionality is implemented or accepted.
 
 ### 3.2 DEC-010 — ExecutionRecord
 
@@ -101,7 +103,7 @@ The 27 November Validation Report identifies the following seven matters. Their 
 
 | ID | Owner question | Source condition / issue | Status | Required next action |
 |---|---|---|---|---|
-| DEC-007 | Is Partially Matched a classification? | Conflicts with the later provisional Owner direction in §3.1. | PROVISIONAL — FORMAL DECISION REQUIRED | Confirm the final vocabulary and distinction between classification and review disposition. |
+| DEC-007 | Is Partially Matched a classification? | Project Owner approved the four classifications and separate professional-review disposition on 17 December 2026. | RESOLVED — OWNER APPROVED; implementation validation remains open | Apply the approved baseline in controlled comparison specifications, acceptance materials and scenario walkthroughs. |
 | DEC-010 | What is the intended meaning of ExecutionRecord? | Original agreed lightweight concept conflicts with the later provisional three-concept direction. | PROVISIONAL — FORMAL DECISION REQUIRED | Confirm the conceptual split and minimum boundaries. |
 | XG-01 | Hold point / release-to-proceed decision. | Applies if a project ITP or contract makes pouring, covering or backfilling subject to release. | PENDING OWNER APPLICABILITY DECISION | Confirm whether this applies to first target users/scenarios. |
 | XG-02 | Lot or pour identity linking delivery tickets, specimens and element. | Applies if concrete acceptance is assessed per pour or batch; may be represented by ProjectLocation plus TestRecord attributes. | PENDING OWNER APPLICABILITY DECISION | Confirm concrete-work and first-release applicability. |
@@ -127,7 +129,7 @@ The 27 November Validation Report identifies the following seven matters. Their 
 | AD-5 | Offline scope for field capture. | No explicit Owner decision located; XG-06 also requires applicability confirmation. | PENDING |
 | AD-6 | Retention, deletion, residency and export policy. | No complete Owner policy decision located; linked to OQ-015. | PENDING |
 | AD-7 | Visibility between organisations on a project. | No explicit Owner decision located; linked to XG-05 and OQ-015. | PENDING |
-| AD-8 | Reconciliation of DEC-007 and DEC-010. | Original DR decisions are Agreed; later provisional Owner directions create a controlled supersession/harmonisation requirement. | PROVISIONAL — FORMAL RECORD REQUIRED |
+| AD-8 | Reconciliation of DEC-007 and DEC-010. | DEC-007 has a controlled Project Owner approval dated 17 December 2026; DEC-010 remains provisional and unresolved. | PARTIALLY RESOLVED — DEC-007 RECORDED; DEC-010 OPEN |
 | AD-9 | Granularity of source positions on drawings. | `RequirementRevision.source_position` is JSON, but no approved source-position granularity rule was located. | PENDING |
 
 ## 6. Open Questions and Risk Register — OQ-001 to OQ-015
@@ -158,7 +160,7 @@ The Validation Report explicitly states that OQ-011, OQ-013, OQ-014, usability, 
 
 ### Owner decisions requiring explicit direction
 
-1. DEC-007 classification vocabulary and treatment of Requires Professional Review.
+1. DEC-010 ExecutionRecord versus PlannedActivity/WorkExecution/ProcessingRun (DEC-007 is Owner-approved and must now be recorded/applied in controlled materials).
 2. DEC-010 ExecutionRecord versus PlannedActivity/WorkExecution/ProcessingRun.
 3. XG-01–XG-08 applicability to first target users and scenarios.
 4. AD-4 treatment of unconfirmed requirements in comparisons.
