@@ -1,7 +1,8 @@
 # MVP v3 — Product-Level Acceptance Matrix v0.1
 
 **Baseline:** `main` commit `9ea7cd0cc5aa56d00a85e1e3ab5987d69c81e365`  
-**Assessment date:** 16 December 2026  
+**Assessment date:** 17 December 2026
+**Controlled Owner decision:** DEC-007 approved 17 December 2026; see `docs/decisions/DEC-007-PROJECT-OWNER-APPROVAL-2026-12-17.md`.  
 **Source:** Project Owner-provided `MVP_V3_ACCEPTANCE_CRITERIA.md` v0.1, 27 November 2026  
 **Status:** Initial implementation evidence assessment; not a formal acceptance decision.
 
@@ -75,8 +76,8 @@ The source marks the following as critical: SCN-01–03, ENT-02, SRC-02, SRC-03,
 | ID | Criterion and complete pass condition | 27 Nov | Stage 1 | Stage 2 | Evidence and gap |
 |---|---|---:|---|---|---|
 | CMP-01 | A comparison fixes exact requirement revisions and a SubmissionVersion; rerun after edits leaves original inputs/findings unchanged. | Fail | NOT DEMONSTRATED | FAIL | No RequirementComparison or ComparisonFinding model/service identified. |
-| CMP-02 | Each finding uses one agreed classification and states examined scope; no “Missing” without examined sections. | Fail | NOT DEMONSTRATED | FAIL | No comparison/finding classification or examined-scope implementation identified. DEC-007 remains to be formally recorded/harmonised. |
-| CMP-03 | Absent source criterion gives “Not assessable”; no value is generated; seeded gap yields no invented number. | Partial | NOT DEMONSTRATED | FAIL | No requirement-comparison execution path or negative test identified. |
+| CMP-02 | Each finding uses one agreed classification and states examined scope; no “Missing” without examined sections. | Fail | NOT DEMONSTRATED | FAIL | DEC-007 vocabulary is now Owner-approved: Matched, Missing, Conflicting and Unassessable; Requires Professional Review is separate and cannot auto-upgrade a result; Partially Matched is excluded pending objective rules/evidence. However, no comparison/finding classification service, examined-scope implementation or execution evidence is identified. The criterion remains FAIL until its full pass condition is demonstrated. |
+| CMP-03 | Absent source criterion gives “Not assessable”; no value is generated; seeded gap yields no invented number. | Partial | NOT DEMONSTRATED | FAIL | DEC-007 establishes Unassessable for insufficient/unsuitable evidence; this criterion still requires the source-defined absent-criterion behaviour and a comparison execution path/negative test, neither identified. |
 | CMP-04 | Reviewer outcome is stored apart from system classification; override preserves both. | Partial | NOT DEMONSTRATED | FAIL | ReviewDecision exists for decisions generally, but no comparison classification/reviewer override domain was identified. |
 | CMP-05 | Unconfirmed requirements are excluded or conspicuously flagged per AD-4 and never presented as confirmed. | Fail | NOT DEMONSTRATED | FAIL | RequirementDetermination records confirmation/unresolved states, but no comparison service enforces AD-4. The Owner decision remains pending. |
 
