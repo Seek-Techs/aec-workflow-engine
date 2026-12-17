@@ -2,7 +2,7 @@
 
 **Baseline:** `main` commit `9ea7cd0cc5aa56d00a85e1e3ab5987d69c81e365`  
 **Source basis:** `PHASE4_VALIDATION_SCOPE.md` v1.0 §§5–7, 22; 27 November 2026 `VALIDATION_REPORT.md` §3; `MVP_V3_ACCEPTANCE_CRITERIA.md` v0.1  
-**Assessment date:** 16 December 2026  
+**Assessment date:** 17 December 2026  
 **Status:** Preliminary current-implementation reconciliation; **not** a completed Stage 1 walkthrough or acceptance result.
 
 ## 1. Control and limitations
@@ -224,3 +224,14 @@ No scenario is passed.
 5. A practising engineer independent of the scenario preparer to review at least one scenario, with expected comparison outcomes set before the walkthrough.
 
 Until these inputs are available and the walkthroughs are recorded, keep Stage 1 **NOT COMPLETE**.
+
+
+## 8. Controlled comparison-classification baseline — DEC-007 (17 December 2026)
+
+The Project Owner approved four comparison classifications: **Matched**, **Missing**, **Conflicting** and **Unassessable**. **Requires Professional Review** is a separate review requirement/disposition and must not automatically convert a comparison result to Matched. **Partially Matched** remains excluded until objective classification rules, measurable acceptance criteria and appropriate verification evidence are established.
+
+Apply this vocabulary when preparing expected results for the drainage, earthworks and reinforced-concrete scenario walkthroughs. Each expected result must be set before execution and supported by identified source evidence or explicitly labelled illustrative inputs. Preserve the examined scope, rationale, uncertainty and any professional-review requirement/disposition.
+
+This Owner decision changes the controlled comparison-classification baseline; it does not demonstrate a working comparison service or pass CMP-01–CMP-05. All three scenario walkthroughs remain outstanding and not passed.
+
+**Decision record:** `docs/decisions/DEC-007-PROJECT-OWNER-APPROVAL-2026-12-17.md`.
