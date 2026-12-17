@@ -3,9 +3,9 @@
 **Baseline:** `main` commit `9ea7cd0cc5aa56d00a85e1e3ab5987d69c81e365`  
 **Source basis:** `PHASE4_VALIDATION_SCOPE.md` v1.0 §§5–7, 22; 27 November 2026 `VALIDATION_REPORT.md` §3; `MVP_V3_ACCEPTANCE_CRITERIA.md` v0.1  
 **Assessment date:** 17 December 2026  
-**Status:** Preliminary current-implementation reconciliation; **not** a completed Stage 1 walkthrough or acceptance result.
+**Status:** Preliminary reconciliation; DEC-007 and DEC-010 are Owner-approved conceptual decisions; **not** a completed Stage 1 walkthrough or acceptance result.
 
-## 1. Control and limitations
+## 1. Control and limitations\n\nDEC-010 establishes PlannedActivity, WorkExecution and ProcessingRun as the conceptual basis. Walkthroughs must demonstrate their distinct responsibilities and explicit relationships to inspections, test results and processing records. No implementation is authorised by this decision.
 
 The 27 November Validation Report contains paper assessments of:
 - Drainage: D-01–D-09.
