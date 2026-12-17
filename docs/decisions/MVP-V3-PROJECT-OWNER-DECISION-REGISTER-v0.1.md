@@ -68,20 +68,26 @@ The original register itself states that the conceptual data model is not an app
 
 **Required next action:** update controlled Phase 4 decision/acceptance materials and apply the vocabulary in the 56-step scenario walkthrough. Do not infer that comparison functionality is implemented or accepted.
 
-### 3.2 DEC-010 — ExecutionRecord
+### 3.2 DEC-010 — Three distinct execution concepts
 
-**Original DR position:** a lightweight `ExecutionRecord` is accepted as a conceptual refinement for Phase 4 validation; its necessity, boundaries and relationships must be tested before implementation.
+**Original DR position:** a lightweight `ExecutionRecord` was a conceptual refinement for Phase 4 validation, not a final entity design.
 
-**Later Owner direction recorded in prior project conversation:** provisionally separate the concepts into:
-- `PlannedActivity`
-- `WorkExecution`
-- `ProcessingRun`
+**Project Owner decision:** APPROVED on 17 December 2026 — **Option B: Three Distinct Execution Concepts**, replacing the generic `ExecutionRecord` as the working conceptual basis for MVP v3 Phase 4 conceptual validation.
 
-**Conflict:** this is a conceptual refinement of the original single lightweight ExecutionRecord direction. It is not yet a controlled superseding decision or final entity design.
+**Approved concepts:**
+- **`PlannedActivity`:** intended construction activities, planned dates, work packages, locations, responsible parties and applicable construction requirements.
+- **`WorkExecution`:** actual physical construction work, dates, locations, completed quantities, responsible parties, supporting evidence and recorded outcomes.
+- **`ProcessingRun`:** software-side requirement extraction, document comparison and automated analysis, with exact input versions, processing versions, outputs and subsequent human-review dispositions.
 
-**Status:** PROVISIONAL OWNER DIRECTION — FORMAL SUPERSESSION/CLARIFICATION REQUIRED.
+**Approved principles:** distinguish what was planned, what physically happened, what software processed and what was subsequently reviewed or decided by an authorised person. Concepts must remain independently identifiable and historically traceable.
 
-**Required Owner action:** confirm whether the three concepts replace the generic ExecutionRecord, and define the minimum responsibilities and relationships of each before any implementation.
+**Conditions:** avoid unnecessary duplication; define explicit relationships to inspections, test results and processing records; preserve provenance/history; automated processing is not engineering approval; validate against drainage, earthworks and concrete scenarios.
+
+**Decision boundary:** conceptual refinement only. No additional development, final schema approval, WP03 acceptance, TA-B01–TA-B05 closure, Phase 4 completion, HIS-01/HIS-02 acceptance or MVP readiness is granted.
+
+**Status:** OWNER APPROVED — CONCEPTUAL REFINEMENT ONLY.
+
+**Required next action:** reconcile the concepts and their relationships against the source-defined scenarios before any implementation request.
 
 ### 3.3 Approval-authority holder basis — Option C
 

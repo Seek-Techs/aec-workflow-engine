@@ -35,29 +35,15 @@
 
 ## 2. DEC-010 — ExecutionRecord conceptual refinement
 
-### Source position
+**Project Owner decision:** APPROVED on 17 December 2026 — **Option B: Three Distinct Execution Concepts**. The generic `ExecutionRecord` is replaced as the working conceptual basis for Phase 4 Stage 1 validation by:
 
-The original DR and MVP_V2_REVIEW accept a lightweight ExecutionRecord as a Phase 4 validation concept, not as a final entity design. The later provisional Owner direction proposes PlannedActivity, WorkExecution and ProcessingRun.
+- **PlannedActivity:** intended construction activities, planned dates, work packages, locations, responsible parties and applicable construction requirements.
+- **WorkExecution:** actual physical construction work, dates, locations, completed quantities, responsible parties, supporting evidence and outcomes.
+- **ProcessingRun:** software-side requirement extraction, document comparison and automated analysis, exact input and processing versions, outputs and subsequent human-review dispositions.
 
-### Options
+The concepts must remain distinct, independently identifiable and historically traceable. Avoid duplication, define relationships to inspections and test results, preserve source provenance, and ensure processing is not engineering approval. Verify against drainage, earthworks and concrete scenarios.
 
-**Option A — one generic ExecutionRecord**
-- Records planned and actual activity with a type discriminator.
-- Lowest initial entity count.
-- Risks mixing physical work with system processing and planned work.
-
-**Option B — three distinct concepts (recommended)**
-- **PlannedActivity:** intended work, planned dates, responsible organisation/person, work package/location and applicable method/ITP.
-- **WorkExecution:** actual physical work performed, occurred time, location, quantities/measurements, evidence and outcome.
-- **ProcessingRun:** system-side extraction, comparison or automation run, with exact input versions, process/model version, outputs and human-review disposition.
-
-**Option C — two concepts**
-- PlannedActivity and WorkExecution, with ProcessingRun represented as an audit event.
-- Lower model complexity, but less reproducible AI/extraction/comparison provenance.
-
-**Recommendation:** Option B. Physical construction execution and software processing are materially different records and should not be conflated.
-
-**Owner decision required:** Confirm whether the three concepts replace the generic ExecutionRecord and approve their minimum conceptual boundaries for Stage 1 validation.
+**Decision boundary:** conceptual refinement only; no implementation or schema approval.
 
 ## 3. AD-4 — unconfirmed requirements in comparison
 
