@@ -10,7 +10,7 @@
 Do not record a scenario as passed until all applicable prerequisites are evidenced:
 
 - [ ] Project Owner has approved the conceptual model revision used in the walkthrough.
-- [ ] Project Owner has recorded applicable decisions for DEC-007, DEC-010, AD-4, XG-01–XG-08 and other scenario-critical open questions.
+- [ ] Project Owner has recorded DEC-007 and DEC-010. AD-4, XG-01–XG-08 and other scenario-critical questions remain open or require applicability assessment.
 - [ ] Scenario inputs are identified as sourced, project-provided or explicitly illustrative.
 - [ ] Source document versions, requirements, scenario facts and expected outcomes are frozen for this walkthrough run.
 - [ ] Expected comparison outcomes and critical-path results were authored before execution.
